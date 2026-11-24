@@ -708,6 +708,8 @@ class BattleGame {
     this.elapsed = 0;
     this.screenShake = 0;
     this.hitStop = 0;
+    this.presentation = globalThis.DaoBladePresentation?.create() || null;
+    this.visualRandom = globalThis.DaoBladePresentation?.random("battle-particles") || (() => .5);
     this.shockwaveAttackId = -1;
     this.keys = new Set();
     this.keyboardKeys = new Set();
@@ -849,6 +851,7 @@ class BattleGame {
   destroy() {
     this.endBattleEvents("abandoned");
     this.feedbackLayer?.clear();
+    this.presentation?.clear();
     this.enemyArt?.clear();
     this.disposed = true;
     this.finished = true;
@@ -870,6 +873,8 @@ class BattleGame {
   }
 
   handleBattleEvent(event) {
+    const effect=this.presentation?.push(event);
+    if(effect?.stop)this.hitStop=Math.max(this.hitStop,Math.min(.06,effect.stop));
     if (event.type === "battle_ended") battleAudio?.stop();
     else playBattleSound(event);
   }
@@ -1228,10 +1233,12 @@ class BattleGame {
       while(remaining>0&&!this.finished&&!this.pause&&!this.labPending&&!this.labError){
         const step=Math.min(.034,remaining);remaining=Math.max(0,remaining-step);
         this.screenShake = Math.max(0, this.screenShake - step);
+        this.updateFeedback(step);
         if(this.hitStop>0)this.hitStop=Math.max(0,this.hitStop-step);
         else this.update(step);
       }
     }
+    this.enemyArt?.sync(this.enemies,this.elapsed);
     this.draw();
     // 先画出最终倒地帧，再允许结算对话框出现。
     if (this.defeat && this.defeat.elapsed >= this.defeat.duration) {
@@ -1243,7 +1250,7 @@ class BattleGame {
   advanceDefeat(dt) {
     if (!this.defeat) return;
     this.defeat.elapsed = Math.min(this.defeat.duration, this.defeat.elapsed + Math.max(0, dt));
-    this.feedbackLayer?.update(dt);
+    this.updateFeedback(dt);
     this.player.deathTime = this.defeat.elapsed;
     const fall = Math.min(1, this.defeat.elapsed / .45);
     this.player.deathDrop = this.defeat.initialOffset + this.defeat.drop * fall * fall;
@@ -1276,7 +1283,7 @@ class BattleGame {
     if (this.finished) return;
     const p = this.player;
     this.elapsed += dt;
-    this.feedbackLayer?.update(dt);
+    // Feedback advances on its own clock in loop(), including hit-stop.
     p.animTime += dt;
     p.invuln = Math.max(0, p.invuln - dt); p.slash = Math.max(0, p.slash - dt); p.slashCooldown = Math.max(0, p.slashCooldown - dt); p.qiCast = Math.max(0, p.qiCast - dt); p.qiCooldown = Math.max(0, p.qiCooldown - dt); p.skillCooldowns = p.skillCooldowns.map(value => Math.max(0, value - dt)); p.blockFlash = Math.max(0, p.blockFlash - dt);
     p.parryArmed = Math.max(0, p.parryArmed - dt); p.parryLock = Math.max(0, p.parryLock - dt);
@@ -1380,8 +1387,7 @@ class BattleGame {
     this.updateEnemyZones(dt);
     if (this.finished) { this.updateHud(); return; }
     this.updateProjectiles(dt);
-    this.particles.forEach(particle => { particle.x += particle.vx * dt; particle.y += particle.vy * dt; particle.life -= dt; });
-    this.particles = this.particles.filter(particle => particle.life > 0);
+
     this.skillEffects.forEach(effect => { effect.life -= dt; });
     this.skillEffects = this.skillEffects.filter(effect => effect.life > 0);
     const cameraTarget=p.x-this.width*.42+(this.combatV2?p.face*60:0);
@@ -1768,7 +1774,15 @@ class BattleGame {
     return true;
   }
 
-  burst(x, y, color, count) { for (let i = 0; i < count; i++) this.particles.push({ x, y, vx: (Math.random() - .5) * 180, vy: (Math.random() - .5) * 160, life: .25 + Math.random() * .35, color }); }
+  updateFeedback(dt) {
+    this.presentation?.update(dt); this.feedbackLayer?.update(dt);
+    for(const p of this.particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt;}
+    this.particles=this.particles.filter(p=>p.life>0);
+  }
+  burst(x,y,color,count) {
+    const rng=this.visualRandom || (()=>.5);
+    for(let i=0;i<Math.min(count,192-this.particles.length);i++)this.particles.push({x,y,vx:(rng()-.5)*180,vy:(rng()-.5)*160,life:.25+rng()*.35,color});
+  }
   overlap(ax, ay, aw, ah, bx, by, bw, bh) { return ax < bx + bw && ax + aw > bx && ay < by + bh && ay + ah > by; }
 
   defeatedIds(){return this.enemies.filter(e=>e.dead).map(e=>e.id);}
@@ -1984,7 +1998,7 @@ class BattleGame {
   }
 
   draw() {
-    this.enemyArt?.sync(this.enemies, this.elapsed);
+
     const ctx = this.ctx;
     const rect=this.canvas.getBoundingClientRect?.();
     const view=globalThis.DaoBladeViewport?.calculate(rect?.width||960,rect?.height||540,this.cameraX,this.worldWidth,globalThis.devicePixelRatio||1);
@@ -1998,7 +2012,7 @@ class BattleGame {
     const gradient = ctx.createLinearGradient(0, 0, 0, this.height); gradient.addColorStop(0, dark); gradient.addColorStop(1, light); ctx.fillStyle = gradient; ctx.fillRect(0, 0, this.width, this.height);
     if(view){ctx.fillRect(0,0,view.w,view.h);ctx.translate(0,view.y);ctx.fillStyle=dark;ctx.fillRect(0,this.floorY,view.w,view.h);}
     this.drawBackground(ctx, camera);
-    ctx.save(); ctx.translate(-camera + (feedback.shake && this.screenShake > 0 ? (Math.random() - .5) * 6 : 0), feedback.shake && this.screenShake > 0 ? (Math.random() - .5) * 4 : 0);
+    ctx.save(); ctx.translate(-camera + (feedback.shake && this.screenShake > 0 ? (this.presentation?.shake()[0] || 0) : 0), feedback.shake && this.screenShake > 0 ? (this.presentation?.shake()[1] || 0) : 0);
     for (const platform of this.platforms) this.drawPlatform(ctx, platform);
     if(this.level.version===2&&!this.breakthrough){
       ctx.font="15px sans-serif";
