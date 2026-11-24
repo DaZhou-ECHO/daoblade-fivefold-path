@@ -16,6 +16,8 @@
         let text, color, strong = false;
         const amount = Math.max(1, Math.round(event.amount || 0));
         if (event.type === "enemy_hit" && event.amount > 0) {
+          const merged=!event.critical&&amount<5?[...items].reverse().find(item=>item.type==='enemy_hit'&&!item.strong&&item.small&&item.target===event.target_id&&event.time-item.time>=0&&event.time-item.time<.12):null;
+          if(merged){merged.total+=amount;merged.text='连击 '+merged.total;merged.life=.8;merged.time=event.time;return;}
           text = event.critical ? `暴击 ${amount}` : String(amount);
           color = event.critical ? "#fff0a5" : "#f1eadb"; strong = event.critical;
         } else if (event.type === "player_hurt" && event.amount > 0) {
@@ -28,7 +30,7 @@
         else if (event.type === "player_parried") { text = "完美格挡"; color = "#fff0a5"; strong = true; }
         else return;
         const row = items.filter(item => item.target === event.target_id && item.life > .45).length % 3;
-        items.push({ text, color, strong, type: event.type, target: event.target_id, time: event.time,
+        items.push({ text, color, strong, small:amount<5,total:amount,type: event.type, target: event.target_id, time: event.time,
           x: event.position[0], y: Math.max(24, event.position[1] - 40 - row * 16), life: .8 });
         if (items.length > 24) items.shift();
       },

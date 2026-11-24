@@ -67,11 +67,12 @@
         const [w,h]=f.frameSize, scale=options.scale || state.h/f.bodyHeight;
         const x=Math.round(state.x+state.w/2), y=Math.round(state.y+state.h);
         ctx.imageSmoothingEnabled=false;
-        ctx.translate(x,y); ctx.scale(state.face<0?-1:1,1);
+        ctx.translate(x+(options.impact?.offset||0),y); ctx.scale(state.face<0?-1:1,1);
         const dw=Math.round(w*scale), dh=Math.round(h*scale);
         const fx=Math.round(f.foot[0]*scale), fy=Math.round(f.foot[1]*scale);
         if (state.dead) ctx.globalAlpha=1-state.progress*.65;
-        if (state.hurt) ctx.filter="brightness(1.7)";
+        if(options.impact?.flash)ctx.filter="brightness(0) invert(1)";
+        else if (state.hurt) ctx.filter="brightness(1.7)";
         ctx.drawImage(image,frameIndex(animation,state)*w,animation.row*h,w,h,-fx,-fy,dw,dh);
         ctx.filter="none";
         if (state.phase==="windup"&&!state.dead) {
