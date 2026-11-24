@@ -1,0 +1,66 @@
+"use strict";
+(function(root){
+  function valid(data){
+    if(data?.version!==1||!data.effects||Object.keys(data.effects).length>64)return false;
+    return Object.values(data.effects).every(s=>s&&/^\/static\/sprites\/effects\/[a-z0-9-]+\.png$/.test(s.src)
+      &&Array.isArray(s.size)&&s.size.length===2&&s.size.every(n=>Number.isInteger(n)&&n>0&&n<=4096)
+      &&Array.isArray(s.pivot)&&s.pivot.length===2&&s.pivot.every(Number.isFinite)
+      &&s.fps>0&&s.fps<=60&&Array.isArray(s.frames)&&s.frames.length>0&&s.frames.length<=120
+      &&s.frames.every(f=>['x','y','w','h'].every(k=>Number.isInteger(f[k]))&&f.x>=0&&f.y>=0&&f.w>0&&f.h>0&&f.x+f.w<=s.size[0]&&f.y+f.h<=s.size[1]));
+  }
+  class Player{
+    constructor(){this.status='unloaded';this.images={};this.items=[];this.seen=new Map();this.time=0;this.manifest=null;this.pending=null;}
+    load(fetcher=root.fetch?.bind(root),ImageType=root.Image){
+      if(this.pending)return this.pending;
+      if(!fetcher||!ImageType)return Promise.resolve(false);
+      this.status='loading';this.pending=(async()=>{
+        const r=await fetcher('/static/sprites/effects/manifest.json');if(!r.ok)throw Error('manifest');
+        const m=await r.json();if(!valid(m))throw Error('invalid manifest');this.manifest=m;
+        await Promise.all(Object.entries(m.effects).map(([k,s])=>new Promise(resolve=>{
+          const image=new ImageType();image.onload=()=>{if(image.naturalWidth===s.size[0]&&image.naturalHeight===s.size[1])this.images[k]=image;resolve();};image.onerror=()=>resolve();image.src=s.src;
+        })));
+        this.status=Object.keys(this.images).length?'ready':'failed';return this.status==='ready';
+      })().catch(()=>{this.status='failed';return false;});return this.pending;
+    }
+    push(e){
+      if(!e||typeof e.battle_id!=='string'||!Number.isInteger(e.sequence))return;
+      if(e.sequence<=(this.seen.get(e.battle_id)||0))return;this.seen.set(e.battle_id,e.sequence);
+      if(this.seen.size>16)this.seen.delete(this.seen.keys().next().value);
+      if(this.status!=='ready'||e.periodic||!['enemy_hit','player_parried'].includes(e.type))return;
+      const element=['metal','wood','water','fire','earth'].includes(e.element)?e.element:'metal';
+      const key=(e.type==='player_parried'?'parry':'hit-spark')+'-'+element;
+      if(!this.images[key])return;
+      this.items.push({key,at:this.time,x:e.position[0],y:e.position[1],duration:e.type==='player_parried'?.32:.22});
+      if(this.items.length>48)this.items.shift();
+    }
+    update(dt){this.time+=Number.isFinite(dt)?Math.max(0,dt):0;this.items=this.items.filter(v=>this.time-v.at<v.duration);}
+    clear(){this.items=[];}
+    sprite(ctx,key,progress,x,y,face=1,scale=.6){
+      const s=this.manifest?.effects[key],image=this.images[key];if(!s||!image)return false;
+      const i=Math.min(s.frames.length-1,Math.max(0,Math.floor(progress*s.frames.length))),f=s.frames[i];
+      ctx.save();try{ctx.imageSmoothingEnabled=false;ctx.translate(Math.round(x),Math.round(y));ctx.scale(face<0?-1:1,1);
+        ctx.drawImage(image,f.x,f.y,f.w,f.h,Math.round(-s.pivot[0]*scale),Math.round(-s.pivot[1]*scale),Math.round(f.w*scale),Math.round(f.h*scale));return true;
+      }catch(_){delete this.images[key];return false;}finally{ctx.restore();}
+    }
+    draw(ctx){for(const v of this.items){
+      const t=(this.time-v.at)/v.duration;this.sprite(ctx,v.key,t,v.x,v.y);
+      if(typeof ctx.beginPath!=='function')continue;
+      const element=v.key.split('-').at(-1),colors={metal:'#eef5ff',wood:'#7bdca2',water:'#93dcff',fire:'#ffb767',earth:'#d4b787'};
+      ctx.save();try{ctx.translate(Math.round(v.x),Math.round(v.y));ctx.globalAlpha=Math.max(0,1-t);ctx.fillStyle=colors[element];ctx.strokeStyle=colors[element];ctx.lineWidth=2;
+        for(let i=0;i<4;i++){
+          const a=i*Math.PI/2+.4,r=8+22*t,x=Math.round(Math.cos(a)*r),y=Math.round(Math.sin(a)*r);
+          if(element==='wood'){ctx.fillRect(x,y,5,2);ctx.fillRect(x+1,y-1,2,5);}
+          else if(element==='water'){if(ctx.arc){ctx.beginPath();ctx.arc(0,0,r,a,a+.6);ctx.stroke();}}
+          else if(element==='fire'){ctx.fillRect(x,Math.round(y-14*t),2,6);ctx.fillRect(x+2,Math.round(y-14*t)+2,2,2);}
+          else if(element==='earth'){ctx.fillRect(x,Math.round(y+10*t*t),4,3);ctx.fillRect(x+4,Math.round(y+10*t*t)+2,2,2);}
+          else {ctx.fillRect(x,y,7,1);ctx.fillRect(x+3,y-3,1,7);}
+        }
+      }finally{ctx.restore();}
+    }}
+    drawAction(ctx,state,element){
+      if(state?.action_id!=='slash'||state.phase!=='active'||state.sword_pose)return;
+      this.sprite(ctx,'sword-slash-'+element,state.progress,state.anchor.foot[0]+state.facing*20,state.anchor.foot[1]-32,state.facing,.6);
+    }
+  }
+  const api={Player,valid};root.DaoBladeFX=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
+})(globalThis);

@@ -1,0 +1,10 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>战斗特效逐帧检查</title>
+<style>body{background:#111c30;color:#eee;font:16px sans-serif;margin:24px}canvas{border:2px solid #a99a70;image-rendering:pixelated;max-width:100%}label{display:inline-block;margin:8px}a{color:#9de}</style>
+<h1>战斗特效逐帧检查</h1><p>本地MIT图集；十字为特效原点。逐帧检查透明边缘、朝向和五行形态。</p>
+<label>五行<select id="element"><option>metal</option><option>wood</option><option>water</option><option>fire</option><option>earth</option></select></label>
+<label>效果<select id="effect"><option>sword-slash</option><option>hit-spark</option><option>parry</option></select></label>
+<label>方向<select id="face"><option value="1">向右</option><option value="-1">向左</option></select></label>
+<label>背景<select id="bg"><option value="#17243a">暗</option><option value="#ddd2b8">亮</option></select></label>
+<button id="pause">暂停</button><button id="step">下一帧</button><label>进度<input id="progress" type="range" min="0" max="999" value="0"></label><p id="status"></p>
+<canvas id="view" width="960" height="480"></canvas><p><a href="/static/character-preview.html">角色动作预览</a> · <a href="/">返回游戏</a></p>
+<script src="/static/js/battle-fx.js"></script><script src="/static/js/combat-fx-preview.js"></script></html>

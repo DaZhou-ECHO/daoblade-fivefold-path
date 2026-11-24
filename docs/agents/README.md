@@ -6,6 +6,7 @@
 
 | 任务ID | 任务目标 | 状态 | 当前接续Agent | 分支/基线 | 最新交接链接 | 依赖或阻塞 |
 |---|---|---|---|---|---|---|
+| 056-pixelfx-elements | 本地pixelfx与五行特效 | 待验收 | agent-20261124-feedback | work/056-pixelfx-elements / 9b66f8f | [交接](056-pixelfx-elements/agents/agent-20261124-feedback/HANDOFF.md) | 自动化与真人验收分开记录 |
 | 055-impact-feedback | 打击闪白反冲与分层声音 | 待验收 | agent-20261124-feedback | work/055-impact-feedback / 4de7470 | [交接](055-impact-feedback/agents/agent-20261124-feedback/HANDOFF.md) | 自动化与真人验收分开记录 |
 | 054-character-clips | 角色关键帧与独立剑 | 待验收 | agent-20261124-feedback | work/054-character-clips / 31c4ac7 | [交接](054-character-clips/agents/agent-20261124-feedback/HANDOFF.md) | 自动化与真人验收分开记录 |
 | 053-feedback-foundation | 角色动作与六层战斗反馈 | 进行中 | agent-20261124-feedback | work/053-feedback-foundation / 7c6f4e8 | [交接](053-feedback-foundation/agents/agent-20261124-feedback/HANDOFF.md) | 十二小阶段，Chrome与许可分别验收 |

@@ -709,6 +709,8 @@ class BattleGame {
     this.screenShake = 0;
     this.hitStop = 0;
     this.presentation = globalThis.DaoBladePresentation?.create() || null;
+    this.fx=globalThis.DaoBladeFX?new globalThis.DaoBladeFX.Player():null;
+    if(this.fx)void this.fx.load();
     this.visualRandom = globalThis.DaoBladePresentation?.random("battle-particles") || (() => .5);
     this.shockwaveAttackId = -1;
     this.keys = new Set();
@@ -852,6 +854,7 @@ class BattleGame {
     this.endBattleEvents("abandoned");
     this.feedbackLayer?.clear();
     this.presentation?.clear();
+    this.fx?.clear();
     this.enemyArt?.clear();
     this.disposed = true;
     this.finished = true;
@@ -874,6 +877,7 @@ class BattleGame {
 
   handleBattleEvent(event) {
     const effect=this.presentation?.push(event);
+    this.fx?.push(event);
     if(effect?.stop)this.hitStop=Math.max(this.hitStop,Math.min(.06,effect.stop));
     if (event.type === "battle_ended") battleAudio?.stop();
     else playBattleSound(event);
@@ -1775,7 +1779,7 @@ class BattleGame {
   }
 
   updateFeedback(dt) {
-    this.presentation?.update(dt); this.feedbackLayer?.update(dt);
+    this.presentation?.update(dt); this.feedbackLayer?.update(dt);this.fx?.update(dt);
     for(const p of this.particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt;}
     this.particles=this.particles.filter(p=>p.life>0);
   }
@@ -2074,6 +2078,7 @@ class BattleGame {
     this.particles.forEach(particle => { ctx.globalAlpha = clamp(particle.life * 2, 0, 1); ctx.fillStyle = particle.color; ctx.fillRect(Math.round(particle.x), Math.round(particle.y), 4, 4); }); ctx.globalAlpha = 1;
     if(this.combatVersion===3)globalThis.DaoBladeSword.draw(this,ctx);
     this.drawPlayer(ctx, this.player);
+    this.fx?.draw(ctx);
     this.feedbackLayer?.draw(ctx);
     ctx.restore();
     if(!this.journey)this.drawMinimap(ctx);
@@ -2120,6 +2125,7 @@ class BattleGame {
 
   drawPlayer(ctx, p) {
     const actionState = globalThis.DaoBladeActions?.createActionState(p);
+    this.fx?.drawAction(ctx,actionState,this.stats.primary);
     if (actionState && this.characterArt?.drawState(ctx, actionState, elementColor(this.stats.primary), this.lab?.cosmetic||"plain")) {
       const x = Math.round(p.x), y = Math.round(p.y);
       if (p.shield > 0) {
