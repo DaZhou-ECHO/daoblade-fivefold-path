@@ -17,6 +17,10 @@
     if (!Array.isArray(data.weapon.size) || data.weapon.size.length !== 2
         || !data.weapon.size.every(size => Number.isInteger(size) && size > 0 && size <= 128)
         || !point(data.weapon.grip, ...data.weapon.size) || !localAsset(data.weapon.src)) return false;
+    if(data.clips && (typeof data.clips!=="object" || Object.values(data.clips).some(clip =>
+      !clip || !localAsset(clip.src) || !Number.isInteger(clip.frameCount) || clip.frameCount<2 || clip.frameCount>32
+      || !Array.isArray(clip.frames) || clip.frames.length!==clip.frameCount
+      || clip.frames.some(f=>!point(f.hand,64,96)||!Number.isFinite(f.weaponAngle)))))return false;
     return ["idle", "run"].every(key => {
       const action = data.animations[key];
       return action && localAsset(action.src) && Number.isInteger(action.frameCount)
@@ -209,6 +213,12 @@
         })));
       this.manifest = manifest;
       this.images = Object.fromEntries(images);
+      // 可选动作图独立加载：单张失败只回退该动作，不丢失待机/跑步。
+      await Promise.all(Object.entries(manifest.clips||{}).map(([key,clip]) => new Promise(resolve=>{
+        const image=new ImageType();
+        image.onload=()=>{if(image.naturalWidth===clip.frameCount*64&&image.naturalHeight===96)this.images['clip:'+key]=image;resolve();};
+        image.onerror=()=>resolve();image.src=clip.src;
+      })));
       this.status = "ready";
       return true;
     }
@@ -220,6 +230,15 @@
     frameFromState(state) {
       if (this.status !== "ready" || state?.version !== 1) return null;
       const action = state.action_id;
+      const key=action==='slash' ? (state.counter?'counter':'slash'+state.combo) : action==='block'&&state.feedback.block_flash?'parry':action;
+      const clip=this.manifest.clips?.[key];
+      // 派生和八宫姿势继续使用旧适配器，防止通用帧覆盖特色招式。
+      if(clip && this.images['clip:'+key] && !state.sword_pose) {
+        let index=Math.min(clip.frameCount-1,Math.floor(state.progress*clip.frameCount));
+        if(action==='block')index=Math.floor(state.animation_time*6)%clip.frameCount;
+        if(action==='slash')index=state.phase==='windup' ? Math.min(1,index) : state.phase==='active'?2:clip.frameCount-1;
+        return {action,index,...clip.frames[index],imageKey:'clip:'+key,rig:false,rootX:0,rootY:state.feedback.death_drop,rootAngle:0};
+      }
       if (!["idle", "run"].includes(action)) {
         return { ...combatPose(state, action, this.manifest.animations.idle.frames[0]), legs: airborneLegs(state) };
       }

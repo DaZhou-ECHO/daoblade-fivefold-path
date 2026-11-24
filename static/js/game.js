@@ -1227,14 +1227,14 @@ class BattleGame {
     this.lastTime = time;
     if (this.defeat) {
       if (!document.hidden) this.advanceDefeat(Math.min(dt,.034));
-    } else if (!this.pause && !this.labPending && !this.labError) {
+    } else if (!document.hidden && !this.pause && !this.labPending && !this.labError) {
       // 低帧率用≤34ms物理步补算，单帧最多250ms；暂停/存档等待不追赶。
       let remaining=dt;
       while(remaining>0&&!this.finished&&!this.pause&&!this.labPending&&!this.labError){
         const step=Math.min(.034,remaining);remaining=Math.max(0,remaining-step);
         this.screenShake = Math.max(0, this.screenShake - step);
         this.updateFeedback(step);
-        if(this.hitStop>0)this.hitStop=Math.max(0,this.hitStop-step);
+        if(this.hitStop>0){const frozen=Math.min(this.hitStop,step);this.hitStop=Math.max(0,this.hitStop-frozen);if(step>frozen)this.update(step-frozen);}
         else this.update(step);
       }
     }
@@ -1781,7 +1781,8 @@ class BattleGame {
   }
   burst(x,y,color,count) {
     const rng=this.visualRandom || (()=>.5);
-    for(let i=0;i<Math.min(count,192-this.particles.length);i++)this.particles.push({x,y,vx:(rng()-.5)*180,vy:(rng()-.5)*160,life:.25+rng()*.35,color});
+    const available=Math.min(count,192-this.particles.length);
+    for(let i=0;i<available;i++)this.particles.push({x,y,vx:(rng()-.5)*180,vy:(rng()-.5)*160,life:.25+rng()*.35,color});
   }
   overlap(ax, ay, aw, ah, bx, by, bw, bh) { return ax < bx + bw && ax + aw > bx && ay < by + bh && ay + ah > by; }
 

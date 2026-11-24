@@ -42,7 +42,7 @@
       motion: Object.freeze({ vx: number(player.vx), vy: number(player.vy), on_ground: Boolean(player.onGround) }),
       animation_time: Math.max(0, number(player.animTime)),
       sword_pose: player.swordPose || null, charging: Boolean(player.swordCharging),
-      combo: number(player.combo), skill_id: typeof player.skillPose === "string" ? player.skillPose : null,
+      counter: Boolean(player.counterAttack), combo: number(player.combo), skill_id: typeof player.skillPose === "string" ? player.skillPose : null,
       feedback: Object.freeze({ alive: player.hp > 0,
         flicker: player.hp > 0 && player.invuln > 0 && Boolean(Math.floor(player.invuln * 20) % 2),
         block_flash: player.blockFlash > 0, death_drop: number(player.deathDrop) }),

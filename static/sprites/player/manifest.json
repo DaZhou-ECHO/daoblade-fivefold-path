@@ -137,5 +137,315 @@
     "secondary",
     "trigram",
     "depth"
-  ]
+  ],
+  "clips": {
+    "slash1": {
+      "src": "/static/sprites/player/combat/slash1.png",
+      "frameCount": 4,
+      "fps": 12,
+      "frames": [
+        {
+          "hand": [
+            39,
+            36
+          ],
+          "weaponAngle": -0.8
+        },
+        {
+          "hand": [
+            44,
+            37
+          ],
+          "weaponAngle": 0.1
+        },
+        {
+          "hand": [
+            53,
+            49
+          ],
+          "weaponAngle": 2.6
+        },
+        {
+          "hand": [
+            48,
+            53
+          ],
+          "weaponAngle": 1.15
+        }
+      ]
+    },
+    "slash2": {
+      "src": "/static/sprites/player/combat/slash2.png",
+      "frameCount": 4,
+      "fps": 12,
+      "frames": [
+        {
+          "hand": [
+            52,
+            51
+          ],
+          "weaponAngle": 2.8
+        },
+        {
+          "hand": [
+            47,
+            36
+          ],
+          "weaponAngle": 3.2
+        },
+        {
+          "hand": [
+            37,
+            41
+          ],
+          "weaponAngle": 0.05
+        },
+        {
+          "hand": [
+            48,
+            53
+          ],
+          "weaponAngle": 1.15
+        }
+      ]
+    },
+    "slash3": {
+      "src": "/static/sprites/player/combat/slash3.png",
+      "frameCount": 4,
+      "fps": 12,
+      "frames": [
+        {
+          "hand": [
+            35,
+            32
+          ],
+          "weaponAngle": -0.65
+        },
+        {
+          "hand": [
+            42,
+            27
+          ],
+          "weaponAngle": 0.1
+        },
+        {
+          "hand": [
+            54,
+            57
+          ],
+          "weaponAngle": 4.25
+        },
+        {
+          "hand": [
+            48,
+            53
+          ],
+          "weaponAngle": 1.15
+        }
+      ]
+    },
+    "block": {
+      "src": "/static/sprites/player/combat/block.png",
+      "frameCount": 2,
+      "fps": 12,
+      "frames": [
+        {
+          "hand": [
+            43,
+            44
+          ],
+          "weaponAngle": 0.1
+        },
+        {
+          "hand": [
+            44,
+            43
+          ],
+          "weaponAngle": 0.1
+        }
+      ]
+    },
+    "parry": {
+      "src": "/static/sprites/player/combat/parry.png",
+      "frameCount": 2,
+      "fps": 12,
+      "frames": [
+        {
+          "hand": [
+            41,
+            42
+          ],
+          "weaponAngle": -0.1
+        },
+        {
+          "hand": [
+            48,
+            39
+          ],
+          "weaponAngle": 0.3
+        }
+      ]
+    },
+    "counter": {
+      "src": "/static/sprites/player/combat/counter.png",
+      "frameCount": 4,
+      "fps": 12,
+      "frames": [
+        {
+          "hand": [
+            39,
+            36
+          ],
+          "weaponAngle": -0.8
+        },
+        {
+          "hand": [
+            45,
+            39
+          ],
+          "weaponAngle": 0.1
+        },
+        {
+          "hand": [
+            54,
+            45
+          ],
+          "weaponAngle": 2.4
+        },
+        {
+          "hand": [
+            48,
+            53
+          ],
+          "weaponAngle": 1.15
+        }
+      ]
+    },
+    "qi": {
+      "src": "/static/sprites/player/combat/qi.png",
+      "frameCount": 4,
+      "fps": 12,
+      "frames": [
+        {
+          "hand": [
+            39,
+            46
+          ],
+          "weaponAngle": 1.2
+        },
+        {
+          "hand": [
+            44,
+            44
+          ],
+          "weaponAngle": 1.5
+        },
+        {
+          "hand": [
+            55,
+            42
+          ],
+          "weaponAngle": 1.6
+        },
+        {
+          "hand": [
+            48,
+            53
+          ],
+          "weaponAngle": 1.15
+        }
+      ]
+    },
+    "dash": {
+      "src": "/static/sprites/player/combat/dash.png",
+      "frameCount": 4,
+      "fps": 12,
+      "frames": [
+        {
+          "hand": [
+            42,
+            49
+          ],
+          "weaponAngle": 1.7
+        },
+        {
+          "hand": [
+            46,
+            51
+          ],
+          "weaponAngle": 1.8
+        },
+        {
+          "hand": [
+            50,
+            51
+          ],
+          "weaponAngle": 1.7
+        },
+        {
+          "hand": [
+            48,
+            53
+          ],
+          "weaponAngle": 1.15
+        }
+      ]
+    },
+    "hurt": {
+      "src": "/static/sprites/player/combat/hurt.png",
+      "frameCount": 2,
+      "fps": 12,
+      "frames": [
+        {
+          "hand": [
+            40,
+            50
+          ],
+          "weaponAngle": 0.8
+        },
+        {
+          "hand": [
+            45,
+            52
+          ],
+          "weaponAngle": 1.0
+        }
+      ]
+    },
+    "death": {
+      "src": "/static/sprites/player/combat/death.png",
+      "frameCount": 4,
+      "fps": 4,
+      "frames": [
+        {
+          "hand": [
+            46,
+            53
+          ],
+          "weaponAngle": 1.15
+        },
+        {
+          "hand": [
+            46,
+            61
+          ],
+          "weaponAngle": 0.7999999999999999
+        },
+        {
+          "hand": [
+            46,
+            69
+          ],
+          "weaponAngle": 0.44999999999999996
+        },
+        {
+          "hand": [
+            46,
+            77
+          ],
+          "weaponAngle": 0.10000000000000009
+        }
+      ]
+    }
+  }
 }
