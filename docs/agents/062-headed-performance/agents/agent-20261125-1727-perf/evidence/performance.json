@@ -1,0 +1,164 @@
+{
+  "baseline": "7c6f4e8",
+  "candidate": "b543a85",
+  "runs": [
+    {
+      "variant": "baseline",
+      "viewport": [
+        1366,
+        768
+      ],
+      "dpr": 1.0000000298023224,
+      "measurements": {
+        "warmup_seconds": 10,
+        "sample_seconds": 30,
+        "sampled_ms": 30001.7,
+        "scene": "fire ridge six durable enemies; slash every350ms",
+        "samples": 4320,
+        "mean_fps": 143.9918404623738,
+        "median_ms": 6.900000000001455,
+        "p95_ms": 7,
+        "max_ms": 12.5,
+        "long_frames": 0,
+        "long_frame_ratio": 0,
+        "attack_requests": 113,
+        "attack_starts": 97,
+        "simulated_seconds": 37.215100000000795,
+        "hidden_frames": 0,
+        "paused_frames": 0,
+        "canvas": [
+          1366,
+          768
+        ],
+        "baseline": true,
+        "baseline_commit": "7c6f4e8",
+        "seed": 12345,
+        "chrome": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36",
+        "mode": "headed Chrome rAF"
+      }
+    },
+    {
+      "variant": "candidate",
+      "viewport": [
+        1366,
+        768
+      ],
+      "dpr": 1.0000000298023224,
+      "measurements": {
+        "warmup_seconds": 10,
+        "sample_seconds": 30,
+        "sampled_ms": 30001.7,
+        "scene": "fire ridge six durable enemies; slash every350ms",
+        "samples": 4320,
+        "mean_fps": 143.9918404623738,
+        "median_ms": 6.900000000001455,
+        "p95_ms": 7,
+        "max_ms": 12.599999999998545,
+        "long_frames": 0,
+        "long_frame_ratio": 0,
+        "attack_requests": 113,
+        "attack_starts": 98,
+        "simulated_seconds": 38.046800000001205,
+        "hidden_frames": 0,
+        "paused_frames": 0,
+        "canvas": [
+          1366,
+          768
+        ],
+        "baseline": false,
+        "baseline_commit": "7c6f4e8",
+        "seed": 12345,
+        "chrome": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36",
+        "mode": "headed Chrome rAF"
+      }
+    },
+    {
+      "variant": "candidate",
+      "viewport": [
+        1920,
+        1080
+      ],
+      "dpr": 2.0000000596046448,
+      "measurements": {
+        "warmup_seconds": 10,
+        "sample_seconds": 30,
+        "sampled_ms": 30001.7,
+        "scene": "fire ridge six durable enemies; slash every350ms",
+        "samples": 4318,
+        "mean_fps": 143.92517757327084,
+        "median_ms": 6.900000000001455,
+        "p95_ms": 7.099999999998545,
+        "max_ms": 20.799999999999272,
+        "long_frames": 0,
+        "long_frame_ratio": 0,
+        "attack_requests": 113,
+        "attack_starts": 98,
+        "simulated_seconds": 38.04660000000117,
+        "hidden_frames": 0,
+        "paused_frames": 0,
+        "canvas": [
+          3840,
+          2160
+        ],
+        "baseline": false,
+        "baseline_commit": "7c6f4e8",
+        "seed": 12345,
+        "chrome": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36",
+        "mode": "headed Chrome rAF"
+      }
+    },
+    {
+      "variant": "baseline",
+      "viewport": [
+        1920,
+        1080
+      ],
+      "dpr": 2.0000000596046448,
+      "measurements": {
+        "warmup_seconds": 10,
+        "sample_seconds": 30,
+        "sampled_ms": 30001.800000000003,
+        "scene": "fire ridge six durable enemies; slash every350ms",
+        "samples": 4320,
+        "mean_fps": 143.99136051836888,
+        "median_ms": 6.900000000001455,
+        "p95_ms": 7.099999999998545,
+        "max_ms": 10.299999999999272,
+        "long_frames": 0,
+        "long_frame_ratio": 0,
+        "attack_requests": 113,
+        "attack_starts": 97,
+        "simulated_seconds": 37.18750000000136,
+        "hidden_frames": 0,
+        "paused_frames": 0,
+        "canvas": [
+          3840,
+          2160
+        ],
+        "baseline": true,
+        "baseline_commit": "7c6f4e8",
+        "seed": 12345,
+        "chrome": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36",
+        "mode": "headed Chrome rAF"
+      }
+    }
+  ],
+  "comparisons": [
+    {
+      "viewport": "1366×768",
+      "dpr": 1,
+      "p95_delta_ms": 0,
+      "baseline_long_frame_ratio": 0,
+      "candidate_long_frame_ratio": 0,
+      "passed": true
+    },
+    {
+      "viewport": "1920×1080",
+      "dpr": 2,
+      "p95_delta_ms": 0.0,
+      "baseline_long_frame_ratio": 0,
+      "candidate_long_frame_ratio": 0,
+      "passed": true
+    }
+  ]
+}

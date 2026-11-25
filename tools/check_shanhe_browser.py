@@ -20,6 +20,7 @@ from app import create_app
 from shared_rules import get_ruleset
 from journey import MAPS_V2
 
+HEADED = os.environ.get('DAOBLADE_CHROME_HEADED') == '1'
 BASELINE_COMMIT = os.environ.get('DAOBLADE_PERF_COMMIT', '7c6f4e8')
 if not 7 <= len(BASELINE_COMMIT) <= 40 or any(c not in '0123456789abcdef' for c in BASELINE_COMMIT):
     raise SystemExit('Baseline commit must be a hexadecimal Git object ID.')
@@ -227,16 +228,40 @@ window.addEventListener('load',async()=>{
    g.player.x=700;g.enemies=g.enemies.slice(0,6);
    g.enemies.forEach((e,i)=>{e.x=750+i*60;e.hp=1000000;e.maxHp=1000000;e.engaged=true;});
    let performanceSeed=12345;Math.random=()=>((performanceSeed=(Math.imul(performanceSeed,1664525)+1013904223)>>>0)/4294967296);g.enemies.forEach((e,i)=>e.attackCd=.8+i*.03);
-   g.setPause(false);const samples=[];let previous=performance.now(),begin=previous,nextAttack=previous;
+   const previousAttacks=g.player.attackId, previousSimTime=g.elapsed;
+   g.setPause(false);
+   const samples=[];
+   let begin, previous, nextAttack, attackRequests=0, hiddenFrames=0, pausedFrames=0;
    await new Promise(resolve=>{
-    const tick=now=>{const age=now-begin;if(age>=10000)samples.push(now-previous);previous=now;
-     if(now>=nextAttack){g.performAction('slash');nextAttack=now+350;}
-     if(age<40000)requestAnimationFrame(tick);else resolve();};requestAnimationFrame(tick);
+    const tick=now=>{
+     if(begin===undefined){begin=now;nextAttack=now;}
+     const age=now-begin;
+     if(previous!==undefined&&previous-begin>=10000){
+      samples.push(now-previous);
+      if(document.hidden)hiddenFrames++;
+      if(g.pause)pausedFrames++;
+     }
+     previous=now;
+     if(now>=nextAttack){g.performAction('slash');attackRequests++;nextAttack=now+350;}
+     if(age<40000)requestAnimationFrame(tick);else resolve();
+    };
+    requestAnimationFrame(tick);
    });
-   g.setPause(true);samples.sort((a,b)=>a-b);check(samples.length>100,'performance sample count');
-   proof.performance={warmup_seconds:10,sample_seconds:30,scene:'fire ridge six durable enemies; slash every350ms',
-    samples:samples.length,p95_ms:samples[Math.floor(samples.length*.95)],long_frame_ratio:samples.filter(v=>v>50).length/samples.length,
-    baseline:new URLSearchParams(location.search).has('baseline'),baseline_commit:globalThis.DaoBladeBenchmarkBaseline,seed:12345,chrome:navigator.userAgent,mode:'headless Chrome rAF, not physical-device acceptance'};
+   g.setPause(true);
+   check(samples.length>100,'performance sample count');
+   check(attackRequests>100&&g.player.attackId>previousAttacks,'battle workload ran');
+   check(hiddenFrames===0&&pausedFrames===0,'performance measurement stayed visible and unpaused');
+   const totalMs=samples.reduce((total,interval)=>total+interval,0);
+   samples.sort((a,b)=>a-b);
+   const percentile=fraction=>samples[Math.ceil(samples.length*fraction)-1];
+   const longFrames=samples.filter(value=>value>50).length;
+   proof.performance={warmup_seconds:10,sample_seconds:30,sampled_ms:totalMs,scene:'fire ridge six durable enemies; slash every350ms',
+    samples:samples.length,mean_fps:samples.length*1000/totalMs,median_ms:percentile(.50),p95_ms:percentile(.95),
+    max_ms:samples.at(-1),long_frames:longFrames,long_frame_ratio:longFrames/samples.length,
+    attack_requests:attackRequests,attack_starts:g.player.attackId-previousAttacks,simulated_seconds:g.elapsed-previousSimTime,
+    hidden_frames:hiddenFrames,paused_frames:pausedFrames,canvas:[g.canvas.width,g.canvas.height],
+    baseline:new URLSearchParams(location.search).has('baseline'),baseline_commit:globalThis.DaoBladeBenchmarkBaseline,
+    seed:12345,chrome:navigator.userAgent,mode:globalThis.DaoBladeBenchmarkHeaded?'headed Chrome rAF':'headless Chrome rAF'};
   }
   if(screen==='preview'){
    const iframe=document.createElement('iframe');iframe.style.cssText='position:fixed;inset:0;width:100%;height:100%;z-index:9999;background:#101b2a';iframe.src='/static/character-preview.html';document.body.append(iframe);
@@ -299,7 +324,10 @@ window.addEventListener('load',async()=>{
 
 
 PROBE_FILES = ('recovery059.js', 'audio059.js', 'fallback059.js', 'realms059.js', 'readability060.js')
-SCRIPT = 'globalThis.DaoBladeBenchmarkBaseline=' + json.dumps(BASELINE_COMMIT) + ';\n' + '\n'.join(
+SCRIPT = (
+    'globalThis.DaoBladeBenchmarkBaseline=' + json.dumps(BASELINE_COMMIT) + ';\n'
+    + 'globalThis.DaoBladeBenchmarkHeaded=' + json.dumps(HEADED) + ';\n'
+) + '\n'.join(
     (ROOT / 'tools' / 'probes' / name).read_text(encoding='utf-8')
     for name in PROBE_FILES
 ) + '\n' + SCRIPT
@@ -354,7 +382,7 @@ screen = sys.argv[3] if len(sys.argv) > 3 else 'village'
 shot = work/f'shanhe048-{width}x{height}-{screen}.png'
 chrome = r'C:\Program Files\Google\Chrome\Application\chrome.exe'
 try:
-    if os.environ.get('DAOBLADE_CHROME_HEADED') == '1':
+    if HEADED:
         chrome_mode = ['--disable-backgrounding-occluded-windows',
                        '--disable-renderer-backgrounding', '--disable-background-timer-throttling']
     else:
