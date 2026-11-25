@@ -1,0 +1,308 @@
+{
+  "native_dpr1": {
+    "status": "PASS_048",
+    "metrics": {
+      "width": 1366,
+      "height": 768,
+      "dpr": 1,
+      "proof": {
+        "routes": [
+          "wood:ridge",
+          "wood:hollow",
+          "fire:ridge",
+          "fire:hollow",
+          "earth:ridge",
+          "earth:hollow",
+          "metal:ridge",
+          "metal:hollow",
+          "water:ridge",
+          "water:hollow"
+        ],
+        "combat": [],
+        "acceptance": {
+          "native": {
+            "moved": true,
+            "jumped": true,
+            "slashed": true,
+            "qi": true,
+            "blocked": true,
+            "paused": true,
+            "frozen": true,
+            "resumed": true
+          },
+          "defeatPause": {
+            "paused": true,
+            "frozen": true,
+            "resumed": true
+          },
+          "trustedKeys": [
+            "KeyD",
+            "Space",
+            "KeyJ",
+            "KeyL",
+            "KeyK",
+            "Escape",
+            "Escape",
+            "Escape",
+            "Escape"
+          ],
+          "preview": {
+            "slash1": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "slash2": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "slash3": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "counter": [
+              0,
+              1,
+              2,
+              3
+            ]
+          },
+          "dpr": 1,
+          "canvas": [
+            1366,
+            768
+          ]
+        }
+      }
+    }
+  },
+  "native_dpr2": {
+    "status": "PASS_048",
+    "metrics": {
+      "width": 1366,
+      "height": 768,
+      "dpr": 2,
+      "proof": {
+        "routes": [
+          "wood:ridge",
+          "wood:hollow",
+          "fire:ridge",
+          "fire:hollow",
+          "earth:ridge",
+          "earth:hollow",
+          "metal:ridge",
+          "metal:hollow",
+          "water:ridge",
+          "water:hollow"
+        ],
+        "combat": [],
+        "acceptance": {
+          "native": {
+            "moved": true,
+            "jumped": true,
+            "slashed": true,
+            "qi": true,
+            "blocked": true,
+            "paused": true,
+            "frozen": true,
+            "resumed": true
+          },
+          "defeatPause": {
+            "paused": true,
+            "frozen": true,
+            "resumed": true
+          },
+          "trustedKeys": [
+            "KeyD",
+            "Space",
+            "KeyJ",
+            "KeyL",
+            "KeyK",
+            "Escape",
+            "Escape",
+            "Escape",
+            "Escape"
+          ],
+          "preview": {
+            "slash1": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "slash2": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "slash3": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "counter": [
+              0,
+              1,
+              2,
+              3
+            ]
+          },
+          "dpr": 2,
+          "canvas": [
+            2732,
+            1536
+          ]
+        }
+      }
+    }
+  },
+  "combat": {
+    "status": "PASS_048",
+    "metrics": {
+      "width": 1366,
+      "height": 768,
+      "dpr": 1,
+      "proof": {
+        "routes": [
+          "wood:ridge",
+          "wood:hollow",
+          "fire:ridge",
+          "fire:hollow",
+          "earth:ridge",
+          "earth:hollow",
+          "metal:ridge",
+          "metal:hollow",
+          "water:ridge",
+          "water:hollow"
+        ],
+        "combat": [
+          {
+            "route": "ridge",
+            "hp": 69,
+            "outcome": "victory"
+          },
+          {
+            "route": "hollow",
+            "hp": 85,
+            "outcome": "victory"
+          }
+        ]
+      }
+    }
+  },
+  "death_retry": {
+    "status": "PASS_048",
+    "metrics": {
+      "width": 1366,
+      "height": 768,
+      "dpr": 1,
+      "proof": {
+        "routes": [
+          "wood:ridge",
+          "wood:hollow",
+          "fire:ridge",
+          "fire:hollow",
+          "earth:ridge",
+          "earth:hollow",
+          "metal:ridge",
+          "metal:hollow",
+          "water:ridge",
+          "water:hollow"
+        ],
+        "combat": [],
+        "death": {
+          "outcome": "defeat",
+          "retryVersion": 3
+        }
+      }
+    }
+  },
+  "dark_preview": {
+    "status": "PASS_048",
+    "metrics": {
+      "width": 1366,
+      "height": 960,
+      "dpr": 1,
+      "proof": {
+        "routes": [
+          "wood:ridge",
+          "wood:hollow",
+          "fire:ridge",
+          "fire:hollow",
+          "earth:ridge",
+          "earth:hollow",
+          "metal:ridge",
+          "metal:hollow",
+          "water:ridge",
+          "water:hollow"
+        ],
+        "combat": [],
+        "preview": {
+          "action": "slash3",
+          "face": "1",
+          "background": "fire",
+          "index": 1
+        }
+      }
+    }
+  },
+  "light_preview": {
+    "status": "PASS_048",
+    "metrics": {
+      "width": 1366,
+      "height": 960,
+      "dpr": 1,
+      "proof": {
+        "routes": [
+          "wood:ridge",
+          "wood:hollow",
+          "fire:ridge",
+          "fire:hollow",
+          "earth:ridge",
+          "earth:hollow",
+          "metal:ridge",
+          "metal:hollow",
+          "water:ridge",
+          "water:hollow"
+        ],
+        "combat": [],
+        "preview": {
+          "action": "death",
+          "face": "-1",
+          "background": "paper",
+          "index": 3
+        }
+      }
+    }
+  },
+  "before_failures": [
+    "not ok 3 - 058 both windup frames are reachable before active and recovery in all three cuts",
+    "not ok 80 - 058 defeat pause freezes body and feedback, resumes without accumulated time",
+    "not ok 5 - 058 fallen sword rests horizontally instead of pointing upward through the body",
+    "not ok 211 - U01 隐藏页面冻结视觉，大掉帧被截断，暂停标记不会卡住战败结算"
+  ],
+  "targeted": {
+    "command": "node --test tests/defeat.test.cjs tests/combat.test.cjs tests/character-art.test.cjs tests/character-clips.test.cjs",
+    "passed": 136,
+    "source": "work/058-lifecycle.txt"
+  },
+  "qualification": "浏览器原生输入自动化与截图目视审查，不冒充真人完整通关、听感或实体触控验收。",
+  "full_check": {
+    "command": "./tools/check-project.ps1",
+    "python_passed": 163,
+    "node_passed": 332,
+    "failed": 0,
+    "js_files": 34,
+    "player_frames": 46,
+    "effect_atlases": 15,
+    "world_png": 50,
+    "source": "work/058-verified-final.txt"
+  }
+}

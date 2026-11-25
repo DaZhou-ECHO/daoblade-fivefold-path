@@ -57,7 +57,7 @@ def build():
         opaque = [(x,y) for y in range(30,90) for x in range(64) if frame.getpixel((x,y))[3]]
         hand = min(opaque, key=lambda pt: (pt[0]-46)**2+(pt[1]-(53+i*8))**2)
         death.alpha_composite(frame,(i*64,0))
-        death_frames.append({'hand':list(hand),'weaponAngle':1.15-i*.35})
+        death_frames.append({'hand':list(hand),'weaponAngle':(1.15, .8, 1.3, 1.5707963267948966)[i]})
     death.save(ROOT / 'static/sprites/player/combat/death.png')
     clips['death']={'src':'/static/sprites/player/combat/death.png','frameCount':4,'fps':4,'frames':death_frames}
     manifest['clips'] = clips

@@ -1063,3 +1063,11 @@ test("053 visual particle toggles and 30/60/120Hz preserve seeded combat hits",(
  }
  assert.equal(new Set(results).size,1);
 });
+
+test('058 defeat pause freezes body and feedback, resumes without accumulated time',async()=>{
+ const api=gameContext(),g=new api.BattleGame('fire',{practice:true});g.start();g.draw=()=>{};
+ const pending=g.finish(false);assert.ok(g.defeat);const before=g.defeat.elapsed;
+ api.dispatchWindow('keydown',{code:'Escape',preventDefault(){}});g.loop(100);assert.equal(g.defeat.elapsed,before);assert.equal(g.pause,true);
+ api.dispatchWindow('keydown',{code:'Escape',preventDefault(){}});g.loop(116);assert.ok(g.defeat.elapsed>before);assert.ok(g.defeat.elapsed<.04);
+ g.destroy();await pending;
+});

@@ -171,6 +171,29 @@
     return true;
   }
 
+  // 显示帧只读取真实动作阶段，前摇两姿态共享同一个前摇时段。
+  function clipIndex(state, clip) {
+    if (state.action_id === "block") return Math.floor(state.animation_time * clip.fps) % clip.frameCount;
+    if (state.action_id === "slash" && clip.frameCount >= 4) {
+      const windup = root.DaoBladeController?.config.windup ?? .18;
+      if (state.phase === "windup") return state.progress < windup / 2 ? 0 : 1;
+      if (state.phase === "active") return 2;
+      if (state.phase === "recovery") return clip.frameCount - 1;
+    }
+    return Math.min(clip.frameCount - 1, Math.max(0, Math.floor(state.progress * clip.frameCount)));
+  }
+
+  // 预览逐帧使用选帧规则的反向映射，而非用fps猜测动作进度。
+  function previewTime(action, index, clip) {
+    if (action === "block" || action === "parry") return (index + .01) / clip.fps;
+    if ((action.startsWith("slash") || action === "counter") && clip.frameCount >= 4) {
+      const cfg = root.DaoBladeController?.config;
+      return [0, (cfg?.windup ?? .18) / 2 + 1e-6,
+        (cfg?.windup ?? .18) + 1e-6, (cfg?.activeEnd ?? .78) + 1e-6][Math.min(3, index)];
+    }
+    return (index + .01) / clip.frameCount;
+  }
+
   class Renderer {
     constructor() {
       this.status = "unloaded";
@@ -234,9 +257,7 @@
       const clip=this.manifest.clips?.[key];
       // 派生和八宫姿势继续使用旧适配器，防止通用帧覆盖特色招式。
       if(clip && this.images['clip:'+key] && !state.sword_pose) {
-        let index=Math.min(clip.frameCount-1,Math.floor(state.progress*clip.frameCount));
-        if(action==='block')index=Math.floor(state.animation_time*6)%clip.frameCount;
-        if(action==='slash')index=state.phase==='windup' ? Math.min(1,index) : state.phase==='active'?2:clip.frameCount-1;
+        const index = clipIndex(state, clip);
         return {action,index,...clip.frames[index],imageKey:'clip:'+key,rig:false,rootX:0,rootY:state.feedback.death_drop,rootAngle:0};
       }
       if (!["idle", "run"].includes(action)) {
@@ -306,7 +327,7 @@
     }
   }
 
-  const api = { Renderer, validManifest, selectAction, COSMETICS, DEFEAT_DURATION, renderer: new Renderer() };
+  const api = { Renderer, validManifest, selectAction, clipIndex, previewTime, COSMETICS, DEFEAT_DURATION, renderer: new Renderer() };
   root.DaoBladeCharacterArt = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof globalThis !== "undefined" ? globalThis : window);

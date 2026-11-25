@@ -203,6 +203,44 @@ window.addEventListener('load',async()=>{
     samples:samples.length,p95_ms:samples[Math.floor(samples.length*.95)],long_frame_ratio:samples.filter(v=>v>50).length/samples.length,
     baseline:new URLSearchParams(location.search).has('baseline'),chrome:navigator.userAgent,mode:'headless Chrome rAF, not physical-device acceptance'};
   }
+  if(screen==='preview'){
+   const iframe=document.createElement('iframe');iframe.style.cssText='position:fixed;inset:0;width:100%;height:100%;z-index:9999;background:#101b2a';iframe.src='/static/character-preview.html';document.body.append(iframe);
+   await until(()=>iframe.contentDocument?.querySelector('#art-status')?.textContent.includes('PNG 已就绪'),'preview loaded');
+   const doc=iframe.contentDocument,params=new URLSearchParams(location.search),action=params.get('pose')||'slash3';
+   doc.querySelector('#art-action').value=action;doc.querySelector('#art-action').dispatchEvent(new Event('change'));
+   doc.querySelector('#art-facing').value=params.get('face')||'1';doc.querySelector('#art-background').value=params.get('background')||'fire';
+   doc.querySelector('#art-anchors').checked=true;doc.querySelector('#art-phase').value=params.get('progress')||'12';doc.querySelector('#art-phase').dispatchEvent(new Event('input'));await pause(150);
+   proof.preview={action,face:doc.querySelector('#art-facing').value,background:doc.querySelector('#art-background').value,index:Number(doc.querySelector('#art-status').dataset.frameIndex)};
+  }
+  if(screen==='acceptance'){
+   phase='058 native input';$('.village-hud [data-go=atlas]').click();await idle();$('[data-realm=fire]').click();$('[data-enter-route=ridge]').click();
+   await until(()=>activeGame?.journey,'native-input trial');await idle();const g=activeGame;
+   await until(()=>g.characterArt.status==='ready','character ready');
+   g.player.invuln=30;window.__nativeGame=g;window.__trustedKeys=[];
+   window.addEventListener('keydown',e=>{if(e.isTrusted)__trustedKeys.push(e.code);});
+   document.title='READY_058';await until(()=>window.__nativeInputDone,'CDP keyboard sequence');
+   check(__nativeProof.moved,'trusted move');check(__nativeProof.jumped,'trusted jump');check(__nativeProof.slashed,'trusted slash');
+   check(__nativeProof.qi,'trusted sword qi');check(__nativeProof.blocked,'trusted guard');check(__nativeProof.paused&&__nativeProof.frozen&&__nativeProof.resumed,'pause resume');
+   check(['KeyD','Space','KeyJ','KeyL','KeyK','Escape'].every(k=>__trustedKeys.includes(k)),'browser trusted keyboard events');
+   g.setPause(true);check(g.canvas.width===Math.round(g.renderView.width*g.renderView.pixels),'DPR canvas size');
+   const iframe=document.createElement('iframe');iframe.style.cssText='position:fixed;inset:0;width:100%;height:100%;z-index:9999;background:#101b2a';
+   iframe.src='/static/character-preview.html';document.body.append(iframe);
+   await until(()=>iframe.contentDocument?.querySelector('#art-status')?.textContent.includes('PNG 已就绪'),'preview loaded');
+   const doc=iframe.contentDocument,select=doc.querySelector('#art-action'),indices={};
+   for(const action of ['slash1','slash2','slash3','counter']){
+    select.value=action;select.dispatchEvent(new Event('change'));doc.querySelector('#art-phase').value='0';doc.querySelector('#art-phase').dispatchEvent(new Event('input'));await pause(60);
+    const seen=[Number(doc.querySelector('#art-status').dataset.frameIndex)];
+    for(let i=0;i<3;i++){doc.querySelector('#art-step').click();await pause(60);seen.push(Number(doc.querySelector('#art-status').dataset.frameIndex));}
+    check(JSON.stringify(seen)==='[0,1,2,3]','actual preview frames '+action);indices[action]=seen;
+   }
+   iframe.remove();
+   g.player.hp=1;g.player.invuln=0;g.damagePlayer(100000,g.player.x+100);
+   check(g.defeat&&!g.pause,'defeat clears inherited pause');document.title='READY_DEFEAT_058';
+   await until(()=>window.__nativeDefeatDone,'native defeat pause sequence');
+   check(__nativeDefeatProof.paused&&__nativeDefeatProof.frozen&&__nativeDefeatProof.resumed,'defeat keyboard pause resumes');
+   await until(()=>$('#result-dialog').open,'defeat settles after resumed animation');
+   proof.acceptance={native:__nativeProof,defeatPause:__nativeDefeatProof,trustedKeys:__trustedKeys,preview:indices,dpr:devicePixelRatio,canvas:[g.canvas.width,g.canvas.height]};
+  }
   if(screen==='feedback'){
    $('.village-hud [data-go=atlas]').click();await idle();$('[data-realm=fire]').click();$('[data-enter-route=ridge]').click();
    await until(()=>activeGame?.journey,'feedback battle');await idle();
@@ -269,7 +307,7 @@ try:
         port = portfile.read_text().splitlines()[0]
         node = os.environ.get('SCENE_CDP_NODE', 'node')
         result = subprocess.run([node, '--experimental-websocket', str(ROOT/'tools/shanhe-cdp.cjs'), port,
-            f'http://127.0.0.1:{server.server_port}/_048-smoke?screen={screen}'+('&baseline=1' if os.environ.get('DAOBLADE_PERF_BASELINE')=='1' else ''), width, height, str(shot)], capture_output=True, timeout=120)
+            f'http://127.0.0.1:{server.server_port}/_048-smoke?screen={screen}'+('&baseline=1' if os.environ.get('DAOBLADE_PERF_BASELINE')=='1' else '')+os.environ.get('DAOBLADE_PREVIEW_QUERY',''), width, height, str(shot), os.environ.get('DAOBLADE_DPR','1')], capture_output=True, timeout=120)
         print(result.stdout.decode('utf-8', errors='replace'))
         if result.stderr:
             print(result.stderr.decode('utf-8', errors='replace'))

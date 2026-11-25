@@ -921,7 +921,7 @@ class BattleGame {
   quit() { const target = this.journey ? "sanctuary" : this.lab || this.bossPractice ? "arraylab" : this.practice ? "cultivation" : "realms"; abandonCheckpoint(this); this.destroy(); activeGame = null; showPanel(target); }
 
   setPause(value) {
-    if (this.finished || (!value && (this.labPending||this.labError))) return;
+    if ((this.finished && !this.defeat) || (!value && (this.labPending||this.labError))) return;
     this.pause = value;
     if (value) battleAudio?.stop();
     this.lastTime = performance.now();
@@ -1231,7 +1231,7 @@ class BattleGame {
     const dt = Math.max(0, Math.min((time - this.lastTime) / 1000, .25));
     this.lastTime = time;
     if (this.defeat) {
-      if (!document.hidden) this.advanceDefeat(Math.min(dt,.034));
+      if (!document.hidden && !this.pause) this.advanceDefeat(Math.min(dt,.034));
     } else if (!document.hidden && !this.pause && !this.labPending && !this.labError) {
       // 低帧率用≤34ms物理步补算，单帧最多250ms；暂停/存档等待不追赶。
       let remaining=dt;
@@ -1846,11 +1846,16 @@ class BattleGame {
     if (win && this.trial) this.trial.settled = true;
     this.finished = true;
     this.endBattleEvents(win ? "victory" : "defeat");
-    window.removeEventListener("keydown", this.boundKeyDown); window.removeEventListener("keyup", this.boundKeyUp);
-    window.removeEventListener("pointerup", this.boundPointerEnd); window.removeEventListener("pointercancel", this.boundPointerEnd);
-    window.removeEventListener("blur", this.boundBlur); document.removeEventListener("visibilitychange", this.boundVisibility);
+    const detach = () => {
+      window.removeEventListener("keydown", this.boundKeyDown); window.removeEventListener("keyup", this.boundKeyUp);
+      window.removeEventListener("pointerup", this.boundPointerEnd); window.removeEventListener("pointercancel", this.boundPointerEnd);
+      window.removeEventListener("blur", this.boundBlur); document.removeEventListener("visibilitychange", this.boundVisibility);
+    };
+    // 不继承战斗遗留暂停；倒地开始后仍接受显式暂停/失焦，结束再释放监听。
+    this.pause = false;
     this.clearInput(); $("#pause-overlay").classList.add("hidden");
     const visual = win ? Promise.resolve(true) : this.defeatVisual();
+    if (win) detach(); else void visual.then(detach, detach);
     if (this.practice) {
       if (await visual && !this.disposed) {
         if (this.bossPractice) {
