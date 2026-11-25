@@ -1,0 +1,24 @@
+{
+  "snapshot": "cf9f052e9948ae83eb6ae6afb262415a4ad912d1",
+  "main_health": 200,
+  "playtest_health": 200,
+  "playtest_home": 200,
+  "guest_before_playtest": true,
+  "separate_session_cookie": true,
+  "fixture_endpoint_status": 404,
+  "initial_users": 0,
+  "initial_journey_slots": 0,
+  "assets_match_git_sha256_after_text_eol_normalization": {
+    "static/js/game.js": "915ef4b73087e5b0a8b16ed307964fc60916af2dce8c1dbc7bfadae27c3dcf56",
+    "static/js/level-definitions.js": "43e4699d9dc445f6ba0ca8fd73f64116ca1073cc1628bf72b8abb5c49edbecf6",
+    "static/js/battle-audio.js": "c61f4625dc415b440fef3127ac92fecd017ed3d24aa282df9bd3f88f33ff2754",
+    "static/sprites/player/manifest.json": "57956e7f4088072d74b66eeccf7378f30510211509f651a96aead60d44ce6379",
+    "static/sprites/effects/manifest.json": "64b66466fdcb276f542c6f8fdf51ffc41b786dfc454362a6b9781f222123eac8",
+    "static/sprites/world-v1/fire-far.png": "442c3f55c5a1a3e4b8394bb833d1b63ebad6c16ccfd7e930de1d1c246bb2d0dd"
+  },
+  "manual": {
+    "fire_ridge": "pending",
+    "sound": "pending",
+    "physical_touch_gpu": "pending"
+  }
+}

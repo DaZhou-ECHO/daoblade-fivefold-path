@@ -6,6 +6,7 @@
 
 | 任务ID | 任务目标 | 状态 | 当前接续Agent | 分支/基线 | 最新交接链接 | 依赖或阻塞 |
 |---|---|---|---|---|---|---|
+| 067-fire-playtest-handoff | 火境真人与听感验收交接 | 待验收 | agent-20261125-1854-play | work/067-fire-playtest-handoff / cf9f052 | [交接](067-fire-playtest-handoff/agents/agent-20261125-1854-play/HANDOFF.md) | 5065 已就绪，真人和听感待采样，未上传 |
 | 066-art-readability | 动作、素材与危险提示审查 | 已完成 | agent-20261125-1844-art | work/066-art-readability / 4a53c23 | [交接](066-art-readability/agents/agent-20261125-1844-art/HANDOFF.md) | 危险提示去重，动作素材审查通过，人工体验待验，未上传 |
 | 065-weak-network | 模拟弱网输入、素材与同档恢复 | 已完成 | agent-20261125-1828-net | work/065-weak-network / 0e021e9 | [交接](065-weak-network/agents/agent-20261125-1828-net/HANDOFF.md) | 弱网输入和同档恢复通过，计划已落盘，候选未上传 |
 | 064-scoped-world-art | 按秘境和路线加载世界素材 | 已完成 | agent-20261125-1810-world | work/064-scoped-world-art / c00492a | [交接](064-scoped-world-art/agents/agent-20261125-1810-world/HANDOFF.md) | 首场世界流量降 86.4%，Chrome 和全检通过，未上传 |
