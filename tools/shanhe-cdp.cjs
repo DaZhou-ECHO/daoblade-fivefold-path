@@ -5,14 +5,21 @@ const [port,url,width,height,shot,dpr="1"]=process.argv.slice(2);
  const tabs=await (await fetch(`http://127.0.0.1:${port}/json`)).json();
  const tab=tabs.find(t=>t.type==='page');
  const ws=new WebSocket(tab.webSocketDebuggerUrl);await new Promise((r,j)=>{ws.onopen=r;ws.onerror=j;});
- let serial=0;const pending=new Map();ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.id){const [r,j]=pending.get(m.id);pending.delete(m.id);m.error?j(Error(m.error.message)):r(m.result);}};
- const call=(method,params={})=>new Promise((r,j)=>{const id=++serial;pending.set(id,[r,j]);ws.send(JSON.stringify({id,method,params}));});
- await call('Emulation.setDeviceMetricsOverride',{width:+width,height:+height,deviceScaleFactor:+dpr,mobile:false});
+ let serial=0;const pending=new Map();ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.id&&pending.has(m.id)){const [r,j]=pending.get(m.id);pending.delete(m.id);m.error?j(Error(m.error.message)):r(m.result);}};
+ const call=(method,params={})=>new Promise((r,j)=>{
+  const id=++serial;
+  const timer=setTimeout(()=>{pending.delete(id);j(Error(method+' timed out'));},10000);
+  pending.set(id,[value=>{clearTimeout(timer);r(value);},error=>{clearTimeout(timer);j(error);}]);
+  ws.send(JSON.stringify({id,method,params}));
+ });
+ const touchMode = new URL(url).searchParams.get('screen') === 'touch';
+ await call('Emulation.setDeviceMetricsOverride',{width:+width,height:+height,deviceScaleFactor:+dpr,mobile:touchMode});
+ if (touchMode) await call('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:2});
  await call('Page.navigate',{url});
  const pause=ms=>new Promise(r=>setTimeout(r,ms));
  const evaluate=async expression=>{const r=await call('Runtime.evaluate',{expression,returnByValue:true});if(r.exceptionDetails)throw Error(r.exceptionDetails.text);return r.result.value;};
  const key=(code,value,vk,down)=>call('Input.dispatchKeyEvent',{type:down?'keyDown':'keyUp',code,key:value,windowsVirtualKeyCode:vk,nativeVirtualKeyCode:vk});
- let nativeSent=false,defeatSent=false,audioSent=false,fallbackSent=false;
+ let nativeSent=false,defeatSent=false,audioSent=false,fallbackSent=false,touchSent=false;
  async function nativeSequence(){
   await evaluate('window.__nativeProof={};window.__nativeStartX=__nativeGame.player.x;');
   await key('KeyD','d',68,true);await pause(230);await key('KeyD','d',68,false);
@@ -33,6 +40,12 @@ const [port,url,width,height,shot,dpr="1"]=process.argv.slice(2);
  }
  let title='';for(let i=0;i<1000;i++){
   await pause(100);try{title=await evaluate('document.title');}catch(error){if(/context.*destroyed|Cannot find context|Cannot find default execution context/i.test(error.message))continue;throw error;}
+  if(title==='READY_TOUCH_061'&&!touchSent){
+   touchSent=true;
+   const probe=require('./probes/touch061.cjs');
+   const result=await probe({call,evaluate,key,pause}).catch(error=>({error:error.message}));
+   await evaluate('window.__touch061Result='+JSON.stringify(result));
+  }
   if(title==='READY_058'&&!nativeSent){nativeSent=true;await nativeSequence();}
   if(title==='READY_DEFEAT_058'&&!defeatSent){
    defeatSent=true;await key('Escape','Escape',27,true);await key('Escape','Escape',27,false);

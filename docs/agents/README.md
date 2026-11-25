@@ -6,6 +6,7 @@
 
 | 任务ID | 任务目标 | 状态 | 当前接续Agent | 分支/基线 | 最新交接链接 | 依赖或阻塞 |
 |---|---|---|---|---|---|---|
+| 061-browser-touch-acceptance | Chrome 横竖屏多指验收 | 待验收 | agent-20261125-1638-touch | work/061-browser-touch-acceptance / 91b9e3f | [交接](061-browser-touch-acceptance/agents/agent-20261125-1638-touch/HANDOFF.md) | 横竖屏 Chrome 及桌面键盘通过，修复两处遮挡，125 项定向通过，未上传 |
 | 060-combat-readability | 战斗与危险提示可读性验收 | 待验收 | agent-20261125-1306-v060 | work/060-combat-readability / 377d000 | [交接](060-combat-readability/agents/agent-20261125-1306-v060/HANDOFF.md) | 163 Python / 337 Node，Chrome DPR 1/2 和两路线通过，人工试玩待验，未上传 |
 | 059-recovery-audio-acceptance | 恢复/声音/缺图/五境代表遭遇验收 | 待验收 | agent-20261125-1240-r059 | work/059-recovery-audio-acceptance / cd3ea28＋059 | [交接](059-recovery-audio-acceptance/agents/agent-20261125-1240-r059/HANDOFF.md) | 163/333通过，四Chrome探针通过；真人体验待验，未上传 |
 | 058-candidate-acceptance | 当前候选验收与五项显示/生命周期修复 | 待验收 | agent-20261125-1216-a058 | work/058-candidate-acceptance / 97d5205＋058 | [交接](058-candidate-acceptance/agents/agent-20261125-1216-a058/HANDOFF.md) | 163/332通过，原生输入/DPR/结算通过；人工体验待验，未上传 |

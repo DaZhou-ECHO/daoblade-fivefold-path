@@ -107,3 +107,10 @@ jobs:
         run: python tools/check_shanhe_browser.py 1366 768 realms
       - name: Threat readability with and without decoration
         run: python tools/check_shanhe_browser.py 1366 768 readability
+      - name: Multitouch in portrait and landscape
+        env:
+          DAOBLADE_DPR: '2'
+        run: |
+          python tools/check_shanhe_browser.py 390 844 touch
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tools/check_shanhe_browser.py 844 390 touch

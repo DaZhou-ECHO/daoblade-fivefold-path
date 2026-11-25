@@ -102,6 +102,24 @@ window.addEventListener('load',async()=>{
    const discarded=await (await DaoBladeSaves.fetch('/api/journey')).json();check(discarded.state.nodes['li.edge']===null,'discard did not write');
    await DaoBladeSaves.reselect();proof.draftChoices=['cancel','save','discard'];
   }
+  if(screen==='touch'){
+   phase='061 browser touch';$('.village-hud [data-go=atlas]').click();await idle();
+   $('[data-realm=fire]').click();$('[data-enter-route=ridge]').click();
+   await until(()=>activeGame?.journey&&!activeGame.labPending,'touch trial ready');await idle();
+   const g=activeGame;
+   // 入口附近等待输入，不让敌人干扰按键与取消断言。
+   g.player.invuln=30;
+   window.__touchGame=g;window.__touch061Events=[];
+   for(const type of ['pointerdown','pointerup','pointercancel']){
+    window.addEventListener(type,e=>{
+     if(e.isTrusted&&e.pointerType==='touch')window.__touch061Events.push({type,action:e.target.dataset?.touch||null});
+    });
+   }
+   document.title='READY_TOUCH_061';
+   await until(()=>window.__touch061Result,'Chrome touch sequence');
+   check(!__touch061Result.error,__touch061Result.error);
+   proof.touch=__touch061Result;
+  }
   if(screen==='readability')await DaoBladeReadability060({$,check,until,pause,idle,proof});
   if(screen==='realms')await DaoBladeRealms059({$,check,until,pause,idle,proof});
   if(screen==='fallback')await DaoBladeFallback059({$,check,until,pause,idle,proof});
@@ -336,7 +354,12 @@ screen = sys.argv[3] if len(sys.argv) > 3 else 'village'
 shot = work/f'shanhe048-{width}x{height}-{screen}.png'
 chrome = r'C:\Program Files\Google\Chrome\Application\chrome.exe'
 try:
-    process = subprocess.Popen([chrome, '--headless=new', '--no-first-run',
+    if os.environ.get('DAOBLADE_CHROME_HEADED') == '1':
+        chrome_mode = ['--disable-backgrounding-occluded-windows',
+                       '--disable-renderer-backgrounding', '--disable-background-timer-throttling']
+    else:
+        chrome_mode = ['--headless=new']
+    process = subprocess.Popen([chrome, *chrome_mode, '--no-first-run',
         '--remote-debugging-port=0', f'--user-data-dir={profile}', 'about:blank'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     try:
         portfile = profile/'DevToolsActivePort'
