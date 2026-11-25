@@ -49,9 +49,9 @@ function loadControls() {
 function loadFeedback() {
   try {
     const saved = JSON.parse(localStorage.getItem("daoblade-feedback") || "null");
-    if (saved && typeof saved.shake === "boolean" && typeof saved.sound === "boolean") return { ...saved, combatText: saved.combatText !== false };
+    if (saved && typeof saved.shake === "boolean" && typeof saved.sound === "boolean") return { ...saved, combatText: saved.combatText !== false, particles: saved.particles !== false };
   } catch (_) { /* 损坏的本地设置使用默认效果。 */ }
-  return { shake: true, sound: false, combatText: true };
+  return { shake: true, sound: false, combatText: true, particles: true };
 }
 
 function playBattleSound(event) {
@@ -876,8 +876,9 @@ class BattleGame {
   }
 
   handleBattleEvent(event) {
-    const effect=this.presentation?.push(event);
-    this.fx?.push(event);
+    const direction=event.type==="enemy_hit"?Math.sign(event.position[0]-this.player.x-this.player.w/2)||this.player.face:-this.player.face;
+    const effect=this.presentation?.push(event,direction);
+    if(feedback.particles!==false)this.fx?.push(event);
     if(effect?.stop)this.hitStop=Math.max(this.hitStop,Math.min(.06,effect.stop));
     if (event.type === "battle_ended") battleAudio?.stop();
     else playBattleSound(event);
@@ -1784,6 +1785,7 @@ class BattleGame {
     this.particles=this.particles.filter(p=>p.life>0);
   }
   burst(x,y,color,count) {
+    if(feedback.particles===false)return;
     const rng=this.visualRandom || (()=>.5);
     const available=Math.min(count,192-this.particles.length);
     for(let i=0;i<available;i++)this.particles.push({x,y,vx:(rng()-.5)*180,vy:(rng()-.5)*160,life:.25+rng()*.35,color});
@@ -2078,7 +2080,7 @@ class BattleGame {
     this.particles.forEach(particle => { ctx.globalAlpha = clamp(particle.life * 2, 0, 1); ctx.fillStyle = particle.color; ctx.fillRect(Math.round(particle.x), Math.round(particle.y), 4, 4); }); ctx.globalAlpha = 1;
     if(this.combatVersion===3)globalThis.DaoBladeSword.draw(this,ctx);
     this.drawPlayer(ctx, this.player);
-    this.fx?.draw(ctx);
+    if(feedback.particles!==false)this.fx?.draw(ctx);
     this.feedbackLayer?.draw(ctx);
     ctx.restore();
     if(!this.journey)this.drawMinimap(ctx);
@@ -2125,7 +2127,7 @@ class BattleGame {
 
   drawPlayer(ctx, p) {
     const actionState = globalThis.DaoBladeActions?.createActionState(p);
-    this.fx?.drawAction(ctx,actionState,this.stats.primary);
+    if(feedback.particles!==false)this.fx?.drawAction(ctx,actionState,this.stats.primary);
     if (actionState && this.characterArt?.drawState(ctx, actionState, elementColor(this.stats.primary), this.lab?.cosmetic||"plain")) {
       const x = Math.round(p.x), y = Math.round(p.y);
       if (p.shield > 0) {
@@ -2348,10 +2350,12 @@ function bindUi() {
   $("#shake-toggle").checked = feedback.shake;
   $("#sound-toggle").checked = feedback.sound;
   $("#combat-text-toggle").checked = feedback.combatText;
-  for (const [id, key] of [["shake-toggle", "shake"], ["sound-toggle", "sound"], ["combat-text-toggle", "combatText"]]) {
+  $("#particles-toggle").checked = feedback.particles!==false;
+  for (const [id, key] of [["shake-toggle", "shake"], ["sound-toggle", "sound"], ["combat-text-toggle", "combatText"], ["particles-toggle", "particles"]]) {
     $(`#${id}`).addEventListener("change", event => {
       feedback[key] = event.target.checked;
       if (key === "sound" && !feedback.sound) battleAudio?.stop();
+      if(key==="particles"&&!feedback.particles&&activeGame){activeGame.particles=[];activeGame.fx?.clear();}
       if (key === "combatText" && !feedback.combatText) activeGame?.feedbackLayer?.clear();
       localStorage.setItem("daoblade-feedback", JSON.stringify(feedback));
     });

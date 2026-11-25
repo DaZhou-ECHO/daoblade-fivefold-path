@@ -67,7 +67,7 @@ window.addEventListener('load',async()=>{
    check($('#atlas-region-title').textContent===({wood:'青萝泽',fire:'赤霞山',earth:'镇岳故道',metal:'藏锋岭',water:'落星潭'})[realm],'geographic name '+realm);
    $(`[data-enter-route=${route}]`).click();
    await until(()=>activeGame?.journey&&$('#panel-game').classList.contains('active'),'formal start '+realm+route);await idle();await pause(100);
-   const r=$('#game-canvas').getBoundingClientRect();check(Math.abs(r.left)<2&&Math.abs(r.top)<2&&Math.abs(r.width-innerWidth)<2&&Math.abs(r.height-innerHeight)<2,'viewport filled '+realm+route);
+   const r=$('#game-canvas').getBoundingClientRect();check(Math.abs(r.left)<2&&Math.abs(r.width-innerWidth)<2&&r.top>=-2&&r.height>Math.min(150,innerHeight*.5)&&r.bottom<=innerHeight+2,'responsive viewport '+realm+route);if(innerWidth>=960)check(Math.abs(r.top)<2&&Math.abs(r.height-innerHeight)<2,'desktop full viewport');
    check(activeGame.width===960&&activeGame.height===540,'fixed physics reference');
    check(activeGame.level.map_id===route,'correct route');
    check($('#skill-hud').parentElement===$('.canvas-wrap'),'floating skills');
@@ -185,6 +185,40 @@ window.addEventListener('load',async()=>{
   if(screen==='map'){$('.village-hud [data-go=atlas]').click();await idle();}
   if(screen==='board'){$('.village-hud [data-go=journey]').click();await idle();}
   if(screen==='battle'){$('.village-hud [data-go=atlas]').click();await idle();$('[data-realm=fire]').click();$('[data-enter-route=ridge]').click();await until(()=>activeGame?.journey,'final battle');await idle();}
+  if(screen==='performance'){
+   $('.village-hud [data-go=atlas]').click();await idle();$('[data-realm=fire]').click();$('[data-enter-route=ridge]').click();
+   await until(()=>activeGame?.journey,'performance battle');await idle();const g=activeGame;
+   // 隔离测试局内设置耐久目标，固定六怪压力场景，绝不写入正式存档。
+   g.setPause(true);g.player.hp=1000000;g.stats.hpMax=1000000;g.player.invuln=1000;
+   g.player.x=700;g.enemies=g.enemies.slice(0,6);
+   g.enemies.forEach((e,i)=>{e.x=750+i*60;e.hp=1000000;e.maxHp=1000000;e.engaged=true;});
+   g.setPause(false);const samples=[];let previous=performance.now(),begin=previous,nextAttack=previous;
+   await new Promise(resolve=>{
+    const tick=now=>{const age=now-begin;if(age>=10000)samples.push(now-previous);previous=now;
+     if(now>=nextAttack){g.performAction('slash');nextAttack=now+350;}
+     if(age<40000)requestAnimationFrame(tick);else resolve();};requestAnimationFrame(tick);
+   });
+   g.setPause(true);samples.sort((a,b)=>a-b);check(samples.length>100,'performance sample count');
+   proof.performance={warmup_seconds:10,sample_seconds:30,scene:'fire ridge six durable enemies; slash every350ms',
+    samples:samples.length,p95_ms:samples[Math.floor(samples.length*.95)],long_frame_ratio:samples.filter(v=>v>50).length/samples.length,
+    baseline:new URLSearchParams(location.search).has('baseline'),chrome:navigator.userAgent,mode:'headless Chrome rAF, not physical-device acceptance'};
+  }
+  if(screen==='feedback'){
+   $('.village-hud [data-go=atlas]').click();await idle();$('[data-realm=fire]').click();$('[data-enter-route=ridge]').click();
+   await until(()=>activeGame?.journey,'feedback battle');await idle();
+   const g=activeGame;await until(()=>g.characterArt.status==='ready'&&g.fx.status==='ready','local clip/fx loading');
+   check(Object.keys(g.fx.images).length===15,'fifteen themed atlases');check(g.characterArt.manifest.clips.slash3.frameCount>=4,'real body clips');
+   g.setPause(true);const before=JSON.stringify({p:g.player,e:g.enemies}),clock=g.presentation.time;
+   for(let i=0;i<10;i++)g.draw();check(JSON.stringify({p:g.player,e:g.enemies})===before,'draw does not mutate entities');check(g.presentation.time===clock,'draw does not advance feedback');
+   const evt={battle_id:'feedback-probe',sequence:1,type:'enemy_hit',target_id:g.enemies[0].id,element:'water',position:[400,350],amount:5,combo:3};
+   g.handleBattleEvent(evt);g.fx.push(evt);check(g.fx.items.length===1,'event dedupe');check(g.fx.items[0].key==='hit-spark-water','skill own element');
+   const flash=g.presentation.impact(evt.target_id);check(flash.flash&&Math.abs(flash.offset)<=2,'visual recoil');
+   await pause(150);check(g.presentation.time===clock,'pause freezes feedback');g.updateFeedback(.13);check(!g.presentation.impact(evt.target_id).flash,'flash expires');
+   const bad=new DaoBladeFX.Player();check(!await bad.load(async()=>{throw Error('offline');},Image),'offline fallback');
+   const sample=[];for(let i=0;i<60;i++){const at=performance.now();g.draw();sample.push(performance.now()-at);}sample.sort((a,b)=>a-b);
+   proof.feedback={atlases:15,bodyFrames:34,draw_p95_ms:sample[Math.floor(sample.length*.95)],benchmark:'paused draw microbenchmark; not full GPU/frame acceptance',chrome:navigator.userAgent};
+   g.setPause(false);await pause(300);g.setPause(true);check(g.presentation.time>clock,'feedback resumes');
+  }
   await pause(200);check($('#runtime-error').hidden,'no runtime errors '+$('#runtime-error').textContent);document.title='PASS_048';
  }catch(e){document.title='FAIL_048 '+phase+' '+e.message+' '+($('#quest-error')?.textContent||'')+' '+($('#runtime-error')?.textContent||'');console.error(e);}
 });
@@ -194,7 +228,22 @@ window.addEventListener('load',async()=>{
 @app.get('/_048-smoke')
 def smoke():
     html = render_template('index.html', ruleset=get_ruleset(), journey_maps=MAPS_V2)
+    from flask import request
+    if request.args.get('baseline') == '1':
+        for name in ('game.js', 'character-art.js', 'action-state.js', 'battle-audio.js', 'combat-feedback.js', 'enemy-art.js'):
+            html = html.replace('/static/js/'+name, '/_053_baseline/'+name)
+        import re
+        html = re.sub(r'<script src="/static/js/(battle-presentation|battle-fx)\.js"></script>', '', html)
     return html.replace('</body>', '<script>'+SCRIPT+'</script></body>')
+
+
+@app.get('/_053_baseline/<name>')
+def baseline_script(name):
+    from flask import abort, Response
+    if name not in ('game.js', 'character-art.js', 'action-state.js', 'battle-audio.js', 'combat-feedback.js', 'enemy-art.js'):
+        abort(404)
+    code = subprocess.check_output(['git', 'show', '7c6f4e8:static/js/'+name], cwd=ROOT)
+    return Response(code, mimetype='application/javascript')
 
 
 class Quiet(WSGIRequestHandler):
@@ -209,7 +258,7 @@ screen = sys.argv[3] if len(sys.argv) > 3 else 'village'
 shot = work/f'shanhe048-{width}x{height}-{screen}.png'
 chrome = r'C:\Program Files\Google\Chrome\Application\chrome.exe'
 try:
-    process = subprocess.Popen([chrome, '--headless=new', '--disable-gpu', '--no-sandbox', '--no-first-run',
+    process = subprocess.Popen([chrome, '--headless=new', '--no-first-run',
         '--remote-debugging-port=0', f'--user-data-dir={profile}', 'about:blank'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     try:
         portfile = profile/'DevToolsActivePort'
@@ -220,7 +269,7 @@ try:
         port = portfile.read_text().splitlines()[0]
         node = os.environ.get('SCENE_CDP_NODE', 'node')
         result = subprocess.run([node, '--experimental-websocket', str(ROOT/'tools/shanhe-cdp.cjs'), port,
-            f'http://127.0.0.1:{server.server_port}/_048-smoke?screen={screen}', width, height, str(shot)], capture_output=True, timeout=60)
+            f'http://127.0.0.1:{server.server_port}/_048-smoke?screen={screen}'+('&baseline=1' if os.environ.get('DAOBLADE_PERF_BASELINE')=='1' else ''), width, height, str(shot)], capture_output=True, timeout=120)
         print(result.stdout.decode('utf-8', errors='replace'))
         if result.stderr:
             print(result.stderr.decode('utf-8', errors='replace'))

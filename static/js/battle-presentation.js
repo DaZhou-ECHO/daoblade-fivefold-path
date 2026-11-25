@@ -14,7 +14,7 @@
     const seen=new Map(), impacts=new Map();
     return Object.freeze({
       get time(){return time;},
-      push(e) {
+      push(e,direction=0) {
         if(!e||!Number.isInteger(e.sequence)||typeof e.battle_id!=='string')return null;
         if(e.sequence<=(seen.get(e.battle_id)||0))return null;
         seen.set(e.battle_id,e.sequence);if(seen.size>16)seen.delete(seen.keys().next().value);
@@ -22,7 +22,7 @@
         if(e.periodic)return p;
         if(p.shake){shakeUntil=time+.11;amplitude=Math.min(3,Math.max(amplitude,p.shake));}
         if(['enemy_hit','player_hurt'].includes(e.type)) {
-          impacts.set(e.target_id,{at:time,direction:(hash(e.id||e.sequence)&1)?1:-1});
+          impacts.set(e.target_id,{at:time,direction:direction===1||direction===-1?direction:(hash(e.id||e.sequence)&1)?1:-1});
           if(impacts.size>64)impacts.delete(impacts.keys().next().value);
         }
         return p;

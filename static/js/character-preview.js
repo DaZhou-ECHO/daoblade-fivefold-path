@@ -23,7 +23,7 @@
   document.querySelector("#art-step").addEventListener("click", () => {
     paused = true;
     document.querySelector("#art-pause").textContent = "播放动画";
-    const fps = renderer.manifest.animations[action.value]?.fps || 30;
+    const fps = (renderer.manifest.clips?.[action.value]||renderer.manifest.animations[action.value])?.fps || 30;
     elapsed = (Math.floor(elapsed * fps + 1e-6) + 1) / fps + 1e-6;
     if (action.value === "death") elapsed = Math.min(1, elapsed);
   });
@@ -72,6 +72,7 @@
       const state = DaoBladeActions.createActionState(player);
       renderer.drawState(ctx, state);
       if (anchors.checked) {
+        ctx.strokeStyle="#83e4c2";ctx.strokeRect(-19,-70,38,70);
         const frame = renderer.frameFromState(state);
         ctx.fillStyle = "#7cffe0"; ctx.fillRect(-1, -1, 3, 3);
         ctx.fillStyle = "#ffce69";
@@ -85,7 +86,7 @@
       }
       ctx.restore();
     }
-    const animation = renderer.manifest.animations[action.value];
+    const animation = renderer.manifest.clips?.[action.value]||renderer.manifest.animations[action.value];
     const position = animation ? `第 ${Math.floor(elapsed * animation.fps) % animation.frameCount + 1}/${animation.frameCount} 帧` : `动作进度 ${Math.floor(phase * 100)}%`;
     status.textContent = `本地 PNG 已就绪 · ${action.selectedOptions[0].textContent} · ${position} · 独立本命剑 · ${paused ? "已暂停" : "播放中"}`;
     requestAnimationFrame(tick);

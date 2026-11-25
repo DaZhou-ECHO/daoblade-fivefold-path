@@ -1,0 +1,220 @@
+{
+  "desktop": {
+    "status": "PASS_048",
+    "result": {
+      "width": 1920,
+      "height": 1080,
+      "proof": {
+        "routes": [
+          "wood:ridge",
+          "wood:hollow",
+          "fire:ridge",
+          "fire:hollow",
+          "earth:ridge",
+          "earth:hollow",
+          "metal:ridge",
+          "metal:hollow",
+          "water:ridge",
+          "water:hollow"
+        ],
+        "combat": [],
+        "feedback": {
+          "atlases": 15,
+          "bodyFrames": 34,
+          "draw_p95_ms": 0.7000000029802322,
+          "benchmark": "paused draw microbenchmark; not full GPU/frame acceptance",
+          "chrome": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/157.0.0.0 Safari/537.36"
+        }
+      }
+    }
+  },
+  "mobile": {
+    "status": "PASS_048",
+    "result": {
+      "width": 390,
+      "height": 844,
+      "proof": {
+        "routes": [
+          "wood:ridge",
+          "wood:hollow",
+          "fire:ridge",
+          "fire:hollow",
+          "earth:ridge",
+          "earth:hollow",
+          "metal:ridge",
+          "metal:hollow",
+          "water:ridge",
+          "water:hollow"
+        ],
+        "combat": [],
+        "feedback": {
+          "atlases": 15,
+          "bodyFrames": 34,
+          "draw_p95_ms": 0.5999999940395355,
+          "benchmark": "paused draw microbenchmark; not full GPU/frame acceptance",
+          "chrome": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/157.0.0.0 Safari/537.36"
+        }
+      }
+    }
+  },
+  "landscape": {
+    "status": "PASS_048",
+    "result": {
+      "width": 844,
+      "height": 390,
+      "proof": {
+        "routes": [
+          "wood:ridge",
+          "wood:hollow",
+          "fire:ridge",
+          "fire:hollow",
+          "earth:ridge",
+          "earth:hollow",
+          "metal:ridge",
+          "metal:hollow",
+          "water:ridge",
+          "water:hollow"
+        ],
+        "combat": [],
+        "feedback": {
+          "atlases": 15,
+          "bodyFrames": 34,
+          "draw_p95_ms": 0.800000011920929,
+          "benchmark": "paused draw microbenchmark; not full GPU/frame acceptance",
+          "chrome": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/157.0.0.0 Safari/537.36"
+        }
+      }
+    }
+  },
+  "combat": {
+    "status": "PASS_048",
+    "result": {
+      "width": 1366,
+      "height": 768,
+      "proof": {
+        "routes": [
+          "wood:ridge",
+          "wood:hollow",
+          "fire:ridge",
+          "fire:hollow",
+          "earth:ridge",
+          "earth:hollow",
+          "metal:ridge",
+          "metal:hollow",
+          "water:ridge",
+          "water:hollow"
+        ],
+        "combat": [
+          {
+            "route": "ridge",
+            "hp": 69,
+            "outcome": "victory"
+          },
+          {
+            "route": "hollow",
+            "hp": 52,
+            "outcome": "victory"
+          }
+        ]
+      }
+    }
+  },
+  "death": {
+    "status": "PASS_048",
+    "result": {
+      "width": 1920,
+      "height": 1080,
+      "proof": {
+        "routes": [
+          "wood:ridge",
+          "wood:hollow",
+          "fire:ridge",
+          "fire:hollow",
+          "earth:ridge",
+          "earth:hollow",
+          "metal:ridge",
+          "metal:hollow",
+          "water:ridge",
+          "water:hollow"
+        ],
+        "combat": [],
+        "death": {
+          "outcome": "defeat",
+          "retryVersion": 3
+        }
+      }
+    }
+  },
+  "before": {
+    "status": "PASS_048",
+    "result": {
+      "width": 1366,
+      "height": 768,
+      "proof": {
+        "routes": [
+          "wood:ridge",
+          "wood:hollow",
+          "fire:ridge",
+          "fire:hollow",
+          "earth:ridge",
+          "earth:hollow",
+          "metal:ridge",
+          "metal:hollow",
+          "water:ridge",
+          "water:hollow"
+        ],
+        "combat": [],
+        "performance": {
+          "warmup_seconds": 10,
+          "sample_seconds": 30,
+          "scene": "fire ridge six durable enemies; slash every350ms",
+          "samples": 4318,
+          "p95_ms": 7.099999999998545,
+          "long_frame_ratio": 0,
+          "baseline": true,
+          "chrome": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/157.0.0.0 Safari/537.36",
+          "mode": "headless Chrome rAF, not physical-device acceptance"
+        }
+      }
+    }
+  },
+  "after": {
+    "status": "PASS_048",
+    "result": {
+      "width": 1366,
+      "height": 768,
+      "proof": {
+        "routes": [
+          "wood:ridge",
+          "wood:hollow",
+          "fire:ridge",
+          "fire:hollow",
+          "earth:ridge",
+          "earth:hollow",
+          "metal:ridge",
+          "metal:hollow",
+          "water:ridge",
+          "water:hollow"
+        ],
+        "combat": [],
+        "performance": {
+          "warmup_seconds": 10,
+          "sample_seconds": 30,
+          "scene": "fire ridge six durable enemies; slash every350ms",
+          "samples": 4318,
+          "p95_ms": 7.099999999998545,
+          "long_frame_ratio": 0,
+          "baseline": false,
+          "chrome": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/157.0.0.0 Safari/537.36",
+          "mode": "headless Chrome rAF, not physical-device acceptance"
+        }
+      }
+    }
+  },
+  "performance_comparison": {
+    "p95_increase_ms": 0.0,
+    "long_frame_ratio_increase": 0,
+    "pass": true,
+    "qualification": "Windows headless Chrome157, 1366x768, six durable targets, 10s warmup +30s sampling; not physical-device playtest"
+  }
+}

@@ -33,6 +33,7 @@ try {
     $taskPillow = (& $taskPython -c "import importlib.util; print('yes' if importlib.util.find_spec('PIL') else 'no')").Trim()
     if ($taskPillow -eq 'yes') {
         Invoke-ProjectCheck 'Character sprite validation' $taskPython @('tools/check_character_art.py')
+        Invoke-ProjectCheck 'Combat sprite validation' $taskPython @('tools/check_combat_art.py')
         Invoke-ProjectCheck 'World sprite validation' $taskPython @('tools/check_world_art.py')
     } else {
         Write-Host "`n[Art checks skipped] Pillow missing. Install it with: .\.venv\Scripts\python.exe -m pip install -r requirements-art.txt"

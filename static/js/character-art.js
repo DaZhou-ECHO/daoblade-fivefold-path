@@ -18,7 +18,7 @@
         || !data.weapon.size.every(size => Number.isInteger(size) && size > 0 && size <= 128)
         || !point(data.weapon.grip, ...data.weapon.size) || !localAsset(data.weapon.src)) return false;
     if(data.clips && (typeof data.clips!=="object" || Object.values(data.clips).some(clip =>
-      !clip || !localAsset(clip.src) || !Number.isInteger(clip.frameCount) || clip.frameCount<2 || clip.frameCount>32
+      !clip || !localAsset(clip.src) || !Number.isInteger(clip.frameCount) || clip.frameCount<2 || clip.frameCount>32 || !Number.isFinite(clip.fps) || clip.fps<=0 || clip.fps>30
       || !Array.isArray(clip.frames) || clip.frames.length!==clip.frameCount
       || clip.frames.some(f=>!point(f.hand,64,96)||!Number.isFinite(f.weaponAngle)))))return false;
     return ["idle", "run"].every(key => {

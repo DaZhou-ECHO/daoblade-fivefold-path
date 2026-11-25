@@ -19,7 +19,7 @@ function gameContext(touchButtons = [], savedFeedback = null) {
   });
   require("./helpers/load-rules.cjs")(context);
   const source = fs.readFileSync(path.join(__dirname, "..", "static", "js", "game.js"), "utf8").replace(/\nbindUi\(\);\s*initializeSession\(\);\s*$/, "");
-  vm.runInContext(`${source}\nthis.api = { BattleGame, defaultState: DEFAULT_STATE, primarySecondary, previewSocketState, setState: value => { saveData = value; }, setSocket: value => { pendingSocket = value; }, setAudioPlayer: value => { battleAudio = value; }, getFeedback: () => feedback, startRealm, setSyncBlocked: value => { saveBlocked = value; }, getActiveGame: () => activeGame, setActiveGame: value => { activeGame = value; }, getProgress: () => saveData.progress, mockSave: value => { saveState = value; } };`, context);
+  vm.runInContext(`${source}\nthis.api = { BattleGame, defaultState: DEFAULT_STATE, primarySecondary, previewSocketState, setState: value => { saveData = value; }, setSocket: value => { pendingSocket = value; }, setAudioPlayer: value => { battleAudio = value; }, getFeedback: () => feedback, setRandom: value => { Math.random = value; }, startRealm, setSyncBlocked: value => { saveBlocked = value; }, getActiveGame: () => activeGame, setActiveGame: value => { activeGame = value; }, getProgress: () => saveData.progress, mockSave: value => { saveState = value; } };`, context);
   return { ...context.api, dispatchWindow: (name, event) => listeners.get(name)?.(event), listeners };
 }
 
@@ -1050,4 +1050,16 @@ test("033 心法等级进入真实属性/伤害/冷却/击退，旧冻结快照�
     const off=new api.BattleGame('wood',{labTrial:trial,labCompiled:build});assert.equal(off.journeyMindLevel(id),0);
     assert.deepEqual(JSON.parse(JSON.stringify(off.stats)),JSON.parse(JSON.stringify(base.stats)));
   }
+});
+
+test("053 visual particle toggles and 30/60/120Hz preserve seeded combat hits",()=>{
+ const results=[];
+ for(const fps of [30,60,120])for(const particles of [false,true]){
+  const api=gameContext();let seed=12345;api.setRandom(()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;});
+  api.getFeedback().particles=particles;const g=new api.BattleGame('fire',{practice:true});
+  g.player.x=560;g.enemies[0].x=620;const hits=[];g.events.subscribe(e=>{if(e.type==='enemy_hit')hits.push([e.amount,e.critical]);});
+  for(let frame=0;frame<fps*6;frame++){if(frame%(fps/2)===0)g.slash();g.update(1/fps);g.updateFeedback(1/fps);}
+  assert.ok(hits.length>0);results.push(JSON.stringify(hits));
+ }
+ assert.equal(new Set(results).size,1);
 });
