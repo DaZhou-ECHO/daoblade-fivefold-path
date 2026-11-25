@@ -22,6 +22,7 @@ from shared_rules import get_ruleset
 from journey import MAPS_V2
 
 HEADED = os.environ.get('DAOBLADE_CHROME_HEADED') == '1'
+TRACE_PERFORMANCE = os.environ.get('DAOBLADE_COMPOSITOR_TRACE') == '1'
 BASELINE_COMMIT = os.environ.get('DAOBLADE_PERF_COMMIT', '7c6f4e8')
 if not 7 <= len(BASELINE_COMMIT) <= 40 or any(c not in '0123456789abcdef' for c in BASELINE_COMMIT):
     raise SystemExit('Baseline commit must be a hexadecimal Git object ID.')
@@ -274,13 +275,22 @@ window.addEventListener('load',async()=>{
    g.enemies.forEach((e,i)=>{e.x=750+i*60;e.hp=1000000;e.maxHp=1000000;e.engaged=true;});
    let performanceSeed=12345;Math.random=()=>((performanceSeed=(Math.imul(performanceSeed,1664525)+1013904223)>>>0)/4294967296);g.enemies.forEach((e,i)=>e.attackCd=.8+i*.03);
    const previousAttacks=g.player.attackId, previousSimTime=g.elapsed;
+   const trace=assetParams.get('compositorTrace')==='1';
+   if(trace){
+    window.__compositorState=()=>({hidden:document.hidden,focused:document.hasFocus(),paused:g.pause,elapsed:g.elapsed,visibility:document.visibilityState});
+    document.title='READY_COMPOSITOR_TRACE';
+    await until(()=>window.__compositorTraceReady,'Chrome tracing started');
+   }
    g.setPause(false);
    const samples=[];
-   let begin, previous, nextAttack, attackRequests=0, hiddenFrames=0, pausedFrames=0;
+   let begin, previous, nextAttack, attackRequests=0, hiddenFrames=0, pausedFrames=0, sampleStarted=false;
    await new Promise(resolve=>{
     const tick=now=>{
      if(begin===undefined){begin=now;nextAttack=now;}
      const age=now-begin;
+     if(trace&&!sampleStarted&&age>=10000){
+      sampleStarted=true;performance.mark('daoblade-compositor-start');
+     }
      if(previous!==undefined&&previous-begin>=10000){
       samples.push(now-previous);
       if(document.hidden)hiddenFrames++;
@@ -288,14 +298,13 @@ window.addEventListener('load',async()=>{
      }
      previous=now;
      if(now>=nextAttack){g.performAction('slash');attackRequests++;nextAttack=now+350;}
-     if(age<40000)requestAnimationFrame(tick);else resolve();
+     if(age<40000)requestAnimationFrame(tick);
+     else{if(trace)performance.mark('daoblade-compositor-end');resolve();}
     };
     requestAnimationFrame(tick);
+    if(trace)setTimeout(()=>{if(!sampleStarted)proof.compositor_idle=window.__compositorState();},20000);
    });
    g.setPause(true);
-   check(samples.length>100,'performance sample count');
-   check(attackRequests>100&&g.player.attackId>previousAttacks,'battle workload ran');
-   check(hiddenFrames===0&&pausedFrames===0,'performance measurement stayed visible and unpaused');
    const totalMs=samples.reduce((total,interval)=>total+interval,0);
    samples.sort((a,b)=>a-b);
    const percentile=fraction=>samples[Math.ceil(samples.length*fraction)-1];
@@ -307,6 +316,9 @@ window.addEventListener('load',async()=>{
     hidden_frames:hiddenFrames,paused_frames:pausedFrames,canvas:[g.canvas.width,g.canvas.height],
     baseline:new URLSearchParams(location.search).has('baseline'),baseline_commit:globalThis.DaoBladeBenchmarkBaseline,
     seed:12345,chrome:navigator.userAgent,mode:globalThis.DaoBladeBenchmarkHeaded?'headed Chrome rAF':'headless Chrome rAF'};
+   check(samples.length>100,'performance sample count');
+   check(attackRequests>100&&g.player.attackId>previousAttacks,'battle workload ran');
+   check(hiddenFrames===0&&pausedFrames===0,'performance measurement stayed visible and unpaused');
   }
   if(screen==='preview'){
    const iframe=document.createElement('iframe');iframe.style.cssText='position:fixed;inset:0;width:100%;height:100%;z-index:9999;background:#101b2a';iframe.src='/static/character-preview.html';document.body.append(iframe);
@@ -430,11 +442,26 @@ threading.Thread(target=server.serve_forever, daemon=True).start()
 width, height = (sys.argv[1:3] or ['1920', '1080'])
 screen = sys.argv[3] if len(sys.argv) > 3 else 'village'
 shot = work/f'shanhe048-{width}x{height}-{screen}.png'
+if TRACE_PERFORMANCE:
+    if not HEADED or screen != 'performance':
+        raise SystemExit('Compositor tracing requires the headed performance scene.')
+    variant = 'baseline' if os.environ.get('DAOBLADE_PERF_BASELINE') == '1' else 'candidate'
+    shot = profile / f'compositor-{variant}.png'
+    trace_file = profile / f'compositor-{variant}-trace.json'
+    print(f'Compositor evidence directory: {profile}', flush=True)
 chrome = r'C:\Program Files\Google\Chrome\Application\chrome.exe'
 try:
     if HEADED:
         chrome_mode = ['--disable-backgrounding-occluded-windows',
                        '--disable-renderer-backgrounding', '--disable-background-timer-throttling']
+        if TRACE_PERFORMANCE:
+            chrome_mode.extend([
+                '--disable-features=CalculateNativeWinOcclusion',
+                '--trace-startup=benchmark,blink.user_timing',
+                '--trace-startup-format=json',
+                '--trace-startup-duration=60',
+                f'--trace-startup-file={trace_file}',
+            ])
     else:
         chrome_mode = ['--headless=new']
     process = subprocess.Popen([chrome, *chrome_mode, '--no-first-run',
@@ -448,10 +475,23 @@ try:
         port = portfile.read_text().splitlines()[0]
         node = os.environ.get('SCENE_CDP_NODE', 'node')
         result = subprocess.run([node, '--experimental-websocket', str(ROOT/'tools/shanhe-cdp.cjs'), port,
-            f'http://127.0.0.1:{server.server_port}/_048-smoke?screen={screen}'+('&baseline=1' if os.environ.get('DAOBLADE_PERF_BASELINE')=='1' else '')+os.environ.get('DAOBLADE_PREVIEW_QUERY',''), width, height, str(shot), os.environ.get('DAOBLADE_DPR','1')], capture_output=True, timeout=120)
+            f'http://127.0.0.1:{server.server_port}/_048-smoke?screen={screen}'+('&baseline=1' if os.environ.get('DAOBLADE_PERF_BASELINE')=='1' else '')+('&compositorTrace=1' if TRACE_PERFORMANCE else '')+os.environ.get('DAOBLADE_PREVIEW_QUERY',''), width, height, str(shot), os.environ.get('DAOBLADE_DPR','1')], capture_output=True, timeout=120)
         print(result.stdout.decode('utf-8', errors='replace'))
         if result.stderr:
             print(result.stderr.decode('utf-8', errors='replace'))
+        if TRACE_PERFORMANCE:
+            deadline = time.monotonic() + 75
+            while time.monotonic() < deadline:
+                if trace_file.is_file() and trace_file.stat().st_size > 1024:
+                    with trace_file.open('rb') as exported_trace:
+                        exported_trace.seek(-1024, os.SEEK_END)
+                        if exported_trace.read().rstrip().endswith(b'}'):
+                            break
+                if process.poll() is not None:
+                    raise SystemExit('Chrome closed before the compositor trace was exported.')
+                time.sleep(.5)
+            else:
+                raise SystemExit('Chrome did not export a complete compositor trace.')
         raise SystemExit(result.returncode)
     finally:
         process.terminate()

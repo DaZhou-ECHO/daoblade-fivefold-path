@@ -1,10 +1,8 @@
 // Drive isolated Chrome with exact viewport metrics; no external dependencies.
 const fs=require('node:fs');
 const [port,url,width,height,shot,dpr="1"]=process.argv.slice(2);
-(async()=>{
- const tabs=await (await fetch(`http://127.0.0.1:${port}/json`)).json();
- const tab=tabs.find(t=>t.type==='page');
- const ws=new WebSocket(tab.webSocketDebuggerUrl);await new Promise((r,j)=>{ws.onopen=r;ws.onerror=j;});
+async function connect(debuggerUrl){
+ const ws=new WebSocket(debuggerUrl);await new Promise((r,j)=>{ws.onopen=r;ws.onerror=j;});
  let serial=0;
  const pending=new Map(), listeners=[];
  ws.onmessage=e=>{
@@ -23,11 +21,20 @@ const [port,url,width,height,shot,dpr="1"]=process.argv.slice(2);
   pending.set(id,[value=>{clearTimeout(timer);r(value);},error=>{clearTimeout(timer);j(error);}]);
   ws.send(JSON.stringify({id,method,params}));
  });
+ return {call, subscribe: listener=>listeners.push(listener), close: ()=>ws.close()};
+}
+(async()=>{
+ const tabs=await (await fetch(`http://127.0.0.1:${port}/json`)).json();
+ const tab=tabs.find(t=>t.type==='page');
+ const page=await connect(tab.webSocketDebuggerUrl);
+ const {call}=page;
  const pageURL = new URL(url);
  const screen = pageURL.searchParams.get('screen');
  const weak = screen === 'weak-network'
-  ? await require('./probes/weak-network065.cjs').configure({call, pageURL, subscribe: listener=>listeners.push(listener)})
+  ? await require('./probes/weak-network065.cjs').configure({call, pageURL, subscribe: page.subscribe})
   : null;
+ const traceMode = screen === 'performance' && pageURL.searchParams.get('compositorTrace') === '1';
+ let compositor;
  const touchMode = screen === 'touch';
  if (['assets', 'asset-recovery', 'world-scope'].includes(screen)) {
   await call('Network.enable');
@@ -61,6 +68,17 @@ const [port,url,width,height,shot,dpr="1"]=process.argv.slice(2);
  let weakInputSent=false, weakReconnected=false;
  let title='';for(let i=0;i<1000;i++){
   await pause(100);try{title=await evaluate('document.title');}catch(error){if(/context.*destroyed|Cannot find context|Cannot find default execution context/i.test(error.message))continue;throw error;}
+  if(traceMode&&title==='READY_COMPOSITOR_TRACE'&&!compositor){
+   const version=await (await fetch(`http://127.0.0.1:${port}/json/version`)).json();
+   const browser=await connect(version.webSocketDebuggerUrl);
+   try{
+    const {gpu}=await browser.call('SystemInfo.getInfo');
+    compositor={chrome:version.Browser,devices:gpu.devices,featureStatus:gpu.featureStatus};
+   }finally{browser.close();}
+   await call('Page.bringToFront');
+   await call('Emulation.setFocusEmulationEnabled',{enabled:true});
+   await evaluate('window.__compositorTraceReady=true');
+  }
   if(weak&&title==='READY_WEAK_INPUT_065'&&!weakInputSent){
    weakInputSent=true;
    await key('KeyD','d',68,true);await pause(120);
@@ -107,5 +125,5 @@ const [port,url,width,height,shot,dpr="1"]=process.argv.slice(2);
   if(['character','effects','monsters','threat-active'].includes(item.name)&&item.png.startsWith('data:image/png;base64,'))
    fs.writeFileSync(require('node:path').join(require('node:path').dirname(shot),'066-'+item.name+'.png'),Buffer.from(item.png.split(',')[1],'base64'));
  }
- const img=await call('Page.captureScreenshot',{format:'png'});fs.writeFileSync(shot,Buffer.from(img.data,'base64'));ws.close();console.log(JSON.stringify({title,metrics}));process.exit(title==='PASS_048'?0:1);
+ const img=await call('Page.captureScreenshot',{format:'png'});fs.writeFileSync(shot,Buffer.from(img.data,'base64'));page.close();console.log(JSON.stringify({title,metrics,compositor}));process.exit(title==='PASS_048'?0:1);
 })().catch(e=>{console.error(e);process.exit(1);});

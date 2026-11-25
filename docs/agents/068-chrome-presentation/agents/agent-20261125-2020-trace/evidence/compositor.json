@@ -1,0 +1,157 @@
+{
+  "candidate_product_commit": "cf9f052",
+  "historical_frontend_baseline": "7c6f4e8",
+  "capture_order": [
+    "candidate",
+    "baseline rejected (workload check)",
+    "baseline retry"
+  ],
+  "candidate": {
+    "trace_file": "compositor-candidate-trace.json",
+    "window_ms": 30001.764,
+    "page_statuses": {
+      "STATE_PRESENTED_PARTIAL": 4320,
+      "STATE_PRESENTED_ALL": 4320
+    },
+    "unique_page_presentations": 4319,
+    "viz_presentations": 4319,
+    "matched_presentations": 4319,
+    "presentation_interval": {
+      "samples": 4318,
+      "median_ms": 6.945,
+      "p95_ms": 7.015,
+      "max_ms": 13.878,
+      "mean_fps": 143.96,
+      "long_frames_gt_50ms": 0,
+      "long_frame_ratio": 0.0
+    },
+    "viz_draw_and_swap_cpu_wall_time": {
+      "samples": 4318,
+      "median_ms": 0.258,
+      "p95_ms": 0.353,
+      "max_ms": 0.886
+    },
+    "os_version": "10.0.26340",
+    "gpu_renderer": "",
+    "gpu_driver_version": "",
+    "trace_sha256": "7cdfe91db93115939e8b796e0c6f2ca54156ae52c16ab0a5be41da70740ab562",
+    "trace_bytes": 246567257,
+    "local_trace": "work/shanhe048-vsl7w8f5/compositor-candidate-trace.json",
+    "local_log": "work/068-file-candidate.log",
+    "browser": "Chrome/157.0.8103.80",
+    "gpu_compositing": "enabled",
+    "graphics_adapters": [
+      "NVIDIA GeForce RTX 3050 Ti Laptop GPU",
+      "Microsoft Basic Render Driver"
+    ],
+    "reported_graphics_drivers": [
+      "31.0.15.4630",
+      "10.0.26100.9596"
+    ],
+    "rAF": {
+      "warmup_seconds": 10,
+      "sample_seconds": 30,
+      "sampled_ms": 30001.700000000004,
+      "scene": "fire ridge six durable enemies; slash every350ms",
+      "samples": 4320,
+      "mean_fps": 143.99184046237377,
+      "median_ms": 6.900000000001455,
+      "p95_ms": 7.099999999998545,
+      "max_ms": 12.400000000001455,
+      "long_frames": 0,
+      "long_frame_ratio": 0,
+      "attack_requests": 113,
+      "attack_starts": 98,
+      "simulated_seconds": 38.0481000000018,
+      "hidden_frames": 0,
+      "paused_frames": 0,
+      "canvas": [
+        1366,
+        768
+      ],
+      "baseline": false,
+      "baseline_commit": "7c6f4e8",
+      "seed": 12345,
+      "chrome": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36",
+      "mode": "headed Chrome rAF"
+    }
+  },
+  "baseline": {
+    "trace_file": "compositor-baseline-trace.json",
+    "window_ms": 30002.406,
+    "page_statuses": {
+      "STATE_PRESENTED_PARTIAL": 4319,
+      "STATE_PRESENTED_ALL": 4319
+    },
+    "unique_page_presentations": 4319,
+    "viz_presentations": 4319,
+    "matched_presentations": 4319,
+    "presentation_interval": {
+      "samples": 4318,
+      "median_ms": 6.945,
+      "p95_ms": 7.016,
+      "max_ms": 11.74,
+      "mean_fps": 143.96,
+      "long_frames_gt_50ms": 0,
+      "long_frame_ratio": 0.0
+    },
+    "viz_draw_and_swap_cpu_wall_time": {
+      "samples": 4318,
+      "median_ms": 0.272,
+      "p95_ms": 0.393,
+      "max_ms": 0.962
+    },
+    "os_version": "10.0.26340",
+    "gpu_renderer": "",
+    "gpu_driver_version": "",
+    "trace_sha256": "9c3f55063f873522631da352a48b979cce77a1b0e6ac7f927f4da597e480d502",
+    "trace_bytes": 242797359,
+    "local_trace": "work/shanhe048-7znulq88/compositor-baseline-trace.json",
+    "local_log": "work/068-file-baseline-retry.log",
+    "browser": "Chrome/157.0.8103.80",
+    "gpu_compositing": "enabled",
+    "graphics_adapters": [
+      "NVIDIA GeForce RTX 3050 Ti Laptop GPU",
+      "Microsoft Basic Render Driver"
+    ],
+    "reported_graphics_drivers": [
+      "31.0.15.4630",
+      "10.0.26100.9596"
+    ],
+    "rAF": {
+      "warmup_seconds": 10,
+      "sample_seconds": 30,
+      "sampled_ms": 30001.600000000002,
+      "scene": "fire ridge six durable enemies; slash every350ms",
+      "samples": 4319,
+      "mean_fps": 143.9589888539278,
+      "median_ms": 6.900000000001455,
+      "p95_ms": 7.099999999998545,
+      "max_ms": 11.80000000000291,
+      "long_frames": 0,
+      "long_frame_ratio": 0,
+      "attack_requests": 113,
+      "attack_starts": 97,
+      "simulated_seconds": 37.21000000000113,
+      "hidden_frames": 0,
+      "paused_frames": 0,
+      "canvas": [
+        1366,
+        768
+      ],
+      "baseline": true,
+      "baseline_commit": "7c6f4e8",
+      "seed": 12345,
+      "chrome": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36",
+      "mode": "headed Chrome rAF"
+    }
+  },
+  "presentation_p95_delta_ms": -0.001,
+  "long_frame_ratio_delta": 0.0,
+  "excluded": [
+    "CDP page trace did not return completion",
+    "First CDP browser trace had no benchmark markers",
+    "Focused browser CDP trace did not return completion after an active battle run",
+    "First file-export baseline failed the battle workload check"
+  ]
+}
