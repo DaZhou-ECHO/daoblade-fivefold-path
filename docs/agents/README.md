@@ -6,11 +6,11 @@
 
 | 任务ID | 任务目标 | 状态 | 当前接续Agent | 分支/基线 | 最新交接链接 | 依赖或阻塞 |
 |---|---|---|---|---|---|---|
-| 057-chrome-handoff | Chrome验证与候选交接 | 待验收 | agent-20261124-feedback | work/057-chrome-handoff / c3140a1+057候选提交 | [交接](057-chrome-handoff/agents/agent-20261124-feedback/HANDOFF.md) | 当前集成057；真人验收未完成 |
-| 056-pixelfx-elements | 本地pixelfx与五行形态 | 待验收 | agent-20261124-feedback | work/056-pixelfx-elements / c3140a1 | [交接](056-pixelfx-elements/agents/agent-20261124-feedback/HANDOFF.md) | 当前集成057；真人验收未完成 |
-| 055-impact-feedback | 受击表现与分层声组 | 待验收 | agent-20261124-feedback | work/055-impact-feedback / 9b66f8f | [交接](055-impact-feedback/agents/agent-20261124-feedback/HANDOFF.md) | 当前集成057；真人验收未完成 |
-| 054-character-clips | 角色关键帧与独立剑 | 待验收 | agent-20261124-feedback | work/054-character-clips / 4de7470 | [交接](054-character-clips/agents/agent-20261124-feedback/HANDOFF.md) | 当前集成057；真人验收未完成 |
-| 053-feedback-foundation | 视觉随机数与反馈时钟 | 待验收 | agent-20261124-feedback | work/053-feedback-foundation / 31c4ac7 | [交接](053-feedback-foundation/agents/agent-20261124-feedback/HANDOFF.md) | 当前集成057；真人验收未完成 |
+| 057-chrome-handoff | Chrome验证与候选交接 | 待验收 | agent-20261124-feedback | work/057-chrome-handoff / c3140a1+057候选提交 | [交接](057-chrome-handoff/agents/agent-20261124-feedback/HANDOFF.md) | 当前集成057；自动检查通过；真人待验/Git上传认证受阻 |
+| 056-pixelfx-elements | 本地pixelfx与五行形态 | 待验收 | agent-20261124-feedback | work/056-pixelfx-elements / c3140a1 | [交接](056-pixelfx-elements/agents/agent-20261124-feedback/HANDOFF.md) | 当前集成057；自动检查通过；真人待验/Git上传认证受阻 |
+| 055-impact-feedback | 受击表现与分层声组 | 待验收 | agent-20261124-feedback | work/055-impact-feedback / 9b66f8f | [交接](055-impact-feedback/agents/agent-20261124-feedback/HANDOFF.md) | 当前集成057；自动检查通过；真人待验/Git上传认证受阻 |
+| 054-character-clips | 角色关键帧与独立剑 | 待验收 | agent-20261124-feedback | work/054-character-clips / 4de7470 | [交接](054-character-clips/agents/agent-20261124-feedback/HANDOFF.md) | 当前集成057；自动检查通过；真人待验/Git上传认证受阻 |
+| 053-feedback-foundation | 视觉随机数与反馈时钟 | 待验收 | agent-20261124-feedback | work/053-feedback-foundation / 31c4ac7 | [交接](053-feedback-foundation/agents/agent-20261124-feedback/HANDOFF.md) | 当前集成057；自动检查通过；真人待验/Git上传认证受阻 |
 | 052-local-deployment | 分支核查与本地部署 | 已完成 | agent-20261124-2259-d052 | work/052-local-deployment / 7331dda | [交接](052-local-deployment/agents/agent-20261124-2259-d052/HANDOFF.md) | main/develop均已同步；5064原存档运行；163 Python/317 Node/素材/HTTP通过；仅本地文档 |
 | 051-engineering-hardening | 启用 CI、会话密钥持久化、API JSON 错误、健康检查与统一自检 | 待验收 | agent-20261123-1900-h051 | work/051-engineering-hardening / 43afe4d | [交接](051-engineering-hardening/agents/agent-20261123-1900-h051/HANDOFF.md) | [PR #8](https://github.com/DaZhou-ECHO/daoblade-fivefold-path/pull/8) 已合并 `develop`（adb311e），CI 三任务全绿；真人试玩与 `main` 跟进不在本轮 |
 | 050-integrate-036-049 | 汇总并上传 036–049 累计候选 | 待验收 | agent-20261116-1343-i050 | work/050-integrate-036-049 / 27b7301 | [交接](050-integrate-036-049/agents/agent-20261116-1343-i050/HANDOFF.md) | 已上传 [草稿 PR #7](https://github.com/DaZhou-ECHO/daoblade-fivefold-path/pull/7) → develop，未合并；036–049 的状态以此行为准 |
