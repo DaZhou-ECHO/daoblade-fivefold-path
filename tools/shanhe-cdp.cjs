@@ -5,14 +5,29 @@ const [port,url,width,height,shot,dpr="1"]=process.argv.slice(2);
  const tabs=await (await fetch(`http://127.0.0.1:${port}/json`)).json();
  const tab=tabs.find(t=>t.type==='page');
  const ws=new WebSocket(tab.webSocketDebuggerUrl);await new Promise((r,j)=>{ws.onopen=r;ws.onerror=j;});
- let serial=0;const pending=new Map();ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.id&&pending.has(m.id)){const [r,j]=pending.get(m.id);pending.delete(m.id);m.error?j(Error(m.error.message)):r(m.result);}};
+ let serial=0;
+ const pending=new Map(), listeners=[];
+ ws.onmessage=e=>{
+  const message=JSON.parse(e.data);
+  if(message.id&&pending.has(message.id)){
+   const [resolve,reject]=pending.get(message.id);
+   pending.delete(message.id);
+   message.error ? reject(Error(message.error.message)) : resolve(message.result);
+  }else if(message.method){
+   for(const listener of listeners)listener(message);
+  }
+ };
  const call=(method,params={})=>new Promise((r,j)=>{
   const id=++serial;
   const timer=setTimeout(()=>{pending.delete(id);j(Error(method+' timed out'));},10000);
   pending.set(id,[value=>{clearTimeout(timer);r(value);},error=>{clearTimeout(timer);j(error);}]);
   ws.send(JSON.stringify({id,method,params}));
  });
- const screen = new URL(url).searchParams.get('screen');
+ const pageURL = new URL(url);
+ const screen = pageURL.searchParams.get('screen');
+ const weak = screen === 'weak-network'
+  ? await require('./probes/weak-network065.cjs').configure({call, pageURL, subscribe: listener=>listeners.push(listener)})
+  : null;
  const touchMode = screen === 'touch';
  if (['assets', 'asset-recovery', 'world-scope'].includes(screen)) {
   await call('Network.enable');
@@ -43,8 +58,23 @@ const [port,url,width,height,shot,dpr="1"]=process.argv.slice(2);
   await key('Escape','Escape',27,true);await key('Escape','Escape',27,false);await pause(60);
   await evaluate('__nativeProof.resumed=!__nativeGame.pause&&__nativeGame.elapsed>__nativeTime;window.__nativeInputDone=true');
  }
+ let weakInputSent=false, weakReconnected=false;
  let title='';for(let i=0;i<1000;i++){
   await pause(100);try{title=await evaluate('document.title');}catch(error){if(/context.*destroyed|Cannot find context|Cannot find default execution context/i.test(error.message))continue;throw error;}
+  if(weak&&title==='READY_WEAK_INPUT_065'&&!weakInputSent){
+   weakInputSent=true;
+   await key('KeyD','d',68,true);await pause(120);
+   await key('Space',' ',32,true);await pause(80);
+   await key('Space',' ',32,false);await key('KeyD','d',68,false);
+   await evaluate('window.__weak065Profile='+JSON.stringify(weak.profile));
+  }
+  if(weak&&title==='READY_WEAK_RECONNECT_065'&&!weakReconnected){
+   weakReconnected=true;
+   const before=await call('Page.captureScreenshot',{format:'png'});
+   fs.writeFileSync(shot.replace(/\.png$/, '-interrupted.png'),Buffer.from(before.data,'base64'));
+   const connection=await weak.reconnect();
+   await evaluate('window.__weak065Connection='+JSON.stringify(connection));
+  }
   if(title==='READY_TOUCH_061'&&!touchSent){
    touchSent=true;
    const probe=require('./probes/touch061.cjs');

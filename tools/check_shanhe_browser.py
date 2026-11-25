@@ -40,6 +40,12 @@ window.addEventListener('load',async()=>{
   const assetParams=new URLSearchParams(location.search);
   const assetsScreen=assetParams.get('screen');
   const assetsHelper={$,check,until,pause,idle,clickText,proof};
+  if(assetsScreen==='weak-network'&&assetParams.get('restored')==='1'){
+   phase='065 network reconnect';
+   await DaoBladeWeakNetwork065(assetsHelper,assetParams);
+   document.title='PASS_048';
+   return;
+  }
   if(assetsScreen==='asset-recovery'&&assetParams.get('restored')==='1'){
    phase='063 art recovery';
    await DaoBladeAssets063(assetsHelper,'restore');
@@ -61,6 +67,12 @@ window.addEventListener('load',async()=>{
   await until(()=>[...document.querySelectorAll('#save-selection button')].some(b=>b.textContent==='进入征程'),'created slot');
   clickText($('#save-selection .save-card'),'进入征程');
   await until(()=>$('#entry-screen').hidden,'entered selected save');await idle();
+  if(assetsScreen==='weak-network'){
+   phase='065 weak network';
+   await DaoBladeWeakNetwork065(assetsHelper,assetParams);
+   if(assetParams.get('net')!=='interrupted')document.title='PASS_048';
+   return;
+  }
   if(assetsScreen==='world-scope'){
    phase='064 world asset scope';
    await DaoBladeWorldScope064(assetsHelper,assetParams.get('worldFault')==='1');
@@ -348,7 +360,7 @@ window.addEventListener('load',async()=>{
 """
 
 
-PROBE_FILES = ('recovery059.js', 'audio059.js', 'fallback059.js', 'realms059.js', 'readability060.js', 'asset-load063.js', 'world-scope064.js')
+PROBE_FILES = ('recovery059.js', 'audio059.js', 'fallback059.js', 'realms059.js', 'readability060.js', 'asset-load063.js', 'world-scope064.js', 'weak-network065.js')
 SCRIPT = (
     'globalThis.DaoBladeBenchmarkBaseline=' + json.dumps(BASELINE_COMMIT) + ';\n'
     + 'globalThis.DaoBladeBenchmarkHeaded=' + json.dumps(HEADED) + ';\n'

@@ -68,7 +68,7 @@
       return true;
     }
     draw(ctx, realm, state, options={}) {
-      if (!state || this.assets?.status!=="ready") return false;
+      if (!state || !this.assets?.manifest) return false;
       const f=this.assets.manifest.families[realm+"-"+state.family];
       if (!f) return false;
       const image=this.assets.get(f.src);

@@ -3,6 +3,8 @@
 (function(root) {
   const realms = ["fire", "wood", "earth", "metal", "water"];
   const kinds = ["guard", "special", "ranged", "boss"];
+  // Large enemy sheets share the connection with the other first-battle assets.
+  const imageTimeoutMs = 15000;
   const required = ["idle", "walk", "windup", "strike", "recover", "hurt", "death",
     "dash_windup","dash_strike","dash_recover","cast_windup","cast_strike","cast_recover",
     "heavy_windup","heavy_strike","heavy_recover"];
@@ -127,7 +129,7 @@
         };
         try {
           image = new ImageType();
-          timer = setTimeout(() => finish(false), 8000);
+          timer = setTimeout(() => finish(false), imageTimeoutMs);
           image.onload = () => finish(true);
           image.onerror = () => finish(false);
           image.src = src;

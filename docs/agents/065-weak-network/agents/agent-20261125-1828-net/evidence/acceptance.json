@@ -1,0 +1,508 @@
+{
+  "base": "0e021e9",
+  "before": [
+    {
+      "title": "FAIL_048 065 weak network cold fire ridge decoded all eight world PNG",
+      "viewport": [
+        1366,
+        768
+      ],
+      "dpr": 1.0000000298023224,
+      "mode": "throttled",
+      "route": "ridge",
+      "active_ms": 286.40000000037253,
+      "input": {
+        "move": {
+          "ms": 381.5,
+          "world_pending": true
+        },
+        "jump": {
+          "ms": 506.20000000018626,
+          "world_pending": true
+        }
+      },
+      "profile": {
+        "mode": "throttled",
+        "cacheDisabled": true,
+        "latency": 150,
+        "downloadThroughput": 200000,
+        "uploadThroughput": 93750
+      },
+      "art": {
+        "world_ready_ms": 9249.799999999814,
+        "art_ready_ms": 9249.799999999814,
+        "world_images": 7,
+        "failed": [
+          "/static/sprites/world-v1/fire-boss.png"
+        ],
+        "world_requests": 7,
+        "world_bytes": 560278,
+        "sprite_bytes": 1272292,
+        "total_bytes": 1279032
+      }
+    },
+    {
+      "title": "FAIL_048 065 weak network cold fire ridge decoded all eight world PNG",
+      "viewport": [
+        1366,
+        768
+      ],
+      "dpr": 1.0000000298023224,
+      "mode": "throttled",
+      "route": "ridge",
+      "active_ms": 314,
+      "input": {
+        "move": {
+          "ms": 486.09999999962747,
+          "world_pending": true
+        },
+        "jump": {
+          "ms": 528.7999999998137,
+          "world_pending": true
+        }
+      },
+      "profile": {
+        "mode": "throttled",
+        "cacheDisabled": true,
+        "latency": 150,
+        "downloadThroughput": 200000,
+        "uploadThroughput": 93750
+      },
+      "art": {
+        "world_ready_ms": 9277.099999999627,
+        "art_ready_ms": 9277.099999999627,
+        "world_images": 7,
+        "failed": [
+          "/static/sprites/world-v1/fire-boss.png"
+        ],
+        "world_requests": 7,
+        "world_bytes": 560278,
+        "sprite_bytes": 1272292,
+        "total_bytes": 1279032
+      }
+    }
+  ],
+  "headed": {
+    "local": [
+      {
+        "title": "PASS_048",
+        "viewport": [
+          1366,
+          768
+        ],
+        "dpr": 1.0000000298023224,
+        "mode": "local",
+        "route": "ridge",
+        "active_ms": 44.19999999925494,
+        "input": {
+          "move": {
+            "ms": 212,
+            "world_pending": false
+          },
+          "jump": {
+            "ms": 212,
+            "world_pending": false
+          }
+        },
+        "profile": {
+          "mode": "local",
+          "cacheDisabled": true
+        },
+        "art": {
+          "world_ready_ms": 128.59999999962747,
+          "art_ready_ms": 128.59999999962747,
+          "world_images": 8,
+          "failed": [],
+          "world_requests": 8,
+          "world_bytes": 998984,
+          "sprite_bytes": 1710998,
+          "total_bytes": 1717738
+        }
+      },
+      {
+        "title": "PASS_048",
+        "viewport": [
+          1366,
+          768
+        ],
+        "dpr": 1.0000000298023224,
+        "mode": "local",
+        "route": "ridge",
+        "active_ms": 45.30000000074506,
+        "input": {
+          "move": {
+            "ms": 241.20000000018626,
+            "world_pending": false
+          },
+          "jump": {
+            "ms": 241.20000000018626,
+            "world_pending": false
+          }
+        },
+        "profile": {
+          "mode": "local",
+          "cacheDisabled": true
+        },
+        "art": {
+          "world_ready_ms": 151.40000000037253,
+          "art_ready_ms": 151.40000000037253,
+          "world_images": 8,
+          "failed": [],
+          "world_requests": 8,
+          "world_bytes": 998984,
+          "sprite_bytes": 1710998,
+          "total_bytes": 1717738
+        }
+      },
+      {
+        "title": "PASS_048",
+        "viewport": [
+          1366,
+          768
+        ],
+        "dpr": 1.0000000298023224,
+        "mode": "local",
+        "route": "ridge",
+        "active_ms": 45.09999999962747,
+        "input": {
+          "move": {
+            "ms": 242.19999999925494,
+            "world_pending": false
+          },
+          "jump": {
+            "ms": 242.29999999981374,
+            "world_pending": false
+          }
+        },
+        "profile": {
+          "mode": "local",
+          "cacheDisabled": true
+        },
+        "art": {
+          "world_ready_ms": 141.3999999994412,
+          "art_ready_ms": 141.3999999994412,
+          "world_images": 8,
+          "failed": [],
+          "world_requests": 8,
+          "world_bytes": 998984,
+          "sprite_bytes": 1710998,
+          "total_bytes": 1717738
+        }
+      }
+    ],
+    "throttled": [
+      {
+        "title": "PASS_048",
+        "viewport": [
+          1366,
+          768
+        ],
+        "dpr": 1.0000000298023224,
+        "mode": "throttled",
+        "route": "ridge",
+        "active_ms": 290.5,
+        "input": {
+          "move": {
+            "ms": 383.29999999981374,
+            "world_pending": true
+          },
+          "jump": {
+            "ms": 473.29999999981374,
+            "world_pending": true
+          }
+        },
+        "profile": {
+          "mode": "throttled",
+          "cacheDisabled": true,
+          "latency": 150,
+          "downloadThroughput": 200000,
+          "uploadThroughput": 93750
+        },
+        "art": {
+          "world_ready_ms": 9744.700000000186,
+          "art_ready_ms": 9744.700000000186,
+          "world_images": 8,
+          "failed": [],
+          "world_requests": 8,
+          "world_bytes": 998984,
+          "sprite_bytes": 1710998,
+          "total_bytes": 1717738
+        }
+      },
+      {
+        "title": "PASS_048",
+        "viewport": [
+          1366,
+          768
+        ],
+        "dpr": 1.0000000298023224,
+        "mode": "throttled",
+        "route": "ridge",
+        "active_ms": 313.90000000037253,
+        "input": {
+          "move": {
+            "ms": 402.20000000018626,
+            "world_pending": true
+          },
+          "jump": {
+            "ms": 486.20000000018626,
+            "world_pending": true
+          }
+        },
+        "profile": {
+          "mode": "throttled",
+          "cacheDisabled": true,
+          "latency": 150,
+          "downloadThroughput": 200000,
+          "uploadThroughput": 93750
+        },
+        "art": {
+          "world_ready_ms": 9716.599999999627,
+          "art_ready_ms": 9716.599999999627,
+          "world_images": 8,
+          "failed": [],
+          "world_requests": 8,
+          "world_bytes": 998984,
+          "sprite_bytes": 1710998,
+          "total_bytes": 1717738
+        }
+      },
+      {
+        "title": "PASS_048",
+        "viewport": [
+          1366,
+          768
+        ],
+        "dpr": 1.0000000298023224,
+        "mode": "throttled",
+        "route": "ridge",
+        "active_ms": 283.8999999994412,
+        "input": {
+          "move": {
+            "ms": 464.09999999962747,
+            "world_pending": true
+          },
+          "jump": {
+            "ms": 553.5,
+            "world_pending": true
+          }
+        },
+        "profile": {
+          "mode": "throttled",
+          "cacheDisabled": true,
+          "latency": 150,
+          "downloadThroughput": 200000,
+          "uploadThroughput": 93750
+        },
+        "art": {
+          "world_ready_ms": 9698.5,
+          "art_ready_ms": 9698.599999999627,
+          "world_images": 8,
+          "failed": [],
+          "world_requests": 8,
+          "world_bytes": 998984,
+          "sprite_bytes": 1710998,
+          "total_bytes": 1717738
+        }
+      }
+    ],
+    "interrupted": {
+      "title": "PASS_048",
+      "viewport": [
+        1366,
+        768
+      ],
+      "dpr": 1.0000000298023224,
+      "mode": "interrupted",
+      "route": "hollow",
+      "active_ms": 312.5,
+      "input": {
+        "move": {
+          "ms": 405.40000000037253,
+          "world_pending": true
+        },
+        "jump": {
+          "ms": 528.1000000005588,
+          "world_pending": true
+        }
+      },
+      "profile": {
+        "mode": "interrupted",
+        "cacheDisabled": true,
+        "latency": 150,
+        "downloadThroughput": 200000,
+        "uploadThroughput": 93750
+      },
+      "art": {
+        "world_ready_ms": 9657.100000000559,
+        "art_ready_ms": 9657.100000000559,
+        "world_images": 9,
+        "failed": [
+          "/static/sprites/world-v1/fire-hollow-mid.png"
+        ],
+        "world_requests": 9,
+        "world_bytes": 998984,
+        "sprite_bytes": 1710998,
+        "total_bytes": 1717739
+      },
+      "fallback": {
+        "drawn": [
+          "/static/sprites/world-v1/fire-far.png",
+          "/static/sprites/world-v1/fire-mid.png"
+        ],
+        "cacheRevisited": true
+      },
+      "connection": {
+        "interruptedRequests": 1,
+        "error": "ConnectionReset",
+        "throttleRemoved": true
+      },
+      "restored": {
+        "world_ready_ms": 219.09999999962747,
+        "art_ready_ms": 219.09999999962747,
+        "world_images": 10,
+        "failed": [],
+        "world_requests": 9,
+        "world_bytes": 1105769,
+        "sprite_bytes": 1817783,
+        "total_bytes": 1842017,
+        "sameTrial": true,
+        "route": "hollow"
+      }
+    }
+  },
+  "headless": [
+    {
+      "title": "PASS_048",
+      "viewport": [
+        1366,
+        768
+      ],
+      "dpr": 1,
+      "mode": "throttled",
+      "route": "ridge",
+      "active_ms": 328.40000000037253,
+      "input": {
+        "move": {
+          "ms": 459,
+          "world_pending": true
+        },
+        "jump": {
+          "ms": 502,
+          "world_pending": true
+        }
+      },
+      "profile": {
+        "mode": "throttled",
+        "cacheDisabled": true,
+        "latency": 150,
+        "downloadThroughput": 200000,
+        "uploadThroughput": 93750
+      },
+      "art": {
+        "world_ready_ms": 9723.799999999814,
+        "art_ready_ms": 9723.799999999814,
+        "world_images": 8,
+        "failed": [],
+        "world_requests": 8,
+        "world_bytes": 998984,
+        "sprite_bytes": 1710998,
+        "total_bytes": 1717738
+      }
+    },
+    {
+      "title": "PASS_048",
+      "viewport": [
+        1366,
+        768
+      ],
+      "dpr": 1,
+      "mode": "interrupted",
+      "route": "hollow",
+      "active_ms": 341.09999999962747,
+      "input": {
+        "move": {
+          "ms": 476.29999999981374,
+          "world_pending": true
+        },
+        "jump": {
+          "ms": 518,
+          "world_pending": true
+        }
+      },
+      "profile": {
+        "mode": "interrupted",
+        "cacheDisabled": true,
+        "latency": 150,
+        "downloadThroughput": 200000,
+        "uploadThroughput": 93750
+      },
+      "art": {
+        "world_ready_ms": 9733.299999999814,
+        "art_ready_ms": 9733.299999999814,
+        "world_images": 9,
+        "failed": [
+          "/static/sprites/world-v1/fire-hollow-mid.png"
+        ],
+        "world_requests": 9,
+        "world_bytes": 998984,
+        "sprite_bytes": 1710998,
+        "total_bytes": 1717739
+      },
+      "fallback": {
+        "drawn": [
+          "/static/sprites/world-v1/fire-far.png",
+          "/static/sprites/world-v1/fire-mid.png"
+        ],
+        "cacheRevisited": true
+      },
+      "connection": {
+        "interruptedRequests": 1,
+        "error": "ConnectionReset",
+        "throttleRemoved": true
+      },
+      "restored": {
+        "world_ready_ms": 204.70000000018626,
+        "art_ready_ms": 204.70000000018626,
+        "world_images": 10,
+        "failed": [],
+        "world_requests": 9,
+        "world_bytes": 1105769,
+        "sprite_bytes": 1817783,
+        "total_bytes": 1842017,
+        "sameTrial": true,
+        "route": "hollow"
+      }
+    }
+  ],
+  "medians": {
+    "local": {
+      "active_ms": 45.09999999962747,
+      "move_ms": 241.20000000018626,
+      "jump_ms": 241.20000000018626,
+      "world_ready_ms": 141.3999999994412,
+      "art_ready_ms": 141.3999999994412,
+      "world_bytes": 998984,
+      "sprite_bytes": 1710998,
+      "total_bytes": 1717738
+    },
+    "throttled": {
+      "active_ms": 290.5,
+      "move_ms": 402.20000000018626,
+      "jump_ms": 486.20000000018626,
+      "world_ready_ms": 9716.599999999627,
+      "art_ready_ms": 9716.599999999627,
+      "world_bytes": 998984,
+      "sprite_bytes": 1710998,
+      "total_bytes": 1717738
+    }
+  },
+  "regressions": {
+    "browser": [
+      "world-scope",
+      "readability"
+    ],
+    "python": 163,
+    "node": 340
+  }
+}

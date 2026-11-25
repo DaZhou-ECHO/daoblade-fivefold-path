@@ -3,10 +3,10 @@
   const assetAPI=root.DaoBladeWorldAssets||(typeof module!=="undefined"?require("./world-art-assets.js"):null);
   class Renderer {
     constructor(assets=assetAPI?.shared || null) { this.assets=assets; }
-    theme(realm) { return this.assets?.status==="ready" ? this.assets.manifest.realms[realm] : null; }
+    // Draw each layer as soon as its required images have arrived.
+    theme(realm) { return this.assets?.manifest?.realms[realm] || null; }
     routeScene(realm,mapId) {
-      if(this.assets?.status!=="ready")return null;
-      return assetAPI.routeScene(this.assets.manifest, realm, mapId);
+      return assetAPI?.routeScene(this.assets?.manifest, realm, mapId) || null;
     }
     background(ctx,realm,camera,width,height,elapsed=0,mapId="",worldWidth=3200) {
       const fallback=this.theme(realm),mapped=this.routeScene(realm,mapId);

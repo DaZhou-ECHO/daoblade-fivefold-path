@@ -6,6 +6,7 @@
 
 | 任务ID | 任务目标 | 状态 | 当前接续Agent | 分支/基线 | 最新交接链接 | 依赖或阻塞 |
 |---|---|---|---|---|---|---|
+| 065-weak-network | 模拟弱网输入、素材与同档恢复 | 已完成 | agent-20261125-1828-net | work/065-weak-network / 0e021e9 | [交接](065-weak-network/agents/agent-20261125-1828-net/HANDOFF.md) | 弱网输入和同档恢复通过，计划已落盘，候选未上传 |
 | 064-scoped-world-art | 按秘境和路线加载世界素材 | 已完成 | agent-20261125-1810-world | work/064-scoped-world-art / c00492a | [交接](064-scoped-world-art/agents/agent-20261125-1810-world/HANDOFF.md) | 首场世界流量降 86.4%，Chrome 和全检通过，未上传 |
 | 063-cold-assets | 冷缓存资源与恢复验收 | 已完成 | agent-20261125-1757-assets | work/063-cold-assets / fe6aada | [交接](063-cold-assets/agents/agent-20261125-1757-assets/HANDOFF.md) | 冷加载和 503 后同档恢复通过，二次加载请求为 0，尚未上传 |
 | 062-headed-performance | 有界面 Chrome 同机性能对照 | 已完成 | agent-20261125-1727-perf | work/062-headed-performance / b543a85 | [交接](062-headed-performance/agents/agent-20261125-1727-perf/HANDOFF.md) | 有界面 Chrome 对照已归档，远端候选未上传 |

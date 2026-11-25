@@ -167,3 +167,29 @@ test("064 scoped battle loads overlap by path and can expand to the full preview
   assert.equal(paths.length, 50);
   assert.equal(new Set(paths).size, 50);
 });
+
+test("065 available scene and enemies draw while one world sheet is still pending", async () => {
+  const a = new Assets(), Mock = mockImage();
+  const delayed = data.families["fire-boss"].src;
+  let release;
+  class SlowBoss extends Mock {
+    set src(src) {
+      if (src === delayed) release = () => { super.src = src; };
+      else super.src = src;
+    }
+  }
+  const pending = a.loadRealm("fire", "ridge", async () => ({ok: true, json: async () => data}), SlowBoss);
+  await new Promise(resolve => setImmediate(resolve));
+  try {
+    assert.equal(a.status, "loading");
+    assert.equal(a.images.size, 7);
+    assert.equal(new Scene(a).background(ctx(), "fire", 0, 960, 540, 0, "ridge"), true);
+    const renderer = new Renderer(a);
+    assert.equal(renderer.draw(ctx(), "fire", visualState(enemy(), 0)), true);
+    assert.equal(renderer.draw(ctx(), "fire", visualState(enemy({kind:"boss"}), 0)), false);
+  } finally {
+    release?.();
+  }
+  assert.equal(await pending, true);
+  assert.ok(a.get(delayed));
+});

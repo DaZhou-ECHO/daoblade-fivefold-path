@@ -110,6 +110,13 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $env:DAOBLADE_PREVIEW_QUERY = '&worldFault=1'
           python tools/check_shanhe_browser.py 1366 768 world-scope
+      - name: Simulated weak network and interrupted background recovery
+        run: |
+          $env:DAOBLADE_PREVIEW_QUERY = '&net=throttled'
+          python tools/check_shanhe_browser.py 1366 768 weak-network
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $env:DAOBLADE_PREVIEW_QUERY = '&net=interrupted'
+          python tools/check_shanhe_browser.py 1366 768 weak-network
       - name: Real Web Audio lifecycle
         run: python tools/check_shanhe_browser.py 1366 768 audio
       - name: Missing sprite fallback
