@@ -135,3 +135,10 @@ test("037 missing shared resource script keeps both renderers in safe fallback",
  assert.equal(scene.platform(ctx(),"fire",{x:0,y:474,w:100,h:80}),false);
  assert.equal(scene.prop(ctx(),"fire","altar",0,474),false);
 });
+
+test('060 warning stays available without art assets and disappears outside true windup',()=>{
+ const r=new Renderer(new Assets()),e=enemy({attackState:'windup',attackTimer:.4}),c=ctx();let fills=0;c.fillRect=()=>fills++;
+ const state=visualState(e,1,.4),before=JSON.stringify(e);assert.equal(r.warning(c,state),true);assert.ok(fills>=3);assert.equal(c.depth,0);
+ for(const phase of ['strike','recover','idle'])assert.equal(r.warning(c,visualState({...e,attackState:phase},1,.4)),false);
+ assert.equal(r.warning(c,visualState({...e,dead:true},1,.4)),false);assert.equal(JSON.stringify(e),before);
+});

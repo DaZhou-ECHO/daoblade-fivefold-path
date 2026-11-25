@@ -20,6 +20,10 @@ from app import create_app
 from shared_rules import get_ruleset
 from journey import MAPS_V2
 
+BASELINE_COMMIT = os.environ.get('DAOBLADE_PERF_COMMIT', '7c6f4e8')
+if not 7 <= len(BASELINE_COMMIT) <= 40 or any(c not in '0123456789abcdef' for c in BASELINE_COMMIT):
+    raise SystemExit('Baseline commit must be a hexadecimal Git object ID.')
+
 app = create_app({"TESTING": True, "DATABASE": os.environ["DAOBLADE_DATABASE"], "SECRET_KEY": os.urandom(32)})
 SCRIPT = r"""
 window.addEventListener('load',async()=>{
@@ -98,6 +102,7 @@ window.addEventListener('load',async()=>{
    const discarded=await (await DaoBladeSaves.fetch('/api/journey')).json();check(discarded.state.nodes['li.edge']===null,'discard did not write');
    await DaoBladeSaves.reselect();proof.draftChoices=['cancel','save','discard'];
   }
+  if(screen==='readability')await DaoBladeReadability060({$,check,until,pause,idle,proof});
   if(screen==='realms')await DaoBladeRealms059({$,check,until,pause,idle,proof});
   if(screen==='fallback')await DaoBladeFallback059({$,check,until,pause,idle,proof});
   if(screen==='audio')await DaoBladeAudio059({$,check,until,pause,idle,proof});
@@ -203,6 +208,7 @@ window.addEventListener('load',async()=>{
    g.setPause(true);g.player.hp=1000000;g.stats.hpMax=1000000;g.player.invuln=1000;
    g.player.x=700;g.enemies=g.enemies.slice(0,6);
    g.enemies.forEach((e,i)=>{e.x=750+i*60;e.hp=1000000;e.maxHp=1000000;e.engaged=true;});
+   let performanceSeed=12345;Math.random=()=>((performanceSeed=(Math.imul(performanceSeed,1664525)+1013904223)>>>0)/4294967296);g.enemies.forEach((e,i)=>e.attackCd=.8+i*.03);
    g.setPause(false);const samples=[];let previous=performance.now(),begin=previous,nextAttack=previous;
    await new Promise(resolve=>{
     const tick=now=>{const age=now-begin;if(age>=10000)samples.push(now-previous);previous=now;
@@ -212,7 +218,7 @@ window.addEventListener('load',async()=>{
    g.setPause(true);samples.sort((a,b)=>a-b);check(samples.length>100,'performance sample count');
    proof.performance={warmup_seconds:10,sample_seconds:30,scene:'fire ridge six durable enemies; slash every350ms',
     samples:samples.length,p95_ms:samples[Math.floor(samples.length*.95)],long_frame_ratio:samples.filter(v=>v>50).length/samples.length,
-    baseline:new URLSearchParams(location.search).has('baseline'),chrome:navigator.userAgent,mode:'headless Chrome rAF, not physical-device acceptance'};
+    baseline:new URLSearchParams(location.search).has('baseline'),baseline_commit:globalThis.DaoBladeBenchmarkBaseline,seed:12345,chrome:navigator.userAgent,mode:'headless Chrome rAF, not physical-device acceptance'};
   }
   if(screen==='preview'){
    const iframe=document.createElement('iframe');iframe.style.cssText='position:fixed;inset:0;width:100%;height:100%;z-index:9999;background:#101b2a';iframe.src='/static/character-preview.html';document.body.append(iframe);
@@ -274,8 +280,8 @@ window.addEventListener('load',async()=>{
 """
 
 
-PROBE_FILES = ('recovery059.js', 'audio059.js', 'fallback059.js', 'realms059.js')
-SCRIPT = '\n'.join(
+PROBE_FILES = ('recovery059.js', 'audio059.js', 'fallback059.js', 'realms059.js', 'readability060.js')
+SCRIPT = 'globalThis.DaoBladeBenchmarkBaseline=' + json.dumps(BASELINE_COMMIT) + ';\n' + '\n'.join(
     (ROOT / 'tools' / 'probes' / name).read_text(encoding='utf-8')
     for name in PROBE_FILES
 ) + '\n' + SCRIPT
@@ -296,19 +302,25 @@ def smoke():
     html = render_template('index.html', ruleset=get_ruleset(), journey_maps=MAPS_V2)
     from flask import request
     if request.args.get('baseline') == '1':
-        for name in ('game.js', 'character-art.js', 'action-state.js', 'battle-audio.js', 'combat-feedback.js', 'enemy-art.js'):
+        names = ('game.js', 'character-art.js', 'action-state.js', 'battle-audio.js',
+                 'combat-feedback.js', 'enemy-art.js')
+        legacy = BASELINE_COMMIT.startswith('7c6f4e8')
+        if not legacy:
+            names += ('battle-fx.js',)
+        for name in names:
             html = html.replace('/static/js/'+name, '/_053_baseline/'+name)
-        import re
-        html = re.sub(r'<script src="/static/js/(battle-presentation|battle-fx)\.js"></script>', '', html)
+        if legacy:
+            import re
+            html = re.sub(r'<script src="/static/js/(battle-presentation|battle-fx)\.js"></script>', '', html)
     return html.replace('</body>', '<script>'+SCRIPT+'</script></body>')
 
 
 @app.get('/_053_baseline/<name>')
 def baseline_script(name):
     from flask import abort, Response
-    if name not in ('game.js', 'character-art.js', 'action-state.js', 'battle-audio.js', 'combat-feedback.js', 'enemy-art.js'):
+    if name not in ('game.js', 'character-art.js', 'action-state.js', 'battle-audio.js', 'combat-feedback.js', 'enemy-art.js', 'battle-fx.js'):
         abort(404)
-    code = subprocess.check_output(['git', 'show', '7c6f4e8:static/js/'+name], cwd=ROOT)
+    code = subprocess.check_output(['git', 'show', BASELINE_COMMIT+':static/js/'+name], cwd=ROOT)
     return Response(code, mimetype='application/javascript')
 
 

@@ -2087,9 +2087,32 @@ class BattleGame {
     this.drawPlayer(ctx, this.player);
     if(feedback.particles!==false)this.fx?.draw(ctx);
     this.feedbackLayer?.draw(ctx);
+    this.drawThreats(ctx);
     ctx.restore();
     if(!this.journey)this.drawMinimap(ctx);
     if(view)ctx.restore();
+  }
+
+  drawThreats(ctx) {
+    // 重要危险提示最后绘制，关闭装饰反馈也不能隐藏。
+    for (const enemy of this.enemies) this.enemyArt?.warning?.(ctx,this.enemyArt.states.get(enemy.id));
+    ctx.save();
+    try {
+      ctx.globalAlpha=1;ctx.filter="none";ctx.font="13px sans-serif";
+      const outline=(x,y,w,color,label)=>{
+        ctx.strokeStyle="#091426";ctx.lineWidth=6;ctx.strokeRect(x,y,w,10);
+        ctx.strokeText?.(label,x,y-8);
+        ctx.strokeStyle=color;ctx.lineWidth=2;ctx.strokeRect(x,y,w,10);
+        ctx.fillStyle=color;ctx.fillText(label,x,y-8);
+      };
+      for (const hazard of this.hazards) {
+        const state=DaoBladeLevels.hazardState(hazard,this.elapsed);
+        if(state.phase!=="safe") outline(hazard.x,this.floorY-20,hazard.w,
+          state.phase==="warning"?"#ffe29b":"#ffb474",hazard.label+" · "+(state.phase==="warning"?"预警":"生效"));
+      }
+      for(const zone of this.enemyZones)if(zone.life>0)outline(zone.x,zone.y-12,zone.w,
+        zone.warning>0?"#ffe29b":"#8dda85",zone.warning>0?"缠根阵 · 预警":"缠根阵 · 生效");
+    } finally {ctx.restore();}
   }
 
   drawBackground(ctx, camera) {
@@ -2133,7 +2156,7 @@ class BattleGame {
   drawPlayer(ctx, p) {
     const actionState = globalThis.DaoBladeActions?.createActionState(p);
     if(feedback.particles!==false)this.fx?.drawAction(ctx,actionState,this.stats.primary);
-    if (actionState && this.characterArt?.drawState(ctx, actionState, elementColor(this.stats.primary), this.lab?.cosmetic||"plain")) {
+    if (actionState && this.characterArt?.drawState(ctx, actionState, elementColor(this.stats.primary), this.lab?.cosmetic||"plain", {trails:feedback.particles!==false})) {
       const x = Math.round(p.x), y = Math.round(p.y);
       if (p.shield > 0) {
         ctx.strokeStyle = "#dfad4c"; ctx.lineWidth = 3;
@@ -2194,8 +2217,10 @@ class BattleGame {
       const sweep = p.combo === 2 ? -2.45 : p.combo === 3 ? 3.5 : 2.35;
       const angle = start + sweep * progress;
       ctx.save(); ctx.translate(31, 34); ctx.rotate(angle); ctx.fillStyle = "#dfad4c"; ctx.fillRect(-7, -4, 14, 7); ctx.fillStyle = "#eef5f5"; ctx.fillRect(4, -2, p.combo === 3 ? 63 : 52, 5); ctx.fillStyle = "#91a8b8"; ctx.fillRect(15, 3, 40, 2); ctx.restore();
-      ctx.strokeStyle = elementColor(this.stats.primary); ctx.globalAlpha = .25 + Math.sin(progress * Math.PI) * .7; ctx.lineWidth = p.combo === 3 ? 11 : 7; ctx.beginPath();
-      if (p.combo === 2) ctx.arc(30, 34, 58, 1.8, -.85, true); else ctx.arc(30, 34, p.combo === 3 ? 70 : 58, -1.35, 1.1); ctx.stroke(); ctx.globalAlpha = 1;
+      if (feedback.particles !== false) {
+        ctx.strokeStyle = elementColor(this.stats.primary); ctx.globalAlpha = .25 + Math.sin(progress * Math.PI) * .7; ctx.lineWidth = p.combo === 3 ? 11 : 7; ctx.beginPath();
+        if (p.combo === 2) ctx.arc(30, 34, 58, 1.8, -.85, true); else ctx.arc(30, 34, p.combo === 3 ? 70 : 58, -1.35, 1.1); ctx.stroke(); ctx.globalAlpha = 1;
+      }
       if (p.combo === 3 && this.stats.primary === "metal") { ctx.fillStyle = "rgba(231,228,214,.58)"; ctx.fillRect(72, 27, 65, 7); }
       if (p.combo === 3 && this.stats.primary === "earth") { ctx.fillStyle = "rgba(207,152,73,.54)"; ctx.fillRect(44, 57, 90, 10); }
     } else if (p.qiCast > 0) {
@@ -2215,7 +2240,7 @@ class BattleGame {
   }
 
   drawEnemy(ctx, enemy) {
-    if(enemy.kind!=="dummy"&&this.enemyArt?.draw(ctx,this.realmKey,this.enemyArt.states.get(enemy.id),{impact:this.presentation?.impact(enemy.id,enemy.kind==="boss")}))return;
+    if(enemy.kind!=="dummy"&&this.enemyArt?.draw(ctx,this.realmKey,this.enemyArt.states.get(enemy.id),{impact:this.presentation?.impact(enemy.id,enemy.kind==="boss"),telegraph:false}))return;
     if (enemy.kind === "dummy") {
       const x = Math.round(enemy.x), y = Math.round(enemy.y);
       ctx.fillStyle = "#6b4e35"; ctx.fillRect(x + 15, y + 10, 12, enemy.h - 10);

@@ -105,3 +105,5 @@ jobs:
         run: python tools/check_shanhe_browser.py 1366 768 fallback
       - name: Five realm representative hit rendering
         run: python tools/check_shanhe_browser.py 1366 768 realms
+      - name: Threat readability with and without decoration
+        run: python tools/check_shanhe_browser.py 1366 768 readability

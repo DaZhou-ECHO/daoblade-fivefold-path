@@ -1,0 +1,229 @@
+{
+  "base": "377d000",
+  "regressions_observed_before_fix": [
+    "060 slash effect covers its active phase from first to last frame",
+    "060 disabling trails hides Canvas slash arcs but keeps the body and weapon",
+    "060 neutral basic slash uses a valid neutral atlas instead of a missing null key"
+  ],
+  "check_project": {
+    "python_passed": 163,
+    "node_passed": 337,
+    "node_failed": 0
+  },
+  "browser_runs": {
+    "readability_dpr1": {
+      "title": "PASS_048",
+      "width": 1366,
+      "height": 768,
+      "dpr": 1,
+      "proof": {
+        "routes": [
+          "wood:ridge",
+          "wood:hollow",
+          "fire:ridge",
+          "fire:hollow",
+          "earth:ridge",
+          "earth:hollow",
+          "metal:ridge",
+          "metal:hollow",
+          "water:ridge",
+          "water:hollow"
+        ],
+        "combat": [],
+        "readability": {
+          "stressEffects": 48,
+          "opaqueOverlayBackplate": [
+            9,
+            20,
+            38,
+            255
+          ],
+          "warningAboveFx": true,
+          "decorationDisabled": true,
+          "pngAndFallbackTrailsOff": true,
+          "pausedReadOnly": true,
+          "phases": {
+            "guard": [
+              "windup",
+              "strike",
+              "recover"
+            ],
+            "special": [
+              "windup",
+              "strike",
+              "recover"
+            ],
+            "ranged": [
+              "windup",
+              "strike",
+              "recover"
+            ],
+            "boss": [
+              "windup",
+              "strike",
+              "recover"
+            ]
+          },
+          "qualification": "Protected scripted AI phase and synthetic worst-case overlay checks; not subjective readability or difficulty approval."
+        }
+      }
+    },
+    "readability_dpr2": {
+      "title": "PASS_048",
+      "width": 1366,
+      "height": 768,
+      "dpr": 2,
+      "proof": {
+        "routes": [
+          "wood:ridge",
+          "wood:hollow",
+          "fire:ridge",
+          "fire:hollow",
+          "earth:ridge",
+          "earth:hollow",
+          "metal:ridge",
+          "metal:hollow",
+          "water:ridge",
+          "water:hollow"
+        ],
+        "combat": [],
+        "readability": {
+          "stressEffects": 48,
+          "opaqueOverlayBackplate": [
+            9,
+            20,
+            38,
+            255
+          ],
+          "warningAboveFx": true,
+          "decorationDisabled": true,
+          "pngAndFallbackTrailsOff": true,
+          "pausedReadOnly": true,
+          "phases": {
+            "guard": [
+              "windup",
+              "strike",
+              "recover"
+            ],
+            "special": [
+              "windup",
+              "strike",
+              "recover"
+            ],
+            "ranged": [
+              "windup",
+              "strike",
+              "recover"
+            ],
+            "boss": [
+              "windup",
+              "strike",
+              "recover"
+            ]
+          },
+          "qualification": "Protected scripted AI phase and synthetic worst-case overlay checks; not subjective readability or difficulty approval."
+        }
+      }
+    },
+    "combat": {
+      "title": "PASS_048",
+      "width": 1366,
+      "height": 768,
+      "dpr": 1,
+      "proof": {
+        "routes": [
+          "wood:ridge",
+          "wood:hollow",
+          "fire:ridge",
+          "fire:hollow",
+          "earth:ridge",
+          "earth:hollow",
+          "metal:ridge",
+          "metal:hollow",
+          "water:ridge",
+          "water:hollow"
+        ],
+        "combat": [
+          {
+            "route": "ridge",
+            "hp": 62,
+            "outcome": "victory"
+          },
+          {
+            "route": "hollow",
+            "hp": 73,
+            "outcome": "victory"
+          }
+        ]
+      }
+    },
+    "performance_before": {
+      "title": "PASS_048",
+      "width": 1366,
+      "height": 768,
+      "dpr": 1,
+      "proof": {
+        "routes": [
+          "wood:ridge",
+          "wood:hollow",
+          "fire:ridge",
+          "fire:hollow",
+          "earth:ridge",
+          "earth:hollow",
+          "metal:ridge",
+          "metal:hollow",
+          "water:ridge",
+          "water:hollow"
+        ],
+        "combat": [],
+        "performance": {
+          "warmup_seconds": 10,
+          "sample_seconds": 30,
+          "scene": "fire ridge six durable enemies; slash every350ms",
+          "samples": 4320,
+          "p95_ms": 7.099999999998545,
+          "long_frame_ratio": 0,
+          "baseline": true,
+          "baseline_commit": "377d000",
+          "seed": 12345,
+          "chrome": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/157.0.0.0 Safari/537.36",
+          "mode": "headless Chrome rAF, not physical-device acceptance"
+        }
+      }
+    },
+    "performance_after": {
+      "title": "PASS_048",
+      "width": 1366,
+      "height": 768,
+      "dpr": 1,
+      "proof": {
+        "routes": [
+          "wood:ridge",
+          "wood:hollow",
+          "fire:ridge",
+          "fire:hollow",
+          "earth:ridge",
+          "earth:hollow",
+          "metal:ridge",
+          "metal:hollow",
+          "water:ridge",
+          "water:hollow"
+        ],
+        "combat": [],
+        "performance": {
+          "warmup_seconds": 10,
+          "sample_seconds": 30,
+          "scene": "fire ridge six durable enemies; slash every350ms",
+          "samples": 4315,
+          "p95_ms": 7.099999999998545,
+          "long_frame_ratio": 0,
+          "baseline": false,
+          "baseline_commit": "377d000",
+          "seed": 12345,
+          "chrome": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/157.0.0.0 Safari/537.36",
+          "mode": "headless Chrome rAF, not physical-device acceptance"
+        }
+      }
+    }
+  }
+}

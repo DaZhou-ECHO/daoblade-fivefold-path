@@ -17,3 +17,16 @@ test('failed loads cached once, draw failure preserves other effects',async()=>{
  p.manifest=m;p.images['hit-spark-water']={};assert.equal(p.sprite({save(){},restore(){},translate(){},scale(){},drawImage(){throw Error('bad');}},'hit-spark-water',0,0,0),false);
  assert.equal(p.images['hit-spark-water'],undefined);
 });
+
+test('060 slash effect covers its active phase from first to last frame',()=>{
+ const p=new Player(),seen=[];p.sprite=(ctx,key,progress)=>seen.push(progress);
+ for(const progress of [.180001,.48,.779999])p.drawAction({}, {action_id:'slash',phase:'active',progress,anchor:{foot:[20,80]},facing:1},'metal');
+ assert.ok(seen[0]<.001);assert.ok(Math.abs(seen[1]-.5)<1e-6);assert.ok(seen[2]>.999);
+ p.drawAction({}, {action_id:'slash',phase:'windup',progress:.1},'metal');assert.equal(seen.length,3);
+});
+
+test('060 neutral basic slash uses a valid neutral atlas instead of a missing null key',()=>{
+ const p=new Player(),keys=[];p.sprite=(ctx,key)=>keys.push(key);
+ p.drawAction({}, {action_id:'slash',phase:'active',progress:.5,anchor:{foot:[20,80]},facing:1},null);
+ assert.equal(keys[0],'sword-slash-metal');
+});

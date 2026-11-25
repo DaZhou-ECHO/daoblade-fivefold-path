@@ -54,6 +54,19 @@
       for (const id of this.observed.keys()) if (!live.has(id)) { this.observed.delete(id); this.states.delete(id); }
     }
     clear() { this.observed.clear(); this.states.clear(); }
+    // 顶层提示不依赖PNG；读取真实前摇，不生成新的攻击时钟或判定。
+    warning(ctx, state) {
+      if (!state || state.dead || state.phase !== "windup") return false;
+      const x=Math.round(state.x+state.w/2)-7,y=Math.round(state.y)-35;
+      ctx.save();
+      try {
+        ctx.globalAlpha=1;ctx.filter="none";
+        ctx.fillStyle="#091426";ctx.fillRect(x,y,14,20);
+        ctx.strokeStyle="#ffe29b";ctx.lineWidth=1;ctx.strokeRect(x+.5,y+.5,13,19);
+        ctx.fillStyle="#ffe29b";ctx.fillRect(x+6,y+4,2,8);ctx.fillRect(x+6,y+15,2,2);
+      } finally {ctx.restore();}
+      return true;
+    }
     draw(ctx, realm, state, options={}) {
       if (!state || this.assets?.status!=="ready") return false;
       const f=this.assets.manifest.families[realm+"-"+state.family];
@@ -75,7 +88,7 @@
         else if (state.hurt) ctx.filter="brightness(1.7)";
         ctx.drawImage(image,frameIndex(animation,state)*w,animation.row*h,w,h,-fx,-fy,dw,dh);
         ctx.filter="none";
-        if (state.phase==="windup"&&!state.dead) {
+        if (options.telegraph!==false && state.phase==="windup"&&!state.dead) {
           // 形状提示与真实朝向一致；不宣称该标记就是攻击范围。
           ctx.fillStyle="#ffe7a5";
           ctx.fillRect(Math.round(state.w/2)+5,-Math.round(state.h*.72),4,12);

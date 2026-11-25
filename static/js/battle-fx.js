@@ -59,7 +59,10 @@
     }}
     drawAction(ctx,state,element){
       if(state?.action_id!=='slash'||state.phase!=='active'||state.sword_pose)return;
-      this.sprite(ctx,'sword-slash-'+element,state.progress,state.anchor.foot[0]+state.facing*20,state.anchor.foot[1]-32,state.facing,.6);
+      const start=root.DaoBladeController?.config.windup??.18,end=root.DaoBladeController?.config.activeEnd??.78;
+      const progress=Math.max(0,Math.min(1,(state.progress-start)/Math.max(.001,end-start)));
+      const material=['metal','wood','water','fire','earth'].includes(element)?element:'metal';
+      this.sprite(ctx,'sword-slash-'+material,progress,state.anchor.foot[0]+state.facing*20,state.anchor.foot[1]-32,state.facing,.6);
     }
   }
   const api={Player,valid};root.DaoBladeFX=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;

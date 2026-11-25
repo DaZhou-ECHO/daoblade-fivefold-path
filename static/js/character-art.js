@@ -269,11 +269,11 @@
       return { action, index, ...animation.frames[index] };
     }
 
-    draw(ctx, player, color = "#b6dbe6", cosmetic = "plain") {
-      return this.drawState(ctx, actions?.createActionState(player), color, cosmetic);
+    draw(ctx, player, color = "#b6dbe6", cosmetic = "plain", options = {}) {
+      return this.drawState(ctx, actions?.createActionState(player), color, cosmetic, options);
     }
 
-    drawState(ctx, state, color = "#b6dbe6", cosmetic = "plain") {
+    drawState(ctx, state, color = "#b6dbe6", cosmetic = "plain", options = {}) {
       const frame = this.frameFromState(state);
       if (!frame || typeof ctx.drawImage !== "function") return false;
       const [footX, footY] = this.manifest.foot;
@@ -314,7 +314,7 @@
           const hx = frame.hand[0] - 2, hy = frame.hand[1] - 2;
           ctx.drawImage(image, frame.index * 64 + hx, hy, 4, 4,
             hx - footX, hy - footY, 4, 4);
-          drawEffects(ctx, state, frame, COSMETICS[cosmetic]?.color||color);
+          if (frame.action !== "slash" || options.trails !== false) drawEffects(ctx, state, frame, COSMETICS[cosmetic]?.color||color);
         } finally { ctx.restore(); }
       } catch (_) {
         this.status = "failed";

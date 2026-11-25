@@ -518,3 +518,9 @@ test("模块缺省时倒地也能安全绘制且不会改动碰撞箱", () => {
     assert.equal(game.player.w, 38); assert.equal(game.player.h, 70);
   }
 });
+
+test('060 disabling trails hides Canvas slash arcs but keeps the body and weapon',async()=>{
+ const r=await readyRenderer(),p=player({slash:.14,slashDuration:.28,combo:1}),c=recordingContext();let arcs=0;c.arc=()=>arcs++;
+ assert.equal(r.draw(c,p),true);assert.ok(arcs>0);arcs=0;c.images=[];
+ assert.equal(r.draw(c,p,'#fff','plain',{trails:false}),true);assert.equal(arcs,0);assert.ok(c.images.length>0);
+});
