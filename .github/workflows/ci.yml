@@ -99,6 +99,11 @@ jobs:
         run: python tools/check_shanhe_browser.py 1366 768 acceptance
       - name: Checkpoint reload and settlement recovery
         run: python tools/check_shanhe_browser.py 1366 768 recovery
+      - name: Cold assets and sprite failure recovery
+        run: |
+          python tools/check_shanhe_browser.py 1366 768 assets
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tools/check_shanhe_browser.py 1366 768 asset-recovery
       - name: Real Web Audio lifecycle
         run: python tools/check_shanhe_browser.py 1366 768 audio
       - name: Missing sprite fallback

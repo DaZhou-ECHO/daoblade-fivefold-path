@@ -6,6 +6,7 @@
 
 | 任务ID | 任务目标 | 状态 | 当前接续Agent | 分支/基线 | 最新交接链接 | 依赖或阻塞 |
 |---|---|---|---|---|---|---|
+| 063-cold-assets | 冷缓存资源与恢复验收 | 已完成 | agent-20261125-1757-assets | work/063-cold-assets / fe6aada | [交接](063-cold-assets/agents/agent-20261125-1757-assets/HANDOFF.md) | 冷加载和 503 后同档恢复通过，二次加载请求为 0，尚未上传 |
 | 062-headed-performance | 有界面 Chrome 同机性能对照 | 已完成 | agent-20261125-1727-perf | work/062-headed-performance / b543a85 | [交接](062-headed-performance/agents/agent-20261125-1727-perf/HANDOFF.md) | 有界面 Chrome 对照已归档，远端候选未上传 |
 | 061-browser-touch-acceptance | Chrome 横竖屏多指验收 | 待验收 | agent-20261125-1638-touch | work/061-browser-touch-acceptance / 91b9e3f | [交接](061-browser-touch-acceptance/agents/agent-20261125-1638-touch/HANDOFF.md) | 横竖屏 Chrome 及桌面键盘通过，修复两处遮挡，125 项定向通过，未上传 |
 | 060-combat-readability | 战斗与危险提示可读性验收 | 待验收 | agent-20261125-1306-v060 | work/060-combat-readability / 377d000 | [交接](060-combat-readability/agents/agent-20261125-1306-v060/HANDOFF.md) | 163 Python / 337 Node，Chrome DPR 1/2 和两路线通过，人工试玩待验，未上传 |

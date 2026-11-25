@@ -1,5 +1,5 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs');
-const {Player,valid}=require('../static/js/battle-fx.js');
+const {Atlases,Player,valid}=require('../static/js/battle-fx.js');
 const m=JSON.parse(fs.readFileSync('static/sprites/effects/manifest.json'));
 test('strict local atlas manifest, reject bounds and traversal',()=>{
  assert.ok(valid(m));let b=structuredClone(m);b.effects['parry-fire'].src='/static/../secret.png';assert.equal(valid(b),false);
@@ -29,4 +29,33 @@ test('060 neutral basic slash uses a valid neutral atlas instead of a missing nu
  const p=new Player(),keys=[];p.sprite=(ctx,key)=>keys.push(key);
  p.drawAction({}, {action_id:'slash',phase:'active',progress:.5,anchor:{foot:[20,80]},facing:1},null);
  assert.equal(keys[0],'sword-slash-metal');
+});
+
+test('battles reuse one atlas load while keeping independent playback and draw fallback', async () => {
+  const atlases = new Atlases();
+  const first = new Player(atlases), second = new Player(atlases);
+  const spec = m.effects['hit-spark-water'];
+  let manifests = 0, images = 0;
+  const fetcher = async () => {
+    manifests++;
+    return {ok: true, json: async () => ({version: 1, effects: {'hit-spark-water': spec}})};
+  };
+  class ImageFixture {
+    set src(_) {
+      images++;
+      [this.naturalWidth, this.naturalHeight] = spec.size;
+      queueMicrotask(() => this.onload());
+    }
+  }
+  assert.deepEqual(await Promise.all([first.load(fetcher, ImageFixture), second.load(fetcher, ImageFixture)]), [true, true]);
+  assert.equal(manifests, 1);
+  assert.equal(images, 1);
+  assert.equal(first.images['hit-spark-water'], second.images['hit-spark-water']);
+  first.push({battle_id:'a', sequence:1, type:'enemy_hit', position:[0,0], element:'water'});
+  assert.equal(first.items.length, 1);
+  assert.equal(second.items.length, 0);
+  assert.equal(second.seen.size, 0);
+  const ctx = {save(){}, restore(){}, translate(){}, scale(){}, drawImage(){throw Error('bad draw');}};
+  assert.equal(first.sprite(ctx, 'hit-spark-water', 0, 0, 0), false);
+  assert.ok(second.images['hit-spark-water']);
 });

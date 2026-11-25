@@ -12,7 +12,12 @@ const [port,url,width,height,shot,dpr="1"]=process.argv.slice(2);
   pending.set(id,[value=>{clearTimeout(timer);r(value);},error=>{clearTimeout(timer);j(error);}]);
   ws.send(JSON.stringify({id,method,params}));
  });
- const touchMode = new URL(url).searchParams.get('screen') === 'touch';
+ const screen = new URL(url).searchParams.get('screen');
+ const touchMode = screen === 'touch';
+ if (screen === 'assets' || screen === 'asset-recovery') {
+  await call('Network.enable');
+  await call('Network.setCacheDisabled',{cacheDisabled:true});
+ }
  await call('Emulation.setDeviceMetricsOverride',{width:+width,height:+height,deviceScaleFactor:+dpr,mobile:touchMode});
  if (touchMode) await call('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:2});
  await call('Page.navigate',{url});

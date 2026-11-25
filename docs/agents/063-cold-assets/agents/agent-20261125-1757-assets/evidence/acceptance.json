@@ -1,0 +1,376 @@
+{
+  "base": "fe6aada",
+  "runs": {
+    "before": {
+      "title": "FAIL_048 063 cold art second battle should not request effects again: 1",
+      "width": 1366,
+      "height": 768,
+      "dpr": 1.0000000298023224,
+      "proof": {
+        "routes": [],
+        "combat": [],
+        "assetLoad": {
+          "cold": {
+            "active_ms": 47.5,
+            "settled_ms": 411.8999999994412,
+            "decoded": {
+              "effects": 15,
+              "player": 13,
+              "world": 50
+            },
+            "resources": {
+              "effects": {
+                "requests": 16,
+                "transferred": 712014,
+                "encoded_body": 707214,
+                "last_response_ms": 85.30000000074506
+              },
+              "player": {
+                "requests": 14,
+                "transferred": 96405,
+                "encoded_body": 92205,
+                "last_response_ms": 51.60000000055879
+              },
+              "world-v1": {
+                "requests": 51,
+                "transferred": 7905261,
+                "encoded_body": 7889961,
+                "last_response_ms": 345.20000000018626
+              }
+            }
+          },
+          "secondEntry": {
+            "active_ms": 49.700000000186265,
+            "settled_ms": 49.799999999813735,
+            "decoded": {
+              "effects": 15,
+              "player": 13,
+              "world": 50
+            },
+            "resources": {
+              "effects": {
+                "requests": 1,
+                "transferred": 41315,
+                "encoded_body": 41015,
+                "last_response_ms": 5.5
+              },
+              "player": {
+                "requests": 0,
+                "transferred": 0,
+                "encoded_body": 0,
+                "last_response_ms": null
+              },
+              "world-v1": {
+                "requests": 0,
+                "transferred": 0,
+                "encoded_body": 0,
+                "last_response_ms": null
+              }
+            }
+          },
+          "freshChromeProfile": true,
+          "cacheDisabled": true
+        }
+      }
+    },
+    "headed_assets": {
+      "title": "PASS_048",
+      "width": 1366,
+      "height": 768,
+      "dpr": 1.0000000298023224,
+      "proof": {
+        "routes": [],
+        "combat": [],
+        "assetLoad": {
+          "cold": {
+            "active_ms": 49.5,
+            "settled_ms": 445.70000000018626,
+            "decoded": {
+              "effects": 15,
+              "player": 13,
+              "world": 50
+            },
+            "resources": {
+              "effects": {
+                "requests": 16,
+                "transferred": 712014,
+                "encoded_body": 707214,
+                "last_response_ms": 75.70000000018626
+              },
+              "player": {
+                "requests": 14,
+                "transferred": 96405,
+                "encoded_body": 92205,
+                "last_response_ms": 59.200000000186265
+              },
+              "world-v1": {
+                "requests": 51,
+                "transferred": 7905261,
+                "encoded_body": 7889961,
+                "last_response_ms": 356.09999999962747
+              }
+            }
+          },
+          "secondEntry": {
+            "active_ms": 48.799999999813735,
+            "settled_ms": 48.90000000037253,
+            "decoded": {
+              "effects": 15,
+              "player": 13,
+              "world": 50
+            },
+            "resources": {
+              "effects": {
+                "requests": 0,
+                "transferred": 0,
+                "encoded_body": 0,
+                "last_response_ms": null
+              },
+              "player": {
+                "requests": 0,
+                "transferred": 0,
+                "encoded_body": 0,
+                "last_response_ms": null
+              },
+              "world-v1": {
+                "requests": 0,
+                "transferred": 0,
+                "encoded_body": 0,
+                "last_response_ms": null
+              }
+            }
+          },
+          "freshChromeProfile": true,
+          "cacheDisabled": true
+        }
+      }
+    },
+    "headed_recovery": {
+      "title": "PASS_048",
+      "width": 1366,
+      "height": 768,
+      "dpr": 1.0000000298023224,
+      "proof": {
+        "routes": [],
+        "combat": [],
+        "assetRecovery": {
+          "failedRequests": 16,
+          "fallbackDamage": true,
+          "noFrameRetries": true,
+          "failedLoad": {
+            "active_ms": 49,
+            "settled_ms": 372.30000000074506,
+            "decoded": {
+              "effects": 0,
+              "player": 12,
+              "world": 50
+            },
+            "resources": {
+              "effects": {
+                "requests": 16,
+                "transferred": 46340,
+                "encoded_body": 41540,
+                "last_response_ms": 48.799999999813735
+              },
+              "player": {
+                "requests": 14,
+                "transferred": 91702,
+                "encoded_body": 87502,
+                "last_response_ms": 44.59999999962747
+              },
+              "world-v1": {
+                "requests": 51,
+                "transferred": 7905261,
+                "encoded_body": 7889961,
+                "last_response_ms": 291
+              }
+            }
+          },
+          "freshPage": true,
+          "sameTrial": true,
+          "restored": {
+            "active_ms": 42.200000000186265,
+            "settled_ms": 544,
+            "decoded": {
+              "effects": 15,
+              "player": 13,
+              "world": 50
+            },
+            "resources": {
+              "effects": {
+                "requests": 16,
+                "transferred": 712014,
+                "encoded_body": 707214,
+                "last_response_ms": 106.20000000018626
+              },
+              "player": {
+                "requests": 0,
+                "transferred": 0,
+                "encoded_body": 0,
+                "last_response_ms": null
+              },
+              "world-v1": {
+                "requests": 48,
+                "transferred": 7367889,
+                "encoded_body": 7353489,
+                "last_response_ms": 439.70000000018626
+              }
+            }
+          }
+        }
+      }
+    },
+    "headless_assets": {
+      "title": "PASS_048",
+      "width": 1366,
+      "height": 768,
+      "dpr": 1,
+      "proof": {
+        "routes": [],
+        "combat": [],
+        "assetLoad": {
+          "cold": {
+            "active_ms": 49.90000000037253,
+            "settled_ms": 341.29999999981374,
+            "decoded": {
+              "effects": 15,
+              "player": 13,
+              "world": 50
+            },
+            "resources": {
+              "effects": {
+                "requests": 16,
+                "transferred": 712014,
+                "encoded_body": 707214,
+                "last_response_ms": 62.89999999944121
+              },
+              "player": {
+                "requests": 14,
+                "transferred": 96405,
+                "encoded_body": 92205,
+                "last_response_ms": 41.60000000055879
+              },
+              "world-v1": {
+                "requests": 51,
+                "transferred": 7905261,
+                "encoded_body": 7889961,
+                "last_response_ms": 282.40000000037253
+              }
+            }
+          },
+          "secondEntry": {
+            "active_ms": 43.299999999813735,
+            "settled_ms": 43.299999999813735,
+            "decoded": {
+              "effects": 15,
+              "player": 13,
+              "world": 50
+            },
+            "resources": {
+              "effects": {
+                "requests": 0,
+                "transferred": 0,
+                "encoded_body": 0,
+                "last_response_ms": null
+              },
+              "player": {
+                "requests": 0,
+                "transferred": 0,
+                "encoded_body": 0,
+                "last_response_ms": null
+              },
+              "world-v1": {
+                "requests": 0,
+                "transferred": 0,
+                "encoded_body": 0,
+                "last_response_ms": null
+              }
+            }
+          },
+          "freshChromeProfile": true,
+          "cacheDisabled": true
+        }
+      }
+    },
+    "headless_recovery": {
+      "title": "PASS_048",
+      "width": 1366,
+      "height": 768,
+      "dpr": 1,
+      "proof": {
+        "routes": [],
+        "combat": [],
+        "assetRecovery": {
+          "failedRequests": 16,
+          "fallbackDamage": true,
+          "noFrameRetries": true,
+          "failedLoad": {
+            "active_ms": 48.299999999813735,
+            "settled_ms": 342,
+            "decoded": {
+              "effects": 0,
+              "player": 12,
+              "world": 50
+            },
+            "resources": {
+              "effects": {
+                "requests": 16,
+                "transferred": 46340,
+                "encoded_body": 41540,
+                "last_response_ms": 44.700000000186265
+              },
+              "player": {
+                "requests": 14,
+                "transferred": 91702,
+                "encoded_body": 87502,
+                "last_response_ms": 479.79999999981374
+              },
+              "world-v1": {
+                "requests": 51,
+                "transferred": 7905261,
+                "encoded_body": 7889961,
+                "last_response_ms": 273.80000000074506
+              }
+            }
+          },
+          "freshPage": true,
+          "sameTrial": true,
+          "restored": {
+            "active_ms": 33.799999999813735,
+            "settled_ms": 496,
+            "decoded": {
+              "effects": 15,
+              "player": 13,
+              "world": 50
+            },
+            "resources": {
+              "effects": {
+                "requests": 16,
+                "transferred": 712014,
+                "encoded_body": 707214,
+                "last_response_ms": 103.09999999962747
+              },
+              "player": {
+                "requests": 0,
+                "transferred": 0,
+                "encoded_body": 0,
+                "last_response_ms": null
+              },
+              "world-v1": {
+                "requests": 48,
+                "transferred": 7367889,
+                "encoded_body": 7353489,
+                "last_response_ms": 397.20000000018626
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "full_check": {
+    "python_pass": 163,
+    "node_pass": 338,
+    "fail": 0
+  }
+}

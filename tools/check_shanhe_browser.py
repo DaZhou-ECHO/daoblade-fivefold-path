@@ -7,6 +7,7 @@ import sys
 import tempfile
 import threading
 import time
+from urllib.parse import parse_qs, urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -36,6 +37,15 @@ window.addEventListener('load',async()=>{
  const proof={routes:[],combat:[]};window.__shanheProof=proof;
  window.addEventListener('error',event=>{(proof.errors??=[]).push({message:event.message,stack:event.error?.stack,player:window.DaoBladeSwordUI?.game?{combo:DaoBladeSwordUI.game.player.combo,slash:DaoBladeSwordUI.game.player.slash,cast:DaoBladeSwordUI.game.player.qiCast}:null});});
  try{
+  const assetParams=new URLSearchParams(location.search);
+  const assetsScreen=assetParams.get('screen');
+  const assetsHelper={$,check,until,pause,idle,clickText,proof};
+  if(assetsScreen==='asset-recovery'&&assetParams.get('restored')==='1'){
+   phase='063 art recovery';
+   await DaoBladeAssets063(assetsHelper,'restore');
+   document.title='PASS_048';
+   return;
+  }
   if(new URLSearchParams(location.search).get('screen')==='recovery'&&sessionStorage.getItem('daoblade-recovery059')){
    window.confirm=()=>true;window.prompt=()=> '山河初行';
    const reloading=await DaoBladeRecovery059({$,check,until,pause,idle,clickText,proof},true);
@@ -51,6 +61,15 @@ window.addEventListener('load',async()=>{
   await until(()=>[...document.querySelectorAll('#save-selection button')].some(b=>b.textContent==='进入征程'),'created slot');
   clickText($('#save-selection .save-card'),'进入征程');
   await until(()=>$('#entry-screen').hidden,'entered selected save');await idle();
+  if(assetsScreen==='assets'||assetsScreen==='asset-recovery'){
+   phase='063 cold art';
+   await DaoBladeAssets063(assetsHelper,assetsScreen==='assets'?'healthy':'fault');
+   if(assetsScreen==='assets'){
+    check($('#runtime-error').hidden,'cold art no runtime error');
+    document.title='PASS_048';
+   }
+   return;
+  }
   phase='story';$('#village-journal').click();
   check($('#shanhe-journal').open,'journal open');
   $('#quest-content [data-action=story_read]').click();await idle();await pause(150);
@@ -323,7 +342,7 @@ window.addEventListener('load',async()=>{
 """
 
 
-PROBE_FILES = ('recovery059.js', 'audio059.js', 'fallback059.js', 'realms059.js', 'readability060.js')
+PROBE_FILES = ('recovery059.js', 'audio059.js', 'fallback059.js', 'realms059.js', 'readability060.js', 'asset-load063.js')
 SCRIPT = (
     'globalThis.DaoBladeBenchmarkBaseline=' + json.dumps(BASELINE_COMMIT) + ';\n'
     + 'globalThis.DaoBladeBenchmarkHeaded=' + json.dumps(HEADED) + ';\n'
@@ -339,7 +358,9 @@ def fail_test_images():
     path = request.path
     action_image = path == '/static/sprites/player/combat/slash1.png'
     effect_image = path.startswith('/static/sprites/effects/') and path.endswith('.png')
-    if app.config['TESTING'] and screen == 'fallback' and (action_image or effect_image):
+    referer = parse_qs(urlsplit(request.referrer or '').query)
+    asset_fault = screen == 'asset-recovery' and referer.get('restored') != ['1']
+    if app.config['TESTING'] and (screen == 'fallback' or asset_fault) and (action_image or effect_image):
         return Response('Deliberate test-only missing sprite', status=503)
 
 

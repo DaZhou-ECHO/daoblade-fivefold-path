@@ -8,19 +8,58 @@
       &&s.fps>0&&s.fps<=60&&Array.isArray(s.frames)&&s.frames.length>0&&s.frames.length<=120
       &&s.frames.every(f=>['x','y','w','h'].every(k=>Number.isInteger(f[k]))&&f.x>=0&&f.y>=0&&f.w>0&&f.h>0&&f.x+f.w<=s.size[0]&&f.y+f.h<=s.size[1]));
   }
-  class Player{
-    constructor(){this.status='unloaded';this.images={};this.items=[];this.seen=new Map();this.time=0;this.manifest=null;this.pending=null;}
-    load(fetcher=root.fetch?.bind(root),ImageType=root.Image){
-      if(this.pending)return this.pending;
-      if(!fetcher||!ImageType)return Promise.resolve(false);
-      this.status='loading';this.pending=(async()=>{
-        const r=await fetcher('/static/sprites/effects/manifest.json');if(!r.ok)throw Error('manifest');
-        const m=await r.json();if(!valid(m))throw Error('invalid manifest');this.manifest=m;
-        await Promise.all(Object.entries(m.effects).map(([k,s])=>new Promise(resolve=>{
-          const image=new ImageType();image.onload=()=>{if(image.naturalWidth===s.size[0]&&image.naturalHeight===s.size[1])this.images[k]=image;resolve();};image.onerror=()=>resolve();image.src=s.src;
-        })));
-        this.status=Object.keys(this.images).length?'ready':'failed';return this.status==='ready';
-      })().catch(()=>{this.status='failed';return false;});return this.pending;
+  class Atlases {
+    load(fetcher, ImageType) {
+      if (!this.pending) this.pending = this.loadOnce(fetcher, ImageType);
+      return this.pending;
+    }
+
+    async loadOnce(fetcher, ImageType) {
+      const response = await fetcher('/static/sprites/effects/manifest.json');
+      if (!response.ok) throw Error('manifest');
+      const manifest = await response.json();
+      if (!valid(manifest)) throw Error('invalid manifest');
+      const images = {};
+      await Promise.all(Object.entries(manifest.effects).map(([key, spec]) => new Promise(resolve => {
+        const image = new ImageType();
+        image.onload = () => {
+          if (image.naturalWidth === spec.size[0] && image.naturalHeight === spec.size[1]) images[key] = image;
+          resolve();
+        };
+        image.onerror = () => resolve();
+        image.src = spec.src;
+      })));
+      return {manifest, images};
+    }
+  }
+
+  class Player {
+    constructor(atlases = new Atlases()) {
+      this.atlases = atlases;
+      this.status = 'unloaded';
+      this.images = {};
+      this.items = [];
+      this.seen = new Map();
+      this.time = 0;
+      this.manifest = null;
+      this.pending = null;
+    }
+
+    load(fetcher = root.fetch?.bind(root), ImageType = root.Image) {
+      if (this.pending) return this.pending;
+      if (!fetcher || !ImageType) return Promise.resolve(false);
+      this.status = 'loading';
+      this.pending = this.atlases.load(fetcher, ImageType).then(({manifest, images}) => {
+        this.manifest = manifest;
+        // 共享已解码的图片。某场 drawImage 失败时，只移除本场的引用。
+        this.images = {...images};
+        this.status = Object.keys(this.images).length ? 'ready' : 'failed';
+        return this.status === 'ready';
+      }).catch(() => {
+        this.status = 'failed';
+        return false;
+      });
+      return this.pending;
     }
     push(e){
       if(!e||typeof e.battle_id!=='string'||!Number.isInteger(e.sequence))return;
@@ -65,5 +104,5 @@
       this.sprite(ctx,'sword-slash-'+material,progress,state.anchor.foot[0]+state.facing*20,state.anchor.foot[1]-32,state.facing,.6);
     }
   }
-  const api={Player,valid};root.DaoBladeFX=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
+  const api={Player,valid,Atlases,sharedAtlases:new Atlases()};root.DaoBladeFX=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(globalThis);

@@ -709,7 +709,8 @@ class BattleGame {
     this.screenShake = 0;
     this.hitStop = 0;
     this.presentation = globalThis.DaoBladePresentation?.create() || null;
-    this.fx=globalThis.DaoBladeFX?new globalThis.DaoBladeFX.Player():null;
+    const effects = globalThis.DaoBladeFX;
+    this.fx = effects ? new effects.Player(effects.sharedAtlases) : null;
     if(this.fx)void this.fx.load();
     this.visualRandom = globalThis.DaoBladePresentation?.random("battle-particles") || (() => .5);
     this.shockwaveAttackId = -1;
