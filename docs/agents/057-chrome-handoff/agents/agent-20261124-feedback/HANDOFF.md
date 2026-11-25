@@ -10,7 +10,7 @@
 - PR：无。Git push凭据失效；连接GitHub create_blob返回403 Resource not accessible by integration；没有创建远端分支或PR。
 - 未提交文件：无（交付记录提交后以git status复核）；全部代码和交接已纳入本地提交。
 - 文件组：反馈/角色JS、设置HTML、角色预览、素材与Chrome检查工具、CI、任务及实施报告；无他人修改。
-- 运行服务：原5064服务不改；本轮Chrome使用隔离SQLite/profile，测试退出后关闭。临时材料仅work/。
+- 运行服务：检测原5064服务已停止，已使用tools/start-local.ps1 -Port 5064恢复；原instance/daoblade.sqlite3继续使用。启动包装进程25100，日志work/057-local.stdout.log、work/057-local.stderr.log。健康/首页HTTP200，当前manifest含10个战斗clips。Chrome测试仍使用隔离库并在结束关闭。停止服务时先按5064监听PID核对本进程，不结束其他人的服务。
 ## 已完成与未完成
 - 两桌面/两窄屏反馈专项、两路线自动胜利和结算、死亡重试通过；性能对照P95均7.10ms，长帧比例0。
 - 框架、后端API、存档、伤害、地图坐标、怪物AI、真实击退不变。

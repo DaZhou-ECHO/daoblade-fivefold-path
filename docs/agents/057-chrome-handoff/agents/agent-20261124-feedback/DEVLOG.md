@@ -22,3 +22,10 @@
 - 本地代码集成提交46df2e5；五个顺序阶段分支均保留。
 - Git push：Invalid username or token。已连接GitHub账户create_blob：403 Resource not accessible by integration。两条授权通道均无法写入，未创建分支或PR，未请求额外令牌。
 - 后续按docs/implementation/057-GitHub上传接续.md恢复认证并推送，不要重写代码或强推。
+
+## 2026-11-25T12:12+08:00 Asia/Shanghai — 本地运行恢复
+- 原5064端口未监听，使用Start-Process隐藏启动tools/start-local.ps1 -Port 5064，包装PID25100。
+- 继续使用原instance/daoblade.sqlite3，无清档或重置。
+- /api/health、首页HTTP200；实载manifest含10个战斗clips。
+- stdout/stderr在work/057-local.*.log；GitHub写入仍受认证限制。
+- 离线包work/053-057-candidate.bundle已验证，依赖7331dda。
