@@ -2042,9 +2042,6 @@ class BattleGame {
       ctx.fillStyle = this.element.color; ctx.globalAlpha = state.phase === "active" ? .85 : state.phase === "warning" ? .55 : .2;
       for (let x = hazard.x; x < hazard.x + hazard.w; x += 15) { ctx.fillRect(x, this.floorY - 8, 9, 8); ctx.fillRect(x + 3, this.floorY - 17, 3, 9); }
       ctx.globalAlpha = 1;
-      ctx.fillStyle = "#fff0b5"; ctx.font = "13px sans-serif";
-      const phase = state.phase === "safe" ? "安全" : state.phase === "warning" ? "预警" : "生效";
-      ctx.fillText(`${hazard.label} · ${phase} ${(Math.ceil(state.remaining * 10) / 10).toFixed(1)}s`, hazard.x - 8, this.floorY - 28);
     });
     this.altars.filter(altar => !altar.taken).forEach(altar => {
       if(!this.sceneArt?.prop(ctx,this.realmKey,"altar",altar.x+14,altar.y+28)){
@@ -2066,12 +2063,6 @@ class BattleGame {
       ctx.fillText(activated ? "剑碑 · 已激活" : "剑碑 · 清除前段守卫", anchor.x + 18, anchor.y - 74);
       ctx.textAlign = "left";
     }
-    this.enemyZones.forEach(zone => {
-      ctx.strokeStyle = zone.warning > 0 ? "#ffe29b" : "#8dda85"; ctx.lineWidth = 3;
-      ctx.strokeRect(zone.x, zone.y - 12, zone.w, 12);
-      ctx.fillStyle = ctx.strokeStyle; ctx.font = "13px sans-serif";
-      ctx.fillText(zone.warning > 0 ? `缠根阵 ${zone.warning.toFixed(1)}s · 跳起/移开` : "缠根阵 · 生效", zone.x, zone.y - 18);
-    });
     this.enemies.forEach(enemy => {
       if (!enemy.dead) this.drawEnemy(ctx, enemy);
       else this.enemyArt?.draw(ctx, this.realmKey, this.enemyArt.states.get(enemy.id));
@@ -2099,20 +2090,33 @@ class BattleGame {
     for (const enemy of this.enemies) this.enemyArt?.warning?.(ctx,this.enemyArt.states.get(enemy.id));
     ctx.save();
     try {
-      ctx.globalAlpha=1;ctx.filter="none";ctx.font="13px sans-serif";
-      const outline=(x,y,w,color,label)=>{
-        ctx.strokeStyle="#091426";ctx.lineWidth=6;ctx.strokeRect(x,y,w,10);
-        ctx.strokeText?.(label,x,y-8);
-        ctx.strokeStyle=color;ctx.lineWidth=2;ctx.strokeRect(x,y,w,10);
-        ctx.fillStyle=color;ctx.fillText(label,x,y-8);
+      ctx.globalAlpha = 1; ctx.filter = "none"; ctx.font = "13px sans-serif";
+      ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+      const outline = (x, y, w, h, color) => {
+        ctx.strokeStyle = "#091426"; ctx.lineWidth = 6; ctx.strokeRect(x, y, w, h);
+        ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.strokeRect(x, y, w, h);
+      };
+      const drawLabel = (text, x, y, color) => {
+        ctx.strokeStyle = "#091426"; ctx.lineWidth = 4;
+        ctx.strokeText?.(text, x, y);
+        ctx.fillStyle = color; ctx.fillText(text, x, y);
       };
       for (const hazard of this.hazards) {
-        const state=DaoBladeLevels.hazardState(hazard,this.elapsed);
-        if(state.phase!=="safe") outline(hazard.x,this.floorY-20,hazard.w,
-          state.phase==="warning"?"#ffe29b":"#ffb474",hazard.label+" · "+(state.phase==="warning"?"预警":"生效"));
+        const {phase, remaining} = DaoBladeLevels.hazardState(hazard, this.elapsed);
+        const label = phase === "safe" ? "安全" : phase === "warning" ? "预警" : "生效";
+        const color = phase === "safe" ? "#fff0b5" : phase === "warning" ? "#ffe29b" : "#ffb474";
+        const seconds = (Math.ceil(remaining * 10) / 10).toFixed(1);
+        if (phase !== "safe") outline(hazard.x, this.floorY - 20, hazard.w, 10, color);
+        drawLabel(`${hazard.label} · ${label} ${seconds}s`, hazard.x - 8, this.floorY - 28, color);
       }
-      for(const zone of this.enemyZones)if(zone.life>0)outline(zone.x,zone.y-12,zone.w,
-        zone.warning>0?"#ffe29b":"#8dda85",zone.warning>0?"缠根阵 · 预警":"缠根阵 · 生效");
+      for (const zone of this.enemyZones) {
+        if (zone.life <= 0) continue;
+        const warning = zone.warning > 0;
+        const color = warning ? "#ffe29b" : "#8dda85";
+        const text = warning ? `缠根阵 ${zone.warning.toFixed(1)}s · 跳起/移开` : "缠根阵 · 生效";
+        outline(zone.x, zone.y - 12, zone.w, 12, color);
+        drawLabel(text, zone.x, zone.y - 18, color);
+      }
     } finally {ctx.restore();}
   }
 

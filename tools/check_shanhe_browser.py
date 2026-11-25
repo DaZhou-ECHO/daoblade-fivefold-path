@@ -67,6 +67,14 @@ window.addEventListener('load',async()=>{
   await until(()=>[...document.querySelectorAll('#save-selection button')].some(b=>b.textContent==='进入征程'),'created slot');
   clickText($('#save-selection .save-card'),'进入征程');
   await until(()=>$('#entry-screen').hidden,'entered selected save');await idle();
+  if(assetsScreen==='art-audit'||assetsScreen==='threat-labels'){
+   phase='066 '+assetsScreen;
+   if(assetsScreen==='art-audit')await DaoBladeArtAudit066(assetsHelper);
+   else await DaoBladeThreatLabels066(assetsHelper);
+   check(!proof.errors?.length && $('#runtime-error').hidden,'no runtime errors during art checks');
+   document.title='PASS_048';
+   return;
+  }
   if(assetsScreen==='weak-network'){
    phase='065 weak network';
    await DaoBladeWeakNetwork065(assetsHelper,assetParams);
@@ -360,7 +368,7 @@ window.addEventListener('load',async()=>{
 """
 
 
-PROBE_FILES = ('recovery059.js', 'audio059.js', 'fallback059.js', 'realms059.js', 'readability060.js', 'asset-load063.js', 'world-scope064.js', 'weak-network065.js')
+PROBE_FILES = ('recovery059.js', 'audio059.js', 'fallback059.js', 'realms059.js', 'readability060.js', 'asset-load063.js', 'world-scope064.js', 'weak-network065.js', 'art-audit066.js', 'threat-labels066.js')
 SCRIPT = (
     'globalThis.DaoBladeBenchmarkBaseline=' + json.dumps(BASELINE_COMMIT) + ';\n'
     + 'globalThis.DaoBladeBenchmarkHeaded=' + json.dumps(HEADED) + ';\n'

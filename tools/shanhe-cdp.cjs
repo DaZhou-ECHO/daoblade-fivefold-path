@@ -102,5 +102,10 @@ const [port,url,width,height,shot,dpr="1"]=process.argv.slice(2);
  const metrics=(await call('Runtime.evaluate',{expression:'JSON.stringify({width:innerWidth,height:innerHeight,dpr:devicePixelRatio,proof:window.__shanheProof})',returnByValue:true})).result.value;
  const realmShots=await evaluate('window.__realmShots||[]');for(const s of realmShots){if(['fire','wood','earth','metal','water'].includes(s.realm)&&s.png.startsWith('data:image/png;base64,'))fs.writeFileSync(require('node:path').join(require('node:path').dirname(shot),'059-realm-'+s.realm+'.png'),Buffer.from(s.png.split(',')[1],'base64'));}
  const readabilityShots=await evaluate('window.__readabilityShots||[]');for(const s of readabilityShots){if(['stress','disabled'].includes(s.name)&&s.png.startsWith('data:image/png;base64,'))fs.writeFileSync(require('node:path').join(require('node:path').dirname(shot),'060-'+s.name+'.png'),Buffer.from(s.png.split(',')[1],'base64'));}
+ const artShots=await evaluate('window.__audit066Shots||[]');
+ for(const item of artShots){
+  if(['character','effects','monsters','threat-active'].includes(item.name)&&item.png.startsWith('data:image/png;base64,'))
+   fs.writeFileSync(require('node:path').join(require('node:path').dirname(shot),'066-'+item.name+'.png'),Buffer.from(item.png.split(',')[1],'base64'));
+ }
  const img=await call('Page.captureScreenshot',{format:'png'});fs.writeFileSync(shot,Buffer.from(img.data,'base64'));ws.close();console.log(JSON.stringify({title,metrics}));process.exit(title==='PASS_048'?0:1);
 })().catch(e=>{console.error(e);process.exit(1);});
