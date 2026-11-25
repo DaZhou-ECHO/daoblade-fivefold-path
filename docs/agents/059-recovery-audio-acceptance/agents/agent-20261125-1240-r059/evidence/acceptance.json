@@ -1,0 +1,196 @@
+{
+  "recovery": {
+    "status": "PASS_048",
+    "metrics": {
+      "width": 1366,
+      "height": 768,
+      "dpr": 1,
+      "proof": {
+        "routes": [
+          "wood:ridge",
+          "wood:hollow",
+          "fire:ridge",
+          "fire:hollow",
+          "earth:ridge",
+          "earth:hollow",
+          "metal:ridge",
+          "metal:hollow",
+          "water:ridge",
+          "water:hollow"
+        ],
+        "combat": [],
+        "recovery": {
+          "qualification": "Scripted engine inputs with protective invulnerability for route/save checks; not human playthrough or balance acceptance.",
+          "firstAltar": true,
+          "shortcut": true,
+          "checkpoint": true,
+          "reloadedCheckpoint": true,
+          "secondAltar": true,
+          "continuedAfterDefeat": true,
+          "victory": true,
+          "branchSpirit": 8,
+          "optionalEnemyAlive": true,
+          "settlementIdempotent": true,
+          "reloadedVictory": true,
+          "loggedInAgain": true
+        }
+      }
+    }
+  },
+  "audio": {
+    "status": "PASS_048",
+    "metrics": {
+      "width": 1366,
+      "height": 768,
+      "dpr": 1,
+      "proof": {
+        "routes": [
+          "wood:ridge",
+          "wood:hollow",
+          "fire:ridge",
+          "fire:hollow",
+          "earth:ridge",
+          "earth:hollow",
+          "metal:ridge",
+          "metal:hollow",
+          "water:ridge",
+          "water:hollow"
+        ],
+        "combat": [],
+        "audio": {
+          "trusted": true,
+          "contextUnlocked": true,
+          "createdNodes": 4,
+          "endedNodes": 4,
+          "pauseReleased": true,
+          "muteNoSource": true,
+          "unmuteNoReplay": true,
+          "closedContextSafe": true,
+          "qualification": "Real Web Audio API state and source lifecycle; not listening/subjective audio acceptance."
+        }
+      }
+    }
+  },
+  "fallback": {
+    "status": "PASS_048",
+    "metrics": {
+      "width": 1366,
+      "height": 768,
+      "dpr": 1,
+      "proof": {
+        "routes": [
+          "wood:ridge",
+          "wood:hollow",
+          "fire:ridge",
+          "fire:hollow",
+          "earth:ridge",
+          "earth:hollow",
+          "metal:ridge",
+          "metal:hollow",
+          "water:ridge",
+          "water:hollow"
+        ],
+        "combat": [],
+        "fallback": {
+          "blocked": "all effect PNG + slash1 PNG, server503",
+          "effectsFailed": true,
+          "baseCharacterReady": true,
+          "rigFallback": true,
+          "actualDamage": true,
+          "particles": true
+        }
+      }
+    }
+  },
+  "realms": {
+    "status": "PASS_048",
+    "metrics": {
+      "width": 1366,
+      "height": 768,
+      "dpr": 1,
+      "proof": {
+        "routes": [
+          "wood:ridge",
+          "wood:hollow",
+          "fire:ridge",
+          "fire:hollow",
+          "earth:ridge",
+          "earth:hollow",
+          "metal:ridge",
+          "metal:hollow",
+          "water:ridge",
+          "water:hollow"
+        ],
+        "combat": [],
+        "realmEncounters": [
+          {
+            "realm": "fire",
+            "damaged": true,
+            "impactAtlas": true,
+            "eventElement": null,
+            "enemyFamily": "guard",
+            "qualification": "Protected representative encounter render; not full realm completion."
+          },
+          {
+            "realm": "wood",
+            "damaged": true,
+            "impactAtlas": true,
+            "eventElement": null,
+            "enemyFamily": "special",
+            "qualification": "Protected representative encounter render; not full realm completion."
+          },
+          {
+            "realm": "earth",
+            "damaged": true,
+            "impactAtlas": true,
+            "eventElement": null,
+            "enemyFamily": "special",
+            "qualification": "Protected representative encounter render; not full realm completion."
+          },
+          {
+            "realm": "metal",
+            "damaged": true,
+            "impactAtlas": true,
+            "eventElement": null,
+            "enemyFamily": "special",
+            "qualification": "Protected representative encounter render; not full realm completion."
+          },
+          {
+            "realm": "water",
+            "damaged": true,
+            "impactAtlas": true,
+            "eventElement": null,
+            "enemyFamily": "special",
+            "qualification": "Protected representative encounter render; not full realm completion."
+          }
+        ]
+      }
+    }
+  },
+  "full_check": {
+    "command": "./tools/check-project.ps1",
+    "python_passed": 163,
+    "node_passed": 333,
+    "failed": 0,
+    "player_frames": 46,
+    "effect_atlases": 15,
+    "world_png": 50,
+    "qualification": "Fourth realms059.js probe was added after full runner enumerated probes; syntax separately checked and actual Chrome realms profile passed."
+  },
+  "before_audio_failure": [
+    "not ok 7 - 059 later layer construction failure releases every oscillator and gain"
+  ],
+  "limitations": [
+    "Route/save setup uses protective invulnerability; post-continue combat does not. Not human balance acceptance.",
+    "Web Audio API state and node lifecycle are tested, subjective hearing is not.",
+    "No physical mobile device; realm samples are not five full clear runs.",
+    "No remote CI/write attempted this round; prior write authentication blocker remains unaddressed."
+  ],
+  "fixture_details": {
+    "route_protection_before_checkpoint_and_branch2": true,
+    "defeat_hp_set_to_one_then_damagePlayer": true,
+    "post_continue_combat_protection": false,
+    "database": "isolated temporary test profile",
+    "no_teleport_to_altars": true
+  }
+}

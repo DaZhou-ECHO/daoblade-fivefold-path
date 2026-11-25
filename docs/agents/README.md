@@ -6,6 +6,7 @@
 
 | 任务ID | 任务目标 | 状态 | 当前接续Agent | 分支/基线 | 最新交接链接 | 依赖或阻塞 |
 |---|---|---|---|---|---|---|
+| 059-recovery-audio-acceptance | 恢复/声音/缺图/五境代表遭遇验收 | 待验收 | agent-20261125-1240-r059 | work/059-recovery-audio-acceptance / cd3ea28＋059 | [交接](059-recovery-audio-acceptance/agents/agent-20261125-1240-r059/HANDOFF.md) | 163/333通过，四Chrome探针通过；真人体验待验，未上传 |
 | 058-candidate-acceptance | 当前候选验收与五项显示/生命周期修复 | 待验收 | agent-20261125-1216-a058 | work/058-candidate-acceptance / 97d5205＋058 | [交接](058-candidate-acceptance/agents/agent-20261125-1216-a058/HANDOFF.md) | 163/332通过，原生输入/DPR/结算通过；人工体验待验，未上传 |
 | 057-chrome-handoff | Chrome验证与候选交接 | 待验收 | agent-20261124-feedback | work/057-chrome-handoff / c3140a1+057候选提交 | [交接](057-chrome-handoff/agents/agent-20261124-feedback/HANDOFF.md) | 当前集成057；自动检查通过；真人待验/Git上传认证受阻 |
 | 056-pixelfx-elements | 本地pixelfx与五行形态 | 待验收 | agent-20261124-feedback | work/056-pixelfx-elements / c3140a1 | [交接](056-pixelfx-elements/agents/agent-20261124-feedback/HANDOFF.md) | 当前集成057；自动检查通过；真人待验/Git上传认证受阻 |

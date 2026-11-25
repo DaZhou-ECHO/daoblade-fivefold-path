@@ -31,6 +31,11 @@ window.addEventListener('load',async()=>{
  const proof={routes:[],combat:[]};window.__shanheProof=proof;
  window.addEventListener('error',event=>{(proof.errors??=[]).push({message:event.message,stack:event.error?.stack,player:window.DaoBladeSwordUI?.game?{combo:DaoBladeSwordUI.game.player.combo,slash:DaoBladeSwordUI.game.player.slash,cast:DaoBladeSwordUI.game.player.qiCast}:null});});
  try{
+  if(new URLSearchParams(location.search).get('screen')==='recovery'&&sessionStorage.getItem('daoblade-recovery059')){
+   window.confirm=()=>true;window.prompt=()=> '山河初行';
+   const reloading=await DaoBladeRecovery059({$,check,until,pause,idle,clickText,proof},true);
+   if(!reloading){check($('#runtime-error').hidden,'recovery no runtime errors');document.title='PASS_048';}return;
+  }
   window.confirm=()=>true;window.prompt=()=> '山河初行';
   await until(()=>!$('#entry-auth-form').hidden,'login visible');
   $('#entry-tab-register').click();$('#entry-username').value='browser048';$('#entry-password').value='test-password048';
@@ -92,6 +97,12 @@ window.addEventListener('load',async()=>{
    clickText($('#save-selection .save-card'),'进入征程');await until(()=>$('#entry-screen').hidden,'discard reentry');await idle();
    const discarded=await (await DaoBladeSaves.fetch('/api/journey')).json();check(discarded.state.nodes['li.edge']===null,'discard did not write');
    await DaoBladeSaves.reselect();proof.draftChoices=['cancel','save','discard'];
+  }
+  if(screen==='realms')await DaoBladeRealms059({$,check,until,pause,idle,proof});
+  if(screen==='fallback')await DaoBladeFallback059({$,check,until,pause,idle,proof});
+  if(screen==='audio')await DaoBladeAudio059({$,check,until,pause,idle,proof});
+  if(screen==='recovery'){
+   const reloading=await DaoBladeRecovery059({$,check,until,pause,idle,clickText,proof},false);if(reloading)return;
   }
   if(screen==='combat'){
    phase='input-driven two-route combat';
@@ -261,6 +272,23 @@ window.addEventListener('load',async()=>{
  }catch(e){document.title='FAIL_048 '+phase+' '+e.message+' '+($('#quest-error')?.textContent||'')+' '+($('#runtime-error')?.textContent||'');console.error(e);}
 });
 """
+
+
+PROBE_FILES = ('recovery059.js', 'audio059.js', 'fallback059.js', 'realms059.js')
+SCRIPT = '\n'.join(
+    (ROOT / 'tools' / 'probes' / name).read_text(encoding='utf-8')
+    for name in PROBE_FILES
+) + '\n' + SCRIPT
+
+
+@app.before_request
+def fail_test_images():
+    from flask import request, Response
+    path = request.path
+    action_image = path == '/static/sprites/player/combat/slash1.png'
+    effect_image = path.startswith('/static/sprites/effects/') and path.endswith('.png')
+    if app.config['TESTING'] and screen == 'fallback' and (action_image or effect_image):
+        return Response('Deliberate test-only missing sprite', status=503)
 
 
 @app.get('/_048-smoke')

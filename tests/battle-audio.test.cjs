@@ -94,3 +94,12 @@ test("three-layer groups are bounded to twelve sources and stop disconnects ever
  audio.stop();assert.equal(audio.status.active_sources,0);
  assert.ok(context.oscillators.every(o=>o.disconnected));
 });
+
+test('059 later layer construction failure releases every oscillator and gain',()=>{
+ for(const failAt of [2,3]){
+  const c=audioContext(),create=c.createGain;let count=0;
+  c.createGain=()=>{if(++count===failAt)throw Error('layer gain unavailable');return create();};
+  const audio=createPlayer({createContext:()=>c});assert.equal(audio.play(event('enemy_hit')),false);
+  assert.equal(audio.status.active_sources,0);assert.ok(c.oscillators.every(o=>o.disconnected));assert.ok(c.gains.every(g=>g.disconnected));
+ }
+});

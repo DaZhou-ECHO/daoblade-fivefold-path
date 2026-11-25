@@ -12,7 +12,7 @@ const [port,url,width,height,shot,dpr="1"]=process.argv.slice(2);
  const pause=ms=>new Promise(r=>setTimeout(r,ms));
  const evaluate=async expression=>{const r=await call('Runtime.evaluate',{expression,returnByValue:true});if(r.exceptionDetails)throw Error(r.exceptionDetails.text);return r.result.value;};
  const key=(code,value,vk,down)=>call('Input.dispatchKeyEvent',{type:down?'keyDown':'keyUp',code,key:value,windowsVirtualKeyCode:vk,nativeVirtualKeyCode:vk});
- let nativeSent=false,defeatSent=false;
+ let nativeSent=false,defeatSent=false,audioSent=false,fallbackSent=false;
  async function nativeSequence(){
   await evaluate('window.__nativeProof={};window.__nativeStartX=__nativeGame.player.x;');
   await key('KeyD','d',68,true);await pause(230);await key('KeyD','d',68,false);
@@ -32,7 +32,7 @@ const [port,url,width,height,shot,dpr="1"]=process.argv.slice(2);
   await evaluate('__nativeProof.resumed=!__nativeGame.pause&&__nativeGame.elapsed>__nativeTime;window.__nativeInputDone=true');
  }
  let title='';for(let i=0;i<1000;i++){
-  await pause(100);title=await evaluate('document.title');
+  await pause(100);try{title=await evaluate('document.title');}catch(error){if(/context.*destroyed|Cannot find context|Cannot find default execution context/i.test(error.message))continue;throw error;}
   if(title==='READY_058'&&!nativeSent){nativeSent=true;await nativeSequence();}
   if(title==='READY_DEFEAT_058'&&!defeatSent){
    defeatSent=true;await key('Escape','Escape',27,true);await key('Escape','Escape',27,false);
@@ -41,8 +41,17 @@ const [port,url,width,height,shot,dpr="1"]=process.argv.slice(2);
    await key('Escape','Escape',27,true);await key('Escape','Escape',27,false);await pause(60);
    await evaluate('__nativeDefeatProof.resumed=!__nativeGame.pause&&__nativeGame.player.deathTime>__nativeDeathTime;window.__nativeDefeatDone=true');
   }
+  if(title==='READY_AUDIO_059'&&!audioSent){
+   audioSent=true;await key('KeyJ','j',74,true);await pause(50);await key('KeyJ','j',74,false);await pause(180);
+   await evaluate('window.__audio059Done=true');
+  }
+  if(title==='READY_FALLBACK_059'&&!fallbackSent){
+   fallbackSent=true;await key('KeyJ','j',74,true);await pause(50);await key('KeyJ','j',74,false);await pause(100);
+   await evaluate('window.__fallback059Done=true');
+  }
   if(/^(PASS|FAIL)_048/.test(title))break;
  }
  const metrics=(await call('Runtime.evaluate',{expression:'JSON.stringify({width:innerWidth,height:innerHeight,dpr:devicePixelRatio,proof:window.__shanheProof})',returnByValue:true})).result.value;
+ const realmShots=await evaluate('window.__realmShots||[]');for(const s of realmShots){if(['fire','wood','earth','metal','water'].includes(s.realm)&&s.png.startsWith('data:image/png;base64,'))fs.writeFileSync(require('node:path').join(require('node:path').dirname(shot),'059-realm-'+s.realm+'.png'),Buffer.from(s.png.split(',')[1],'base64'));}
  const img=await call('Page.captureScreenshot',{format:'png'});fs.writeFileSync(shot,Buffer.from(img.data,'base64'));ws.close();console.log(JSON.stringify({title,metrics}));process.exit(title==='PASS_048'?0:1);
 })().catch(e=>{console.error(e);process.exit(1);});

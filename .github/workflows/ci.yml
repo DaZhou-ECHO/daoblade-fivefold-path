@@ -45,7 +45,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for file in static/js/*.js; do node --check "$file"; done
+          for file in static/js/*.js tools/probes/*.js; do node --check "$file"; done
       - name: Agent documents and links
         run: python tools/check_agent_docs.py
       - name: Git whitespace
@@ -97,3 +97,11 @@ jobs:
         env:
           DAOBLADE_DPR: '2'
         run: python tools/check_shanhe_browser.py 1366 768 acceptance
+      - name: Checkpoint reload and settlement recovery
+        run: python tools/check_shanhe_browser.py 1366 768 recovery
+      - name: Real Web Audio lifecycle
+        run: python tools/check_shanhe_browser.py 1366 768 audio
+      - name: Missing sprite fallback
+        run: python tools/check_shanhe_browser.py 1366 768 fallback
+      - name: Five realm representative hit rendering
+        run: python tools/check_shanhe_browser.py 1366 768 realms

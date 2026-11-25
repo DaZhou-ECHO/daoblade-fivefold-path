@@ -16,8 +16,8 @@
       if (voice.closed) return;
       voice.closed = true; active.delete(voice);
       for(const layer of voice.layers||[]) {
-        try { layer.oscillator.stop(); } catch (_) { /* 已结束。 */ }
-        try { layer.oscillator.disconnect();layer.gain.disconnect(); } catch (_) { /* 可选声音。 */ }
+        try { layer.oscillator?.stop(); } catch (_) { /* 已结束。 */ }
+        try { layer.oscillator?.disconnect();layer.gain?.disconnect(); } catch (_) { /* 可选声音。 */ }
       }
       if (stop) { try { voice.oscillator?.stop(); } catch (_) { /* 已结束或未启动。 */ } }
       try { voice.oscillator?.disconnect(); voice.gain?.disconnect(); } catch (_) { /* 可选反馈清理不阻断游戏。 */ }
@@ -65,8 +65,10 @@
           // 一个事件最多三层，资源上限仍按四个声组管理。
           // 无外部采样时使用原有合成音作为可离线运行的回退。
           if(event.type!=='slash_started')for(const [ratio,wave,level] of [[.5,'sine',.25],[2.1,'triangle',.2]]) {
-            const o=context.createOscillator(),g=context.createGain();
-            voice.layers.push({oscillator:o,gain:g});o.type=wave;
+            // 先登记部分构建状态，后续节点创建失败也能释放已分配资源。
+            const layer={oscillator:null,gain:null};voice.layers.push(layer);
+            const o=layer.oscillator=context.createOscillator();
+            const g=layer.gain=context.createGain();o.type=wave;
             const material=event.element==='earth'?.8:event.element==='metal'?1.15:1;
             o.frequency.setValueAtTime(profile.from*ratio*material,now);
             o.frequency.exponentialRampToValueAtTime(Math.max(20,profile.to*ratio),now+profile.duration-.01);
