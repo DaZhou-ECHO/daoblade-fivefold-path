@@ -1,0 +1,1351 @@
+{
+  "base": "c00492a",
+  "runs": {
+    "before": {
+      "title": "FAIL_048 064 world asset scope fire ridge should load eight battle PNG, got 50",
+      "width": 1366,
+      "height": 768,
+      "dpr": 1.0000000298023224,
+      "proof": {
+        "routes": [],
+        "combat": [],
+        "worldScope": {
+          "fault": false,
+          "entries": [
+            {
+              "realm": "fire",
+              "route": "ridge",
+              "active_ms": 47.80000000074506,
+              "settled_ms": 373.70000000018626,
+              "decoded_in_page": 50,
+              "newAssets": [
+                "/static/sprites/world-v1/fire-far.png",
+                "/static/sprites/world-v1/wood-far.png",
+                "/static/sprites/world-v1/fire-hollow-far.png",
+                "/static/sprites/world-v1/fire-guard.png",
+                "/static/sprites/world-v1/fire-special.png",
+                "/static/sprites/world-v1/fire-ranged.png",
+                "/static/sprites/world-v1/fire-boss.png",
+                "/static/sprites/world-v1/wood-guard.png",
+                "/static/sprites/world-v1/wood-special.png",
+                "/static/sprites/world-v1/wood-ranged.png",
+                "/static/sprites/world-v1/wood-boss.png",
+                "/static/sprites/world-v1/earth-guard.png",
+                "/static/sprites/world-v1/earth-special.png",
+                "/static/sprites/world-v1/earth-ranged.png",
+                "/static/sprites/world-v1/earth-boss.png",
+                "/static/sprites/world-v1/metal-guard.png",
+                "/static/sprites/world-v1/metal-special.png",
+                "/static/sprites/world-v1/metal-ranged.png",
+                "/static/sprites/world-v1/metal-boss.png",
+                "/static/sprites/world-v1/water-guard.png",
+                "/static/sprites/world-v1/water-special.png",
+                "/static/sprites/world-v1/water-ranged.png",
+                "/static/sprites/world-v1/water-boss.png",
+                "/static/sprites/world-v1/fire-mid.png",
+                "/static/sprites/world-v1/fire-tiles.png",
+                "/static/sprites/world-v1/fire-props.png",
+                "/static/sprites/world-v1/wood-mid.png",
+                "/static/sprites/world-v1/wood-tiles.png",
+                "/static/sprites/world-v1/wood-props.png",
+                "/static/sprites/world-v1/earth-far.png",
+                "/static/sprites/world-v1/earth-mid.png",
+                "/static/sprites/world-v1/earth-tiles.png",
+                "/static/sprites/world-v1/earth-props.png",
+                "/static/sprites/world-v1/metal-far.png",
+                "/static/sprites/world-v1/metal-mid.png",
+                "/static/sprites/world-v1/metal-tiles.png",
+                "/static/sprites/world-v1/metal-props.png",
+                "/static/sprites/world-v1/water-far.png",
+                "/static/sprites/world-v1/water-mid.png",
+                "/static/sprites/world-v1/water-tiles.png",
+                "/static/sprites/world-v1/water-props.png",
+                "/static/sprites/world-v1/fire-hollow-mid.png",
+                "/static/sprites/world-v1/wood-hollow-far.png",
+                "/static/sprites/world-v1/wood-hollow-mid.png",
+                "/static/sprites/world-v1/earth-hollow-far.png",
+                "/static/sprites/world-v1/earth-hollow-mid.png",
+                "/static/sprites/world-v1/metal-hollow-far.png",
+                "/static/sprites/world-v1/metal-hollow-mid.png",
+                "/static/sprites/world-v1/water-hollow-far.png",
+                "/static/sprites/world-v1/water-hollow-mid.png"
+              ],
+              "requests": [
+                {
+                  "path": "/static/sprites/world-v1/manifest.json",
+                  "bytes": 41336,
+                  "status": 200
+                },
+                {
+                  "path": "/static/sprites/world-v1/fire-guard.png",
+                  "bytes": 64799,
+                  "status": 200
+                },
+                {
+                  "path": "/static/sprites/world-v1/fire-special.png",
+                  "bytes": 263574,
+                  "status": 200
+                },
+                {
+                  "path": "/static/sprites/world-v1/fire-ranged.png",
+                  "bytes": 78392,
+                  "status": 200
+                },
+                {
+                  "path": "/static/sprites/world-v1/fire-boss.png",
+                  "bytes": 438706,
+                  "status": 200
+                },
+                {
+                  "path": "/static/sprites/world-v1/wood-guard.png",
+                  "bytes": 71118,
+                  "status": 200
+                },
+                {
+                  "path": "/static/sprites/world-v1/wood-special.png",
+                  "bytes": 180866,
+                  "status": 200
+                },
+                {
+                  "path": "/static/sprites/world-v1/wood-ranged.png",
+                  "bytes": 85404,
+                  "status": 200
+                },
+                {
+                  "path": "/static/sprites/world-v1/wood-boss.png",
+                  "bytes": 684842,
+                  "status": 200
+                },
+                {
+                  "path": "/static/sprites/world-v1/earth-guard.png",
+                  "bytes": 78051,
+                  "status": 200
+                },
+                {
+                  "path": "/static/sprites/world-v1/earth-special.png",
+                  "bytes": 225584,
+                  "status": 200
+                },
+                {
+                  "path": "/static/sprites/world-v1/earth-ranged.png",
+                  "bytes": 82873,
+                  "status": 200
+                },
+                {
+                  "path": "/static/sprites/world-v1/earth-boss.png",
+                  "bytes": 714626,
+                  "status": 200
+                },
+                {
+                  "path": "/static/sprites/world-v1/metal-guard.png",
+                  "bytes": 73665,
+                  "status": 200
+                },
+                {
+                  "path": "/static/sprites/world-v1/metal-special.png",
+                  "bytes": 149487,
+                  "status": 200
+                },
+                {
+                  "path": "/static/sprites/world-v1/metal-ranged.png",
+                  "bytes": 80665,
+                  "status": 200
+                },
+                {
+                  "path": "/static/sprites/world-v1/metal-boss.png",
+                  "bytes": 460583,
+                  "status": 200
+                },
+                {
+                  "path": "/static/sprites/world-v1/water-guard.png",
+                  "bytes": 64380,
+                  "status": 200
+                },
+                {
+                  "path": "/static/sprites/world-v1/water-special.png",
+                  "bytes": 165249,
+                  "status": 200
+                },
+                {
+                  "path": "/static/sprites/world-v1/water-ranged.png",
+                  "bytes": 74759,
+                  "status": 200
+                },
+                {
+                  "path": "/static/sprites/world-v1/water-boss.png",
+                  "bytes": 576616,
+                  "status": 200
+                },
+                {
+                  "path": "/static/sprites/world-v1/fire-mid.png",
+                  "bytes": 110364,
+                  "status": 200
+                },
+                {
+                  "path": "/static/sprites/world-v1/fire-tiles.png",
+                  "bytes": 825,
+                  "status": 200
+                },
+                {
+                  "path": "/static/sprites/world-v1/fire-props.png",
+                  "bytes": 988,
+                  "status": 200
+                },
+                {
+                  "path": "/static/sprites/world-v1/wood-mid.png",
+                  "bytes": 130567,
+                  "status": 200
+                },
+                {
+                  "path": "/static/sprites/world-v1/wood-tiles.png",
+                  "bytes": 835,
+                  "status": 200
+                },
+                {
+                  "path": "/static/sprites/world-v1/wood-props.png",
+                  "bytes": 985,
+                  "status": 200
+                },
+                {
+                  "path": "/static/sprites/world-v1/earth-far.png",
+                  "bytes": 194583,
+                  "status": 200
+                },
+                {
+                  "path": "/static/sprites/world-v1/earth-mid.png",
+                  "bytes": 129775,
+                  "status": 200
+                },
+                {
+                  "path": "/static/sprites/world-v1/earth-tiles.png",
+                  "bytes": 825,
+                  "status": 200
+                },
+                {
+                  "path": "/static/sprites/world-v1/earth-props.png",
+                  "bytes": 983,
+                  "status": 200
+                },
+                {
+                  "path": "/static/sprites/world-v1/metal-far.png",
+                  "bytes": 218283,
+                  "status": 200
+                },
+                {
+                  "path": "/static/sprites/world-v1/metal-mid.png",
+                  "bytes": 146938,
+                  "status": 200
+                },
+                {
+                  "path": "/static/sprites/world-v1/metal-tiles.png",
+                  "bytes": 811,
+                  "status": 200
+                },
+                {
+                  "path": "/static/sprites/world-v1/metal-props.png",
+                  "bytes": 991,
+                  "status": 200
+                },
+                {
+                  "path": "/static/sprites/world-v1/water-far.png",
+                  "bytes": 231380,
+                  "status": 200
+                },
+                {
+                  "path": "/static/sprites/world-v1/water-mid.png",
+                  "bytes": 153217,
+                  "status": 200
+                },
+                {
+                  "path": "/static/sprites/world-v1/water-tiles.png",
+                  "bytes": 882,
+                  "status": 200
+                },
+                {
+                  "path": "/static/sprites/world-v1/water-props.png",
+                  "bytes": 987,
+                  "status": 200
+                },
+                {
+                  "path": "/static/sprites/world-v1/fire-hollow-mid.png",
+                  "bytes": 106785,
+                  "status": 200
+                },
+                {
+                  "path": "/static/sprites/world-v1/wood-hollow-far.png",
+                  "bytes": 214406,
+                  "status": 200
+                },
+                {
+                  "path": "/static/sprites/world-v1/wood-hollow-mid.png",
+                  "bytes": 142349,
+                  "status": 200
+                },
+                {
+                  "path": "/static/sprites/world-v1/earth-hollow-far.png",
+                  "bytes": 183385,
+                  "status": 200
+                },
+                {
+                  "path": "/static/sprites/world-v1/earth-hollow-mid.png",
+                  "bytes": 124443,
+                  "status": 200
+                },
+                {
+                  "path": "/static/sprites/world-v1/metal-hollow-far.png",
+                  "bytes": 207195,
+                  "status": 200
+                },
+                {
+                  "path": "/static/sprites/world-v1/metal-hollow-mid.png",
+                  "bytes": 132285,
+                  "status": 200
+                },
+                {
+                  "path": "/static/sprites/world-v1/water-hollow-far.png",
+                  "bytes": 169459,
+                  "status": 200
+                },
+                {
+                  "path": "/static/sprites/world-v1/water-hollow-mid.png",
+                  "bytes": 107788,
+                  "status": 200
+                }
+              ],
+              "drawn": [
+                "/static/sprites/world-v1/fire-far.png",
+                "/static/sprites/world-v1/fire-mid.png"
+              ],
+              "transferred": 7367889
+            }
+          ]
+        }
+      }
+    },
+    "headed": {
+      "title": "PASS_048",
+      "width": 1366,
+      "height": 768,
+      "dpr": 1.0000000298023224,
+      "proof": {
+        "routes": [],
+        "combat": [],
+        "worldScope": {
+          "fault": false,
+          "entries": [
+            {
+              "realm": "fire",
+              "route": "ridge",
+              "active_ms": 46.69999999925494,
+              "settled_ms": 130.29999999981374,
+              "decoded_in_page": 8,
+              "newAssets": [
+                "/static/sprites/world-v1/fire-far.png",
+                "/static/sprites/world-v1/fire-guard.png",
+                "/static/sprites/world-v1/fire-special.png",
+                "/static/sprites/world-v1/fire-ranged.png",
+                "/static/sprites/world-v1/fire-boss.png",
+                "/static/sprites/world-v1/fire-mid.png",
+                "/static/sprites/world-v1/fire-tiles.png",
+                "/static/sprites/world-v1/fire-props.png"
+              ],
+              "requests": [
+                {
+                  "path": "/static/sprites/world-v1/manifest.json",
+                  "bytes": 41336,
+                  "status": 200
+                },
+                {
+                  "path": "/static/sprites/world-v1/fire-guard.png",
+                  "bytes": 64799,
+                  "status": 200
+                },
+                {
+                  "path": "/static/sprites/world-v1/fire-special.png",
+                  "bytes": 263574,
+                  "status": 200
+                },
+                {
+                  "path": "/static/sprites/world-v1/fire-ranged.png",
+                  "bytes": 78392,
+                  "status": 200
+                },
+                {
+                  "path": "/static/sprites/world-v1/fire-boss.png",
+                  "bytes": 438706,
+                  "status": 200
+                },
+                {
+                  "path": "/static/sprites/world-v1/fire-mid.png",
+                  "bytes": 110364,
+                  "status": 200
+                },
+                {
+                  "path": "/static/sprites/world-v1/fire-tiles.png",
+                  "bytes": 825,
+                  "status": 200
+                },
+                {
+                  "path": "/static/sprites/world-v1/fire-props.png",
+                  "bytes": 988,
+                  "status": 200
+                }
+              ],
+              "drawn": [
+                "/static/sprites/world-v1/fire-far.png",
+                "/static/sprites/world-v1/fire-mid.png"
+              ],
+              "transferred": 998984
+            },
+            {
+              "realm": "fire",
+              "route": "hollow",
+              "active_ms": 43.700000000186265,
+              "settled_ms": 43.700000000186265,
+              "decoded_in_page": 10,
+              "newAssets": [
+                "/static/sprites/world-v1/fire-hollow-far.png",
+                "/static/sprites/world-v1/fire-hollow-mid.png"
+              ],
+              "requests": [
+                {
+                  "path": "/static/sprites/world-v1/fire-hollow-mid.png",
+                  "bytes": 106785,
+                  "status": 200
+                }
+              ],
+              "drawn": [
+                "/static/sprites/world-v1/fire-hollow-far.png",
+                "/static/sprites/world-v1/fire-hollow-mid.png"
+              ],
+              "transferred": 106785
+            },
+            {
+              "realm": "wood",
+              "route": "ridge",
+              "active_ms": 48,
+              "settled_ms": 66.20000000018626,
+              "decoded_in_page": 18,
+              "newAssets": [
+                "/static/sprites/world-v1/wood-far.png",
+                "/static/sprites/world-v1/wood-guard.png",
+                "/static/sprites/world-v1/wood-special.png",
+                "/static/sprites/world-v1/wood-ranged.png",
+                "/static/sprites/world-v1/wood-boss.png",
+                "/static/sprites/world-v1/wood-mid.png",
+                "/static/sprites/world-v1/wood-tiles.png",
+                "/static/sprites/world-v1/wood-props.png"
+              ],
+              "requests": [
+                {
+                  "path": "/static/sprites/world-v1/wood-hollow-far.png",
+                  "bytes": 214406,
+                  "status": 200
+                },
+                {
+                  "path": "/static/sprites/world-v1/wood-guard.png",
+                  "bytes": 71118,
+                  "status": 200
+                },
+                {
+                  "path": "/static/sprites/world-v1/wood-special.png",
+                  "bytes": 180866,
+                  "status": 200
+                },
+                {
+                  "path": "/static/sprites/world-v1/wood-ranged.png",
+                  "bytes": 85404,
+                  "status": 200
+                },
+                {
+                  "path": "/static/sprites/world-v1/wood-boss.png",
+                  "bytes": 684842,
+                  "status": 200
+                },
+                {
+                  "path": "/static/sprites/world-v1/wood-mid.png",
+                  "bytes": 130567,
+                  "status": 200
+                },
+                {
+                  "path": "/static/sprites/world-v1/wood-tiles.png",
+                  "bytes": 835,
+                  "status": 200
+                },
+                {
+                  "path": "/static/sprites/world-v1/wood-props.png",
+                  "bytes": 985,
+                  "status": 200
+                }
+              ],
+              "drawn": [
+                "/static/sprites/world-v1/wood-far.png",
+                "/static/sprites/world-v1/wood-mid.png"
+              ],
+              "transferred": 1369023
+            },
+            {
+              "realm": "fire",
+              "route": "hollow",
+              "active_ms": 49.90000000037253,
+              "settled_ms": 49.90000000037253,
+              "decoded_in_page": 18,
+              "newAssets": [],
+              "requests": [],
+              "drawn": [
+                "/static/sprites/world-v1/fire-hollow-far.png",
+                "/static/sprites/world-v1/fire-hollow-mid.png"
+              ],
+              "transferred": 0
+            }
+          ],
+          "preview": {
+            "decoded": 50,
+            "routeCards": 10
+          }
+        }
+      }
+    },
+    "headed_fault": {
+      "title": "PASS_048",
+      "width": 1366,
+      "height": 768,
+      "dpr": 1.0000000298023224,
+      "proof": {
+        "routes": [],
+        "combat": [],
+        "worldScope": {
+          "fault": true,
+          "entries": [
+            {
+              "realm": "fire",
+              "route": "ridge",
+              "active_ms": 43.90000000037253,
+              "settled_ms": 158.79999999981374,
+              "decoded_in_page": 8,
+              "newAssets": [
+                "/static/sprites/world-v1/fire-far.png",
+                "/static/sprites/world-v1/fire-guard.png",
+                "/static/sprites/world-v1/fire-special.png",
+                "/static/sprites/world-v1/fire-ranged.png",
+                "/static/sprites/world-v1/fire-boss.png",
+                "/static/sprites/world-v1/fire-mid.png",
+                "/static/sprites/world-v1/fire-tiles.png",
+                "/static/sprites/world-v1/fire-props.png"
+              ],
+              "requests": [
+                {
+                  "path": "/static/sprites/world-v1/manifest.json",
+                  "bytes": 41336,
+                  "status": 200
+                },
+                {
+                  "path": "/static/sprites/world-v1/fire-guard.png",
+                  "bytes": 64799,
+                  "status": 200
+                },
+                {
+                  "path": "/static/sprites/world-v1/fire-special.png",
+                  "bytes": 263574,
+                  "status": 200
+                },
+                {
+                  "path": "/static/sprites/world-v1/fire-ranged.png",
+                  "bytes": 78392,
+                  "status": 200
+                },
+                {
+                  "path": "/static/sprites/world-v1/fire-boss.png",
+                  "bytes": 438706,
+                  "status": 200
+                },
+                {
+                  "path": "/static/sprites/world-v1/fire-mid.png",
+                  "bytes": 110364,
+                  "status": 200
+                },
+                {
+                  "path": "/static/sprites/world-v1/fire-tiles.png",
+                  "bytes": 825,
+                  "status": 200
+                },
+                {
+                  "path": "/static/sprites/world-v1/fire-props.png",
+                  "bytes": 988,
+                  "status": 200
+                }
+              ],
+              "drawn": [
+                "/static/sprites/world-v1/fire-far.png",
+                "/static/sprites/world-v1/fire-mid.png"
+              ],
+              "transferred": 998984
+            },
+            {
+              "realm": "fire",
+              "route": "hollow",
+              "active_ms": 45.5,
+              "settled_ms": 45.5,
+              "decoded_in_page": 9,
+              "newAssets": [
+                "/static/sprites/world-v1/fire-hollow-far.png",
+                "/static/sprites/world-v1/fire-hollow-mid.png"
+              ],
+              "requests": [
+                {
+                  "path": "/static/sprites/world-v1/fire-hollow-mid.png",
+                  "bytes": 345,
+                  "status": 503
+                }
+              ],
+              "drawn": [
+                "/static/sprites/world-v1/fire-far.png",
+                "/static/sprites/world-v1/fire-far.png",
+                "/static/sprites/world-v1/fire-far.png",
+                "/static/sprites/world-v1/fire-far.png",
+                "/static/sprites/world-v1/fire-mid.png",
+                "/static/sprites/world-v1/fire-mid.png",
+                "/static/sprites/world-v1/fire-mid.png",
+                "/static/sprites/world-v1/fire-mid.png"
+              ],
+              "transferred": 345
+            },
+            {
+              "realm": "wood",
+              "route": "ridge",
+              "active_ms": 58.40000000037253,
+              "settled_ms": 88,
+              "decoded_in_page": 17,
+              "newAssets": [
+                "/static/sprites/world-v1/wood-far.png",
+                "/static/sprites/world-v1/wood-guard.png",
+                "/static/sprites/world-v1/wood-special.png",
+                "/static/sprites/world-v1/wood-ranged.png",
+                "/static/sprites/world-v1/wood-boss.png",
+                "/static/sprites/world-v1/wood-mid.png",
+                "/static/sprites/world-v1/wood-tiles.png",
+                "/static/sprites/world-v1/wood-props.png"
+              ],
+              "requests": [
+                {
+                  "path": "/static/sprites/world-v1/wood-hollow-far.png",
+                  "bytes": 214406,
+                  "status": 200
+                },
+                {
+                  "path": "/static/sprites/world-v1/wood-guard.png",
+                  "bytes": 71118,
+                  "status": 200
+                },
+                {
+                  "path": "/static/sprites/world-v1/wood-special.png",
+                  "bytes": 180866,
+                  "status": 200
+                },
+                {
+                  "path": "/static/sprites/world-v1/wood-ranged.png",
+                  "bytes": 85404,
+                  "status": 200
+                },
+                {
+                  "path": "/static/sprites/world-v1/wood-boss.png",
+                  "bytes": 684842,
+                  "status": 200
+                },
+                {
+                  "path": "/static/sprites/world-v1/wood-mid.png",
+                  "bytes": 130567,
+                  "status": 200
+                },
+                {
+                  "path": "/static/sprites/world-v1/wood-tiles.png",
+                  "bytes": 835,
+                  "status": 200
+                },
+                {
+                  "path": "/static/sprites/world-v1/wood-props.png",
+                  "bytes": 985,
+                  "status": 200
+                }
+              ],
+              "drawn": [
+                "/static/sprites/world-v1/wood-far.png",
+                "/static/sprites/world-v1/wood-mid.png"
+              ],
+              "transferred": 1369023
+            },
+            {
+              "realm": "fire",
+              "route": "hollow",
+              "active_ms": 49.700000000186265,
+              "settled_ms": 49.700000000186265,
+              "decoded_in_page": 17,
+              "newAssets": [],
+              "requests": [],
+              "drawn": [
+                "/static/sprites/world-v1/fire-far.png",
+                "/static/sprites/world-v1/fire-far.png",
+                "/static/sprites/world-v1/fire-far.png",
+                "/static/sprites/world-v1/fire-far.png",
+                "/static/sprites/world-v1/fire-mid.png",
+                "/static/sprites/world-v1/fire-mid.png",
+                "/static/sprites/world-v1/fire-mid.png",
+                "/static/sprites/world-v1/fire-mid.png"
+              ],
+              "transferred": 0
+            }
+          ]
+        }
+      }
+    },
+    "headless": {
+      "title": "PASS_048",
+      "width": 1366,
+      "height": 768,
+      "dpr": 1,
+      "proof": {
+        "routes": [],
+        "combat": [],
+        "worldScope": {
+          "fault": false,
+          "entries": [
+            {
+              "realm": "fire",
+              "route": "ridge",
+              "active_ms": 55.799999999813735,
+              "settled_ms": 190.79999999981374,
+              "decoded_in_page": 8,
+              "newAssets": [
+                "/static/sprites/world-v1/fire-far.png",
+                "/static/sprites/world-v1/fire-guard.png",
+                "/static/sprites/world-v1/fire-special.png",
+                "/static/sprites/world-v1/fire-ranged.png",
+                "/static/sprites/world-v1/fire-boss.png",
+                "/static/sprites/world-v1/fire-mid.png",
+                "/static/sprites/world-v1/fire-tiles.png",
+                "/static/sprites/world-v1/fire-props.png"
+              ],
+              "requests": [
+                {
+                  "path": "/static/sprites/world-v1/manifest.json",
+                  "bytes": 41336,
+                  "status": 200
+                },
+                {
+                  "path": "/static/sprites/world-v1/fire-guard.png",
+                  "bytes": 64799,
+                  "status": 200
+                },
+                {
+                  "path": "/static/sprites/world-v1/fire-special.png",
+                  "bytes": 263574,
+                  "status": 200
+                },
+                {
+                  "path": "/static/sprites/world-v1/fire-ranged.png",
+                  "bytes": 78392,
+                  "status": 200
+                },
+                {
+                  "path": "/static/sprites/world-v1/fire-boss.png",
+                  "bytes": 438706,
+                  "status": 200
+                },
+                {
+                  "path": "/static/sprites/world-v1/fire-mid.png",
+                  "bytes": 110364,
+                  "status": 200
+                },
+                {
+                  "path": "/static/sprites/world-v1/fire-tiles.png",
+                  "bytes": 825,
+                  "status": 200
+                },
+                {
+                  "path": "/static/sprites/world-v1/fire-props.png",
+                  "bytes": 988,
+                  "status": 200
+                }
+              ],
+              "drawn": [
+                "/static/sprites/world-v1/fire-far.png",
+                "/static/sprites/world-v1/fire-mid.png"
+              ],
+              "transferred": 998984
+            },
+            {
+              "realm": "fire",
+              "route": "hollow",
+              "active_ms": 47.200000000186265,
+              "settled_ms": 47.200000000186265,
+              "decoded_in_page": 10,
+              "newAssets": [
+                "/static/sprites/world-v1/fire-hollow-far.png",
+                "/static/sprites/world-v1/fire-hollow-mid.png"
+              ],
+              "requests": [
+                {
+                  "path": "/static/sprites/world-v1/fire-hollow-mid.png",
+                  "bytes": 106785,
+                  "status": 200
+                }
+              ],
+              "drawn": [
+                "/static/sprites/world-v1/fire-hollow-far.png",
+                "/static/sprites/world-v1/fire-hollow-mid.png"
+              ],
+              "transferred": 106785
+            },
+            {
+              "realm": "wood",
+              "route": "ridge",
+              "active_ms": 45,
+              "settled_ms": 77.09999999962747,
+              "decoded_in_page": 18,
+              "newAssets": [
+                "/static/sprites/world-v1/wood-far.png",
+                "/static/sprites/world-v1/wood-guard.png",
+                "/static/sprites/world-v1/wood-special.png",
+                "/static/sprites/world-v1/wood-ranged.png",
+                "/static/sprites/world-v1/wood-boss.png",
+                "/static/sprites/world-v1/wood-mid.png",
+                "/static/sprites/world-v1/wood-tiles.png",
+                "/static/sprites/world-v1/wood-props.png"
+              ],
+              "requests": [
+                {
+                  "path": "/static/sprites/world-v1/wood-hollow-far.png",
+                  "bytes": 214406,
+                  "status": 200
+                },
+                {
+                  "path": "/static/sprites/world-v1/wood-guard.png",
+                  "bytes": 71118,
+                  "status": 200
+                },
+                {
+                  "path": "/static/sprites/world-v1/wood-special.png",
+                  "bytes": 180866,
+                  "status": 200
+                },
+                {
+                  "path": "/static/sprites/world-v1/wood-ranged.png",
+                  "bytes": 85404,
+                  "status": 200
+                },
+                {
+                  "path": "/static/sprites/world-v1/wood-boss.png",
+                  "bytes": 684842,
+                  "status": 200
+                },
+                {
+                  "path": "/static/sprites/world-v1/wood-mid.png",
+                  "bytes": 130567,
+                  "status": 200
+                },
+                {
+                  "path": "/static/sprites/world-v1/wood-tiles.png",
+                  "bytes": 835,
+                  "status": 200
+                },
+                {
+                  "path": "/static/sprites/world-v1/wood-props.png",
+                  "bytes": 985,
+                  "status": 200
+                }
+              ],
+              "drawn": [
+                "/static/sprites/world-v1/wood-far.png",
+                "/static/sprites/world-v1/wood-mid.png"
+              ],
+              "transferred": 1369023
+            },
+            {
+              "realm": "fire",
+              "route": "hollow",
+              "active_ms": 43.90000000037253,
+              "settled_ms": 43.90000000037253,
+              "decoded_in_page": 18,
+              "newAssets": [],
+              "requests": [],
+              "drawn": [
+                "/static/sprites/world-v1/fire-hollow-far.png",
+                "/static/sprites/world-v1/fire-hollow-mid.png"
+              ],
+              "transferred": 0
+            }
+          ],
+          "preview": {
+            "decoded": 50,
+            "routeCards": 10
+          }
+        }
+      }
+    },
+    "headless_fault": {
+      "title": "PASS_048",
+      "width": 1366,
+      "height": 768,
+      "dpr": 1,
+      "proof": {
+        "routes": [],
+        "combat": [],
+        "worldScope": {
+          "fault": true,
+          "entries": [
+            {
+              "realm": "fire",
+              "route": "ridge",
+              "active_ms": 56,
+              "settled_ms": 166.3999999994412,
+              "decoded_in_page": 8,
+              "newAssets": [
+                "/static/sprites/world-v1/fire-far.png",
+                "/static/sprites/world-v1/fire-guard.png",
+                "/static/sprites/world-v1/fire-special.png",
+                "/static/sprites/world-v1/fire-ranged.png",
+                "/static/sprites/world-v1/fire-boss.png",
+                "/static/sprites/world-v1/fire-mid.png",
+                "/static/sprites/world-v1/fire-tiles.png",
+                "/static/sprites/world-v1/fire-props.png"
+              ],
+              "requests": [
+                {
+                  "path": "/static/sprites/world-v1/manifest.json",
+                  "bytes": 41336,
+                  "status": 200
+                },
+                {
+                  "path": "/static/sprites/world-v1/fire-guard.png",
+                  "bytes": 64799,
+                  "status": 200
+                },
+                {
+                  "path": "/static/sprites/world-v1/fire-special.png",
+                  "bytes": 263574,
+                  "status": 200
+                },
+                {
+                  "path": "/static/sprites/world-v1/fire-ranged.png",
+                  "bytes": 78392,
+                  "status": 200
+                },
+                {
+                  "path": "/static/sprites/world-v1/fire-boss.png",
+                  "bytes": 438706,
+                  "status": 200
+                },
+                {
+                  "path": "/static/sprites/world-v1/fire-mid.png",
+                  "bytes": 110364,
+                  "status": 200
+                },
+                {
+                  "path": "/static/sprites/world-v1/fire-tiles.png",
+                  "bytes": 825,
+                  "status": 200
+                },
+                {
+                  "path": "/static/sprites/world-v1/fire-props.png",
+                  "bytes": 988,
+                  "status": 200
+                }
+              ],
+              "drawn": [
+                "/static/sprites/world-v1/fire-far.png",
+                "/static/sprites/world-v1/fire-mid.png"
+              ],
+              "transferred": 998984
+            },
+            {
+              "realm": "fire",
+              "route": "hollow",
+              "active_ms": 43.59999999962747,
+              "settled_ms": 43.59999999962747,
+              "decoded_in_page": 9,
+              "newAssets": [
+                "/static/sprites/world-v1/fire-hollow-far.png",
+                "/static/sprites/world-v1/fire-hollow-mid.png"
+              ],
+              "requests": [
+                {
+                  "path": "/static/sprites/world-v1/fire-hollow-mid.png",
+                  "bytes": 345,
+                  "status": 503
+                }
+              ],
+              "drawn": [
+                "/static/sprites/world-v1/fire-far.png",
+                "/static/sprites/world-v1/fire-far.png",
+                "/static/sprites/world-v1/fire-far.png",
+                "/static/sprites/world-v1/fire-far.png",
+                "/static/sprites/world-v1/fire-mid.png",
+                "/static/sprites/world-v1/fire-mid.png",
+                "/static/sprites/world-v1/fire-mid.png",
+                "/static/sprites/world-v1/fire-mid.png"
+              ],
+              "transferred": 345
+            },
+            {
+              "realm": "wood",
+              "route": "ridge",
+              "active_ms": 45.799999999813735,
+              "settled_ms": 66.40000000037253,
+              "decoded_in_page": 17,
+              "newAssets": [
+                "/static/sprites/world-v1/wood-far.png",
+                "/static/sprites/world-v1/wood-guard.png",
+                "/static/sprites/world-v1/wood-special.png",
+                "/static/sprites/world-v1/wood-ranged.png",
+                "/static/sprites/world-v1/wood-boss.png",
+                "/static/sprites/world-v1/wood-mid.png",
+                "/static/sprites/world-v1/wood-tiles.png",
+                "/static/sprites/world-v1/wood-props.png"
+              ],
+              "requests": [
+                {
+                  "path": "/static/sprites/world-v1/wood-hollow-far.png",
+                  "bytes": 214406,
+                  "status": 200
+                },
+                {
+                  "path": "/static/sprites/world-v1/wood-guard.png",
+                  "bytes": 71118,
+                  "status": 200
+                },
+                {
+                  "path": "/static/sprites/world-v1/wood-special.png",
+                  "bytes": 180866,
+                  "status": 200
+                },
+                {
+                  "path": "/static/sprites/world-v1/wood-ranged.png",
+                  "bytes": 85404,
+                  "status": 200
+                },
+                {
+                  "path": "/static/sprites/world-v1/wood-boss.png",
+                  "bytes": 684842,
+                  "status": 200
+                },
+                {
+                  "path": "/static/sprites/world-v1/wood-mid.png",
+                  "bytes": 130567,
+                  "status": 200
+                },
+                {
+                  "path": "/static/sprites/world-v1/wood-tiles.png",
+                  "bytes": 835,
+                  "status": 200
+                },
+                {
+                  "path": "/static/sprites/world-v1/wood-props.png",
+                  "bytes": 985,
+                  "status": 200
+                }
+              ],
+              "drawn": [
+                "/static/sprites/world-v1/wood-far.png",
+                "/static/sprites/world-v1/wood-mid.png"
+              ],
+              "transferred": 1369023
+            },
+            {
+              "realm": "fire",
+              "route": "hollow",
+              "active_ms": 50.700000000186265,
+              "settled_ms": 50.700000000186265,
+              "decoded_in_page": 17,
+              "newAssets": [],
+              "requests": [],
+              "drawn": [
+                "/static/sprites/world-v1/fire-far.png",
+                "/static/sprites/world-v1/fire-far.png",
+                "/static/sprites/world-v1/fire-far.png",
+                "/static/sprites/world-v1/fire-far.png",
+                "/static/sprites/world-v1/fire-mid.png",
+                "/static/sprites/world-v1/fire-mid.png",
+                "/static/sprites/world-v1/fire-mid.png",
+                "/static/sprites/world-v1/fire-mid.png"
+              ],
+              "transferred": 0
+            }
+          ]
+        }
+      }
+    },
+    "cold_assets": {
+      "title": "PASS_048",
+      "width": 1366,
+      "height": 768,
+      "dpr": 1,
+      "proof": {
+        "routes": [],
+        "combat": [],
+        "assetLoad": {
+          "cold": {
+            "active_ms": 46.59999999962747,
+            "settled_ms": 180.09999999962747,
+            "decoded": {
+              "effects": 15,
+              "player": 13,
+              "world": 8
+            },
+            "resources": {
+              "effects": {
+                "requests": 16,
+                "transferred": 712014,
+                "encoded_body": 707214,
+                "last_response_ms": 89.59999999962747
+              },
+              "player": {
+                "requests": 14,
+                "transferred": 96405,
+                "encoded_body": 92205,
+                "last_response_ms": 53.39999999944121
+              },
+              "world-v1": {
+                "requests": 11,
+                "transferred": 1536356,
+                "encoded_body": 1533056,
+                "last_response_ms": 132.09999999962747
+              }
+            }
+          },
+          "secondEntry": {
+            "active_ms": 54.10000000055879,
+            "settled_ms": 54.200000000186265,
+            "decoded": {
+              "effects": 15,
+              "player": 13,
+              "world": 8
+            },
+            "resources": {
+              "effects": {
+                "requests": 0,
+                "transferred": 0,
+                "encoded_body": 0,
+                "last_response_ms": null
+              },
+              "player": {
+                "requests": 0,
+                "transferred": 0,
+                "encoded_body": 0,
+                "last_response_ms": null
+              },
+              "world-v1": {
+                "requests": 0,
+                "transferred": 0,
+                "encoded_body": 0,
+                "last_response_ms": null
+              }
+            }
+          },
+          "freshChromeProfile": true,
+          "cacheDisabled": true
+        }
+      }
+    },
+    "asset_recovery": {
+      "title": "PASS_048",
+      "width": 1366,
+      "height": 768,
+      "dpr": 1,
+      "proof": {
+        "routes": [],
+        "combat": [],
+        "assetRecovery": {
+          "failedRequests": 16,
+          "fallbackDamage": true,
+          "noFrameRetries": true,
+          "failedLoad": {
+            "active_ms": 46.799999999813735,
+            "settled_ms": 164.59999999962747,
+            "decoded": {
+              "effects": 0,
+              "player": 12,
+              "world": 8
+            },
+            "resources": {
+              "effects": {
+                "requests": 16,
+                "transferred": 46340,
+                "encoded_body": 41540,
+                "last_response_ms": 82.3999999994412
+              },
+              "player": {
+                "requests": 14,
+                "transferred": 91702,
+                "encoded_body": 87502,
+                "last_response_ms": 50.799999999813735
+              },
+              "world-v1": {
+                "requests": 11,
+                "transferred": 1536356,
+                "encoded_body": 1533056,
+                "last_response_ms": 113.8999999994412
+              }
+            }
+          },
+          "freshPage": true,
+          "sameTrial": true,
+          "restored": {
+            "active_ms": 40.59999999962747,
+            "settled_ms": 215.79999999981374,
+            "decoded": {
+              "effects": 15,
+              "player": 13,
+              "world": 8
+            },
+            "resources": {
+              "effects": {
+                "requests": 16,
+                "transferred": 712014,
+                "encoded_body": 707214,
+                "last_response_ms": 114.79999999981374
+              },
+              "player": {
+                "requests": 0,
+                "transferred": 0,
+                "encoded_body": 0,
+                "last_response_ms": null
+              },
+              "world-v1": {
+                "requests": 8,
+                "transferred": 998984,
+                "encoded_body": 996584,
+                "last_response_ms": 153.6000000005588
+              }
+            }
+          }
+        }
+      }
+    },
+    "five_realms": {
+      "title": "PASS_048",
+      "width": 1366,
+      "height": 768,
+      "dpr": 1,
+      "proof": {
+        "routes": [
+          "wood:ridge",
+          "wood:hollow",
+          "fire:ridge",
+          "fire:hollow",
+          "earth:ridge",
+          "earth:hollow",
+          "metal:ridge",
+          "metal:hollow",
+          "water:ridge",
+          "water:hollow"
+        ],
+        "combat": [],
+        "realmEncounters": [
+          {
+            "realm": "fire",
+            "damaged": true,
+            "impactAtlas": true,
+            "eventElement": null,
+            "enemyFamily": "guard",
+            "qualification": "Protected representative encounter render; not full realm completion."
+          },
+          {
+            "realm": "wood",
+            "damaged": true,
+            "impactAtlas": true,
+            "eventElement": null,
+            "enemyFamily": "special",
+            "qualification": "Protected representative encounter render; not full realm completion."
+          },
+          {
+            "realm": "earth",
+            "damaged": true,
+            "impactAtlas": true,
+            "eventElement": null,
+            "enemyFamily": "special",
+            "qualification": "Protected representative encounter render; not full realm completion."
+          },
+          {
+            "realm": "metal",
+            "damaged": true,
+            "impactAtlas": true,
+            "eventElement": null,
+            "enemyFamily": "special",
+            "qualification": "Protected representative encounter render; not full realm completion."
+          },
+          {
+            "realm": "water",
+            "damaged": true,
+            "impactAtlas": true,
+            "eventElement": null,
+            "enemyFamily": "special",
+            "qualification": "Protected representative encounter render; not full realm completion."
+          }
+        ]
+      }
+    },
+    "warnings": {
+      "title": "PASS_048",
+      "width": 1366,
+      "height": 768,
+      "dpr": 1,
+      "proof": {
+        "routes": [
+          "wood:ridge",
+          "wood:hollow",
+          "fire:ridge",
+          "fire:hollow",
+          "earth:ridge",
+          "earth:hollow",
+          "metal:ridge",
+          "metal:hollow",
+          "water:ridge",
+          "water:hollow"
+        ],
+        "combat": [],
+        "readability": {
+          "stressEffects": 48,
+          "opaqueOverlayBackplate": [
+            9,
+            20,
+            38,
+            255
+          ],
+          "warningAboveFx": true,
+          "decorationDisabled": true,
+          "pngAndFallbackTrailsOff": true,
+          "pausedReadOnly": true,
+          "phases": {
+            "guard": [
+              "windup",
+              "strike",
+              "recover"
+            ],
+            "special": [
+              "windup",
+              "strike",
+              "recover"
+            ],
+            "ranged": [
+              "windup",
+              "strike",
+              "recover"
+            ],
+            "boss": [
+              "windup",
+              "strike",
+              "recover"
+            ]
+          },
+          "qualification": "Protected scripted AI phase and synthetic worst-case overlay checks; not subjective readability or difficulty approval."
+        }
+      }
+    }
+  },
+  "first_battle_world_transfer_reduction_percent": 86.44138097085882,
+  "full_check": {
+    "python_pass": 163,
+    "node_pass": 339,
+    "fail": 0
+  }
+}

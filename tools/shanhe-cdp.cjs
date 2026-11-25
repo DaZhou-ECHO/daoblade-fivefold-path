@@ -14,7 +14,7 @@ const [port,url,width,height,shot,dpr="1"]=process.argv.slice(2);
  });
  const screen = new URL(url).searchParams.get('screen');
  const touchMode = screen === 'touch';
- if (screen === 'assets' || screen === 'asset-recovery') {
+ if (['assets', 'asset-recovery', 'world-scope'].includes(screen)) {
   await call('Network.enable');
   await call('Network.setCacheDisabled',{cacheDisabled:true});
  }

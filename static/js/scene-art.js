@@ -6,9 +6,7 @@
     theme(realm) { return this.assets?.status==="ready" ? this.assets.manifest.realms[realm] : null; }
     routeScene(realm,mapId) {
       if(this.assets?.status!=="ready")return null;
-      const id=String(mapId),match=id.match(/^journey-v1:[a-z]+:(ridge|hollow)(?::v2)?$/);
-      const route=match?.[1]||(["ridge","hollow"].includes(id)?id:null);
-      return route?this.assets.manifest.maps?.[realm+":"+route]||null:null;
+      return assetAPI.routeScene(this.assets.manifest, realm, mapId);
     }
     background(ctx,realm,camera,width,height,elapsed=0,mapId="",worldWidth=3200) {
       const fallback=this.theme(realm),mapped=this.routeScene(realm,mapId);

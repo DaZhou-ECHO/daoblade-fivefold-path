@@ -104,6 +104,12 @@ jobs:
           python tools/check_shanhe_browser.py 1366 768 assets
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python tools/check_shanhe_browser.py 1366 768 asset-recovery
+      - name: Scoped world assets and failed route fallback
+        run: |
+          python tools/check_shanhe_browser.py 1366 768 world-scope
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $env:DAOBLADE_PREVIEW_QUERY = '&worldFault=1'
+          python tools/check_shanhe_browser.py 1366 768 world-scope
       - name: Real Web Audio lifecycle
         run: python tools/check_shanhe_browser.py 1366 768 audio
       - name: Missing sprite fallback

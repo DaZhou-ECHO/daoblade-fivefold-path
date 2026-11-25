@@ -744,7 +744,7 @@ class BattleGame {
     this.worldArtAssets = globalThis.DaoBladeWorldAssets?.shared || null;
     this.enemyArt = globalThis.DaoBladeEnemyArt ? new globalThis.DaoBladeEnemyArt.Renderer(this.worldArtAssets) : null;
     this.sceneArt = globalThis.DaoBladeSceneArt ? new globalThis.DaoBladeSceneArt.Renderer(this.worldArtAssets) : null;
-    if (this.worldArtAssets) void this.worldArtAssets.load();
+    this.worldArtReady = this.worldArtAssets?.loadRealm(realmKey, this.level.id);
     this.characterArt = globalThis.DaoBladeCharacterArt?.renderer || null;
     if (this.characterArt) void this.characterArt.load();
     this.player = this.makePlayer();

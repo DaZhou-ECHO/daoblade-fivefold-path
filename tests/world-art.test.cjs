@@ -142,3 +142,28 @@ test('060 warning stays available without art assets and disappears outside true
  for(const phase of ['strike','recover','idle'])assert.equal(r.warning(c,visualState({...e,attackState:phase},1,.4)),false);
  assert.equal(r.warning(c,visualState({...e,dead:true},1,.4)),false);assert.equal(JSON.stringify(e),before);
 });
+
+test("064 scoped battle loads overlap by path and can expand to the full preview", async () => {
+  const a = new Assets(), paths = [];
+  const Image = mockImage();
+  let manifests = 0;
+  class Traced extends Image { set src(src) { paths.push(src); super.src = src; } }
+  const fetcher = async () => { manifests++; return {ok: true, json: async () => data}; };
+  assert.equal(await a.loadRealm("fire", "legacy-v1:fire", fetcher, Traced), true);
+  assert.equal(paths.length, 8);
+  assert.ok(paths.every(src => src.includes("/fire-") && !src.includes("hollow")));
+  await Promise.all([
+    a.loadRealm("fire", "journey-v1:fire:hollow:v2", fetcher, Traced),
+    a.loadRealm("fire", "hollow", fetcher, Traced),
+    a.loadRealm("wood", "journey-v1:wood:ridge", fetcher, Traced),
+  ]);
+  assert.equal(paths.length, 18);
+  assert.equal(new Set(paths).size, paths.length);
+  assert.equal(a.images.size, 18);
+  assert.ok(a.get(data.maps["fire:hollow"].far));
+  assert.equal(a.get(data.families["earth-guard"].src), null);
+  assert.equal(await a.load(fetcher, Traced), true);
+  assert.equal(manifests, 1);
+  assert.equal(paths.length, 50);
+  assert.equal(new Set(paths).size, 50);
+});

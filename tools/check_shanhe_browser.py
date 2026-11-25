@@ -61,6 +61,12 @@ window.addEventListener('load',async()=>{
   await until(()=>[...document.querySelectorAll('#save-selection button')].some(b=>b.textContent==='进入征程'),'created slot');
   clickText($('#save-selection .save-card'),'进入征程');
   await until(()=>$('#entry-screen').hidden,'entered selected save');await idle();
+  if(assetsScreen==='world-scope'){
+   phase='064 world asset scope';
+   await DaoBladeWorldScope064(assetsHelper,assetParams.get('worldFault')==='1');
+   document.title='PASS_048';
+   return;
+  }
   if(assetsScreen==='assets'||assetsScreen==='asset-recovery'){
    phase='063 cold art';
    await DaoBladeAssets063(assetsHelper,assetsScreen==='assets'?'healthy':'fault');
@@ -342,7 +348,7 @@ window.addEventListener('load',async()=>{
 """
 
 
-PROBE_FILES = ('recovery059.js', 'audio059.js', 'fallback059.js', 'realms059.js', 'readability060.js', 'asset-load063.js')
+PROBE_FILES = ('recovery059.js', 'audio059.js', 'fallback059.js', 'realms059.js', 'readability060.js', 'asset-load063.js', 'world-scope064.js')
 SCRIPT = (
     'globalThis.DaoBladeBenchmarkBaseline=' + json.dumps(BASELINE_COMMIT) + ';\n'
     + 'globalThis.DaoBladeBenchmarkHeaded=' + json.dumps(HEADED) + ';\n'
@@ -359,6 +365,9 @@ def fail_test_images():
     action_image = path == '/static/sprites/player/combat/slash1.png'
     effect_image = path.startswith('/static/sprites/effects/') and path.endswith('.png')
     referer = parse_qs(urlsplit(request.referrer or '').query)
+    if (app.config['TESTING'] and screen == 'world-scope' and referer.get('worldFault') == ['1']
+            and path == '/static/sprites/world-v1/fire-hollow-mid.png'):
+        return Response('Deliberate test-only route background failure', status=503)
     asset_fault = screen == 'asset-recovery' and referer.get('restored') != ['1']
     if app.config['TESTING'] and (screen == 'fallback' or asset_fault) and (action_image or effect_image):
         return Response('Deliberate test-only missing sprite', status=503)

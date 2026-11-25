@@ -37,6 +37,7 @@ async function DaoBladeAssets063(h, mode) {
   async function observe(start) {
     await until(() => activeGame?.journey, 'trial starts without waiting for art');
     const g = activeGame, activeMs = performance.now() - start;
+    await g.worldArtReady;
     await until(() => art(g).every(loader => ['ready','failed'].includes(loader?.status)), 'art loaders settle');
     return {g, measurement: stats(g, start, activeMs)};
   }
@@ -106,8 +107,16 @@ async function DaoBladeAssets063(h, mode) {
 
   checkReady(g, measurement);
   for (const group of groups) {
-    check(measurement.resources[group].requests === measurement.decoded[group === 'world-v1' ? 'world' : group] + 1,
-      'cold requests include each atlas and its manifest: ' + group);
+    if (group === 'world-v1') {
+      // Village and atlas also use world backgrounds before battle. Count all traffic,
+      // but check the battle's selected paths separately from those UI previews.
+      const paths = new Set(resources().map(entry => entry.path));
+      check(paths.has('/static/sprites/world-v1/manifest.json')
+        && [...g.worldArtAssets.images.keys()].every(src => paths.has(src)), 'cold world requests cover selected art');
+    } else {
+      check(measurement.resources[group].requests === measurement.decoded[group] + 1,
+        'cold requests include each atlas and its manifest: ' + group);
+    }
     check(measurement.resources[group].transferred > 0, 'cold group transferred bytes: ' + group);
   }
   await DaoBladeJourneyUI.abandonTrial();

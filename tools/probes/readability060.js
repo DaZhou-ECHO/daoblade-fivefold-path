@@ -1,7 +1,7 @@
 async function DaoBladeReadability060(h){
  const {$,check,until,pause,idle,proof}=h;
  $('.village-hud [data-go=atlas]').click();await idle();$('[data-realm=fire]').click();$('[data-enter-route=ridge]').click();await until(()=>activeGame?.journey,'readability battle');await idle();
- const g=activeGame;await until(()=>g.characterArt.status==='ready'&&g.fx.status==='ready'&&g.worldArtAssets.status==='ready','readability art');
+ const g=activeGame;await g.worldArtReady;await until(()=>g.characterArt.status==='ready'&&g.fx.status==='ready'&&g.worldArtAssets.status==='ready','readability art');
  g.player.invuln=999;g.player.x=g.enemies[0].x-55;g.enemies[0].attackCd=0;g.enemies[0].engaged=true;
  for(let i=0;i<180&&g.enemies[0].attackState!=='windup';i++)g.update(1/120);
  const e=g.enemies[0];check(e.attackState==='windup','actual AI windup');g.setPause(true);g.enemyArt.sync(g.enemies,g.elapsed);
