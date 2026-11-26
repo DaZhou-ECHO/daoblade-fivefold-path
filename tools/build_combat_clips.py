@@ -60,7 +60,7 @@ def build():
         death_frames.append({'hand':list(hand),'weaponAngle':(1.15, .8, 1.3, 1.5707963267948966)[i]})
     death.save(ROOT / 'static/sprites/player/combat/death.png')
     clips['death']={'src':'/static/sprites/player/combat/death.png','frameCount':4,'fps':4,'frames':death_frames}
-    manifest['clips'] = clips
+    manifest['clips'] = {**manifest.get('clips', {}), **clips}
     path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2)+'\n', 'utf-8')
     print(f'Built {sum(len(v) for v in poses.values())} combat body frames; independent sword retained.')
 

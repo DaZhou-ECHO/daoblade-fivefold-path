@@ -25,8 +25,8 @@ try {
     if (-not $taskTemp.StartsWith($taskRepoRoot + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)) {
         throw 'pytest temporary directory must remain inside this repository.'
     }
-    Invoke-ProjectCheck 'Python tests' $taskPython @('-m', 'pytest', '-q', '-p', 'no:cacheprovider', '--basetemp', $taskTemp)
-    Invoke-ProjectCheck 'Frontend tests (node --test discovery)' $taskNodeCommand.Source @('--test')
+    Invoke-ProjectCheck 'Python tests' $taskPython @('-m', 'pytest', '-q', '-p', 'no:cacheprovider', '--basetemp', $taskTemp, 'tests')
+    Invoke-ProjectCheck 'Frontend tests (node --test tests)' $taskNodeCommand.Source @('--test', 'tests')
     foreach ($taskScript in (Get-ChildItem -LiteralPath (Join-Path $taskRepoRoot 'static\js') -Filter '*.js' -File | Sort-Object Name)) {
         Invoke-ProjectCheck ("JS syntax: " + $taskScript.Name) $taskNodeCommand.Source @('--check', $taskScript.FullName)
     }

@@ -15,7 +15,32 @@
   const anchors = document.querySelector("#art-anchors");
   const phaseControl = document.querySelector("#art-phase");
   const colors = { paper: "#ded4b8", metal: "#182335", wood: "#102c24", water: "#10283f", fire: "#3c1e24", earth: "#382e25" };
+  const liWindupEnd = .12 / .34, liReleaseEnd = (.12 + .055) / .34;
+  const liFrameTimes = [0, liWindupEnd * .5 + .001, liWindupEnd + .001, liReleaseEnd + .001];
+  const liPhaseLabels = { windup: "蓄势", release: "释放", recovery: "收势" };
   let paused = false, elapsed = 0, displayedFrame = null, previous = performance.now();
+
+  function liPreviewState(phase) {
+    if (phase < liWindupEnd) return { liPhase: "windup", liProgress: phase / liWindupEnd };
+    if (phase < liReleaseEnd) return {
+      liPhase: "release", liProgress: (phase - liWindupEnd) / (liReleaseEnd - liWindupEnd),
+    };
+    return { liPhase: "recovery", liProgress: (phase - liReleaseEnd) / (1 - liReleaseEnd) };
+  }
+
+  function drawLiRange(direction) {
+    // 正式离火构筑的水平中心距离，超出此方向或高度带的目标由实战判定。
+    const end = 170 * direction, y = -103;
+    const rulerColor = background.value === "paper" ? "#674122" : "#ffce69";
+    ctx.strokeStyle = rulerColor;
+    ctx.setLineDash([4, 3]);
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(end, y); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.beginPath(); ctx.moveTo(end, y - 4); ctx.lineTo(end, y + 4); ctx.stroke();
+    ctx.fillStyle = rulerColor;
+    ctx.font = "11px monospace";
+    ctx.fillText("离火水平判定 170 px", direction > 0 ? 12 : -145, y - 7);
+  }
   document.querySelector("#art-pause").addEventListener("click", event => {
     paused = !paused;
     event.target.textContent = paused ? "播放动画" : "暂停动画";
@@ -27,7 +52,8 @@
     if (clip) {
       const next = (displayedFrame?.index ?? 0) + 1;
       const index = action.value === "death" ? Math.min(next, clip.frameCount - 1) : next % clip.frameCount;
-      elapsed = DaoBladeCharacterArt.previewTime(action.value, index, clip);
+      elapsed = action.value === "li"
+        ? liFrameTimes[index] : DaoBladeCharacterArt.previewTime(action.value, index, clip);
     } else {
       const fps = renderer.manifest.animations[action.value]?.fps || 30;
       elapsed = (Math.floor(elapsed * fps + 1e-6) + 1) / fps + 1e-6;
@@ -54,7 +80,8 @@
     ctx.fillText("3x / NEAREST", 550, 35);
     const phase = paused && !["idle", "run"].includes(action.value) ? Math.min(1, elapsed) : elapsed % 1;
     if (!paused) phaseControl.value = String(Math.round(phase * 100));
-    for (const [x, floor, scale] of [[170, 300, 1], [620, 400, 3]]) {
+    const liState = action.value === "li" ? liPreviewState(phase) : null;
+    for (const [x, floor, scale] of [[liState ? 205 : 170, 300, 1], [620, 400, 3]]) {
       ctx.fillStyle = "#867450";
       ctx.fillRect(x - 110, floor, 220, 2);
       const remaining = Math.max(.001, 1 - phase);
@@ -69,6 +96,9 @@
       });
       if (action.value === "dash") player.dash = remaining * .2;
       if (action.value === "qi") player.qiCast = remaining * .25;
+      if (liState) Object.assign(player, {
+        combatVersion: 3, qiCast: remaining * .34, castDuration: .34, swordPose: "li", skillPose: "li",
+      });
       if (action.value === "hurt") player.hurt = remaining * .2;
       if (action.value === "death") Object.assign(player, {
         hp: 0, deathTime: phase * DaoBladeCharacterArt.DEFEAT_DURATION,
@@ -76,12 +106,13 @@
       ctx.save();
       ctx.translate(x, floor);
       ctx.scale(scale, scale);
-      const state = DaoBladeActions.createActionState(player);
+      const state = DaoBladeActions.createActionState(player, liState ?? undefined);
       renderer.drawState(ctx, state);
       displayedFrame = renderer.frameFromState(state);
       if (anchors.checked) {
         ctx.strokeStyle="#83e4c2";ctx.strokeRect(-19,-70,38,70);
-        const frame = renderer.frameFromState(state);
+        if (liState && scale === 1) drawLiRange(player.face);
+        const frame = displayedFrame;
         ctx.fillStyle = "#7cffe0"; ctx.fillRect(-1, -1, 3, 3);
         ctx.fillStyle = "#ffce69";
         const dx = frame.hand[0] - 32, dy = frame.hand[1] - 66;
@@ -96,8 +127,10 @@
     }
     const animation = renderer.manifest.clips?.[action.value]||renderer.manifest.animations[action.value];
     const position = animation ? `第 ${(displayedFrame?.index ?? 0) + 1}/${animation.frameCount} 帧` : `动作进度 ${Math.floor(phase * 100)}%`;
+    const stage = liState ? ' · ' + liPhaseLabels[liState.liPhase] : "";
     status.dataset.frameIndex = String(displayedFrame?.index ?? 0);
-    status.textContent = `本地 PNG 已就绪 · ${action.selectedOptions[0].textContent} · ${position} · 独立本命剑 · ${paused ? "已暂停" : "播放中"}`;
+    status.dataset.skillPhase = liState?.liPhase ?? "";
+    status.textContent = `本地 PNG 已就绪 · ${action.selectedOptions[0].textContent} · ${position}${stage} · 独立本命剑 · ${paused ? "已暂停" : "播放中"}`;
     requestAnimationFrame(tick);
   }
   requestAnimationFrame(tick);

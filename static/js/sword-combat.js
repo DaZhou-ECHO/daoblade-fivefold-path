@@ -2,6 +2,24 @@
 // Version-three actions. Timers belong to BattleGame; rendering only reads them.
 (function(root){
   const center=e=>e.x+e.w/2;
+  const CAST_WINDUP = .12;
+  const LI_RELEASE_POSE = .055;
+  const soloLi = (g, cast) => cast?.slot === 0 && cast.skill.id === "li" && !g.lab.combo;
+
+  // 从现有施法与释放记录投影动作阶段，绘制不持有计时器。
+  function liAction(g) {
+    const p = g.player;
+    if (p.swordPose !== "li" || p.qiCast <= 0) return null;
+    if (soloLi(g, g.swordCast)) {
+      return {liPhase:"windup", liProgress:1 - g.swordCast.remaining / CAST_WINDUP};
+    }
+    const released = g.swordEffects?.find(effect => effect.kind === "li_release");
+    if (!released) return null;
+    if (released.elapsed < LI_RELEASE_POSE) {
+      return {liPhase:"release", liProgress:released.elapsed / LI_RELEASE_POSE, liFacing:released.face};
+    }
+    return {liPhase:"recovery", liProgress:1 - p.qiCast / (p.castDuration - CAST_WINDUP - LI_RELEASE_POSE)};
+  }
   function clear(g){
     g.swordWindow=null;g.swordCast=null;g.swordShield=null;g.swordCharge=null;
     g.swordEffects=[];g.swordStrike=null;
@@ -70,7 +88,8 @@
       const crossed=targets.find(e=>(center(e)-(before+p.w/2))*(center(e)-center(p))<0);
       if(skill.id!=="xun"||crossed)arm(g,crossed||targets[0],before);
     }
-    effect(g,{kind:"flash",x:center(p),y:p.y+p.h/2,range:skill.id==="kun"?170:skill.range,face:p.face,color:elementColor(skill.element),duration:.24});
+    const kind = soloLi(g, cast) ? "li_release" : "flash";
+    effect(g,{kind,x:center(p),y:p.y+p.h/2,range:skill.id==="kun"?170:skill.range,face:p.face,color:elementColor(skill.element),duration:.24});
   }
   function elementColor(id){return {fire:"#fa9365",wood:"#8ec9a0",earth:"#dec083",metal:"#e6e2ba",water:"#88d4e3"}[id]||"#e8da9f";}
   function combine(g,cast){
@@ -105,7 +124,7 @@
     p.qi-=skill.cost;p.skillCooldowns[slot]=skill.cooldown*(g.lab.minds.includes("kan")?(.95-.05*g.journeyMindLevel("kan")):1);
     p.qiCast=.34;p.castDuration=.34;p.skillPose=skill.id;p.swordPose=context?g.lab.combo.id:skill.id;
     g.swordCharge=null;p.swordCharging=false;
-    g.swordCast={skill,slot,context,remaining:.12,damage:skill.damage+(g.lab.minds.includes("li")?1+g.journeyMindLevel("li"):0)};
+    g.swordCast={skill,slot,context,remaining:CAST_WINDUP,damage:skill.damage+(g.lab.minds.includes("li")?1+g.journeyMindLevel("li"):0)};
     return true;
   }
   function shieldHit(g,amount,sourceX,sourceId){
@@ -184,6 +203,33 @@
     g.swordEffects=(g.swordEffects||[]).filter(e=>e.elapsed<e.duration);
     if(p.qiCast<=0&&p.slash<=0&&!g.swordCharge)p.swordPose=null;
   }
+  function drawLiRelease(ctx, effect) {
+    // 刃光短于攻击半径，贴近挥剑剪影；命中仍在目标处由现有事件反馈。
+    const opacity = 1 - effect.elapsed / .15;
+    if (opacity <= 0) return;
+    const tip = Math.round(Math.min(effect.range, 103));
+    ctx.save();
+    try {
+      ctx.translate(Math.round(effect.x), Math.round(effect.y));
+      ctx.scale(effect.face, 1);
+      ctx.globalAlpha *= opacity;
+      ctx.strokeStyle = "#421b22";
+      ctx.lineWidth = 3;
+      ctx.fillStyle = "#f37d4c";
+      ctx.beginPath();
+      ctx.moveTo(24, 6);
+      ctx.lineTo(43, -8);
+      ctx.lineTo(tip, -4);
+      ctx.lineTo(tip - 14, 4);
+      ctx.lineTo(46, 11);
+      ctx.closePath();
+      ctx.stroke();
+      ctx.fill();
+      ctx.fillStyle = "#fff0bb";
+      ctx.fillRect(44, -3, Math.max(0, tip - 62), 3);
+      ctx.fillRect(34, 0, 12, 3);
+    } finally { ctx.restore(); }
+  }
   function draw(g,ctx){
     if(g.swordCharge){
       const p=g.player,progress=Math.min(1,g.swordCharge.elapsed/.45);
@@ -191,6 +237,10 @@
       ctx.font="12px sans-serif";ctx.fillText(progress>=1?"满蓄 · 松开出剑":"蓄剑",p.x-24,p.y-27);ctx.restore();
     }
     for(const e of g.swordEffects||[]){
+      if (e.kind === "li_release") {
+        drawLiRelease(ctx, e);
+        continue;
+      }
       const t=e.elapsed/e.duration;ctx.save();ctx.strokeStyle=e.color;ctx.lineWidth=3;ctx.globalAlpha=Math.max(.2,1-t*.7);ctx.setLineDash(e.kind==="tide"&&t<.6?[6,5]:[]);
       ctx.beginPath();
       if(e.kind==="line"||e.kind==="return"){ctx.moveTo(e.x,e.y);ctx.lineTo(e.to,e.toY??e.y);}
@@ -202,6 +252,6 @@
     }
     if(g.swordWindow){const p=g.player;ctx.save();ctx.strokeStyle="#e8d99c";ctx.lineWidth=3;ctx.beginPath();ctx.arc(center(p),p.y-18,14,-Math.PI/2,-Math.PI/2+Math.PI*2*g.swordWindow.remaining);ctx.stroke();ctx.fillStyle="#f4e5b5";ctx.font="12px sans-serif";ctx.fillText((root.DaoBladeKeyLabel?.(1)||"E")+" · "+g.lab.combo.name,p.x-45,p.y-40);ctx.restore();}
   }
-  const api={clear,cancel,cast,tick,draw,shieldHit,beginStrike,charge,release};
+  const api={clear,cancel,cast,tick,draw,shieldHit,beginStrike,charge,release,liAction};
   root.DaoBladeSword=api;if(typeof module!=="undefined"&&module.exports)module.exports=api;
 })(globalThis);

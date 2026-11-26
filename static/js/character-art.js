@@ -135,7 +135,7 @@
       ctx.strokeStyle = state.feedback.block_flash ? "#fff0a5" : color;
       ctx.lineWidth = state.feedback.block_flash ? 5 : 2;
       ctx.beginPath(); ctx.arc(hx, hy, 32, -1.3, 1.3); ctx.stroke();
-    } else if (frame.action === "qi") {
+    } else if (frame.action === "qi" && !state.skill_phase) {
       ctx.lineWidth = 2;
       ctx.beginPath(); ctx.arc(hx + 16, hy, 16 + (1 - state.progress) * .25 * 25, 0, Math.PI * 2); ctx.stroke();
       if (state.skill_id) {
@@ -253,11 +253,16 @@
     frameFromState(state) {
       if (this.status !== "ready" || state?.version !== 1) return null;
       const action = state.action_id;
-      const key=action==='slash' ? (state.counter?'counter':'slash'+state.combo) : action==='block'&&state.feedback.block_flash?'parry':action;
+      const li = action === "qi" && state.skill_phase && state.sword_pose === "li";
+      const key = li ? "li" : action === "slash" ? (state.counter ? "counter" : "slash" + state.combo)
+        : action === "block" && state.feedback.block_flash ? "parry" : action;
       const clip=this.manifest.clips?.[key];
-      // 派生和八宫姿势继续使用旧适配器，防止通用帧覆盖特色招式。
-      if(clip && this.images['clip:'+key] && !state.sword_pose) {
-        const index = clipIndex(state, clip);
+      // 只有带离火阶段的独立施放能选离火帧，其他八宫与派生沿用原姿态。
+      if (clip && this.images['clip:' + key] && (!state.sword_pose || (li && clip.frameCount === 4))) {
+        const index = li
+          ? (state.skill_phase === "windup" ? Number(state.skill_progress >= .45)
+            : state.skill_phase === "release" ? 2 : 3)
+          : clipIndex(state, clip);
         return {action,index,...clip.frames[index],imageKey:'clip:'+key,rig:false,rootX:0,rootY:state.feedback.death_drop,rootAngle:0};
       }
       if (!["idle", "run"].includes(action)) {

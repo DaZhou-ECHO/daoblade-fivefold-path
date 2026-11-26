@@ -446,6 +446,41 @@
           "weaponAngle": 1.5707963267948966
         }
       ]
+    },
+    "li": {
+      "src": "/static/sprites/player/combat/li.png",
+      "frameCount": 4,
+      "fps": 12,
+      "frames": [
+        {
+          "hand": [
+            43,
+            48
+          ],
+          "weaponAngle": 0.05
+        },
+        {
+          "hand": [
+            38,
+            42
+          ],
+          "weaponAngle": -0.92
+        },
+        {
+          "hand": [
+            57,
+            53
+          ],
+          "weaponAngle": 1.57
+        },
+        {
+          "hand": [
+            47,
+            56
+          ],
+          "weaponAngle": 1.02
+        }
+      ]
     }
   }
 }

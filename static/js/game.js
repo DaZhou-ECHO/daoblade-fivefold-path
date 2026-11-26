@@ -2159,7 +2159,9 @@ class BattleGame {
   }
 
   drawPlayer(ctx, p) {
-    const actionState = globalThis.DaoBladeActions?.createActionState(p);
+    const skillView = this.combatVersion === 3 && p === this.player
+      ? globalThis.DaoBladeSword?.liAction?.(this) : null;
+    const actionState = globalThis.DaoBladeActions?.createActionState(p, skillView);
     if(feedback.particles!==false)this.fx?.drawAction(ctx,actionState,this.stats.primary);
     if (actionState && this.characterArt?.drawState(ctx, actionState, elementColor(this.stats.primary), this.lab?.cosmetic||"plain", {trails:feedback.particles!==false})) {
       const x = Math.round(p.x), y = Math.round(p.y);

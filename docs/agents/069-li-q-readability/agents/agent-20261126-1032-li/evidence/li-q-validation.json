@@ -1,0 +1,319 @@
+{
+  "original_product_commit": "43f482e",
+  "baseline_evidence_commit": "82055c1",
+  "gameplay_trace_count": 24,
+  "browser_runs": {
+    "old_on": {
+      "status": "PASS",
+      "chrome": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/157.0.0.0 Safari/537.36",
+      "output": [
+        {
+          "scenario": "right",
+          "frames": 31,
+          "releases": [
+            {
+              "tick": 8,
+              "time": 0.133333,
+              "face": 1,
+              "effect": "flash"
+            }
+          ],
+          "hits": 1,
+          "hit_atlas": 1,
+          "release_pixels": {
+            "forward": 349,
+            "backward": 404
+          },
+          "character_status": "ready",
+          "frames_manifest": null,
+          "li_image": false
+        },
+        {
+          "scenario": "left",
+          "frames": 31,
+          "releases": [
+            {
+              "tick": 8,
+              "time": 0.133333,
+              "face": -1,
+              "effect": "flash"
+            }
+          ],
+          "hits": 1,
+          "hit_atlas": 1,
+          "release_pixels": {
+            "forward": 371,
+            "backward": 418
+          },
+          "character_status": "ready",
+          "frames_manifest": null,
+          "li_image": false
+        },
+        {
+          "scenario": "whiff",
+          "frames": 31,
+          "releases": [
+            {
+              "tick": 8,
+              "time": 0.133333,
+              "face": 1,
+              "effect": "flash"
+            }
+          ],
+          "hits": 0,
+          "hit_atlas": 0,
+          "release_pixels": {
+            "forward": 364,
+            "backward": 426
+          },
+          "character_status": "ready",
+          "frames_manifest": null,
+          "li_image": false
+        },
+        {
+          "scenario": "interrupt",
+          "frames": 31,
+          "releases": [],
+          "hits": 0,
+          "hit_atlas": 0,
+          "release_pixels": null,
+          "character_status": "ready",
+          "frames_manifest": null,
+          "li_image": false
+        }
+      ],
+      "missing_clip_requests": 0
+    },
+    "new_off": {
+      "status": "PASS",
+      "chrome": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/157.0.0.0 Safari/537.36",
+      "output": [
+        {
+          "scenario": "right",
+          "frames": 31,
+          "releases": [
+            {
+              "tick": 8,
+              "time": 0.133333,
+              "face": 1,
+              "effect": "li_release"
+            }
+          ],
+          "hits": 1,
+          "hit_atlas": 0,
+          "release_pixels": {
+            "forward": 2192,
+            "backward": 248
+          },
+          "character_status": "ready",
+          "frames_manifest": 4,
+          "li_image": true
+        },
+        {
+          "scenario": "left",
+          "frames": 31,
+          "releases": [
+            {
+              "tick": 8,
+              "time": 0.133333,
+              "face": -1,
+              "effect": "li_release"
+            }
+          ],
+          "hits": 1,
+          "hit_atlas": 0,
+          "release_pixels": {
+            "forward": 2210,
+            "backward": 235
+          },
+          "character_status": "ready",
+          "frames_manifest": 4,
+          "li_image": true
+        },
+        {
+          "scenario": "whiff",
+          "frames": 31,
+          "releases": [
+            {
+              "tick": 8,
+              "time": 0.133333,
+              "face": 1,
+              "effect": "li_release"
+            }
+          ],
+          "hits": 0,
+          "hit_atlas": 0,
+          "release_pixels": {
+            "forward": 2194,
+            "backward": 247
+          },
+          "character_status": "ready",
+          "frames_manifest": 4,
+          "li_image": true
+        },
+        {
+          "scenario": "interrupt",
+          "frames": 31,
+          "releases": [],
+          "hits": 0,
+          "hit_atlas": 0,
+          "release_pixels": null,
+          "character_status": "ready",
+          "frames_manifest": 4,
+          "li_image": true
+        }
+      ],
+      "missing_clip_requests": 0
+    },
+    "new_on": {
+      "status": "PASS",
+      "chrome": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/157.0.0.0 Safari/537.36",
+      "output": [
+        {
+          "scenario": "right",
+          "frames": 31,
+          "releases": [
+            {
+              "tick": 8,
+              "time": 0.133333,
+              "face": 1,
+              "effect": "li_release"
+            }
+          ],
+          "hits": 1,
+          "hit_atlas": 1,
+          "release_pixels": {
+            "forward": 2127,
+            "backward": 248
+          },
+          "character_status": "ready",
+          "frames_manifest": 4,
+          "li_image": true
+        },
+        {
+          "scenario": "left",
+          "frames": 31,
+          "releases": [
+            {
+              "tick": 8,
+              "time": 0.133333,
+              "face": -1,
+              "effect": "li_release"
+            }
+          ],
+          "hits": 1,
+          "hit_atlas": 1,
+          "release_pixels": {
+            "forward": 2137,
+            "backward": 235
+          },
+          "character_status": "ready",
+          "frames_manifest": 4,
+          "li_image": true
+        },
+        {
+          "scenario": "whiff",
+          "frames": 31,
+          "releases": [
+            {
+              "tick": 8,
+              "time": 0.133333,
+              "face": 1,
+              "effect": "li_release"
+            }
+          ],
+          "hits": 0,
+          "hit_atlas": 0,
+          "release_pixels": {
+            "forward": 2194,
+            "backward": 247
+          },
+          "character_status": "ready",
+          "frames_manifest": 4,
+          "li_image": true
+        },
+        {
+          "scenario": "interrupt",
+          "frames": 31,
+          "releases": [],
+          "hits": 0,
+          "hit_atlas": 0,
+          "release_pixels": null,
+          "character_status": "ready",
+          "frames_manifest": 4,
+          "li_image": true
+        }
+      ],
+      "missing_clip_requests": 0
+    },
+    "new_fault": {
+      "status": "PASS",
+      "chrome": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/157.0.0.0 Safari/537.36",
+      "output": [
+        {
+          "scenario": "right",
+          "frames": 31,
+          "releases": [
+            {
+              "tick": 8,
+              "time": 0.133333,
+              "face": 1,
+              "effect": "li_release"
+            }
+          ],
+          "hits": 1,
+          "hit_atlas": 0,
+          "release_pixels": {
+            "forward": 1515,
+            "backward": 0
+          },
+          "character_status": "ready",
+          "frames_manifest": 4,
+          "li_image": false
+        }
+      ],
+      "missing_clip_requests": 1
+    }
+  },
+  "formal_chrome": {
+    "width": 1366,
+    "height": 768,
+    "dpr": 1,
+    "proof": {
+      "routes": [
+        "wood:ridge",
+        "wood:hollow",
+        "fire:ridge",
+        "fire:hollow",
+        "earth:ridge",
+        "earth:hollow",
+        "metal:ridge",
+        "metal:hollow",
+        "water:ridge",
+        "water:hollow"
+      ],
+      "combat": [],
+      "formalLiQ": {
+        "version": 3,
+        "map": "journey-v1:fire:ridge:v2",
+        "skill": "li",
+        "practice": false,
+        "direct": 1,
+        "burn": 1,
+        "direct_time": 0.14300000000149068,
+        "art": 4
+      }
+    }
+  },
+  "browser_artifact_directories": {
+    "old_on": "work/069-baseline/chrome-on",
+    "new_off": "work/069-candidate/chrome-off",
+    "new_on": "work/069-candidate/chrome-on",
+    "new_fault": "work/069-candidate/chrome-fault"
+  },
+  "review_kit": {
+    "path": "work/069-blind-review/li-q-blind-review.zip",
+    "sha256": "d84e6a6e5108d13befdc205449e344ed2eca2b63b421b0895d90c41079f0c564",
+    "completed_reviewers": 0
+  }
+}

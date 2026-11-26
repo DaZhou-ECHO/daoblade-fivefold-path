@@ -15,7 +15,7 @@
     if (!player.onGround) return player.vy < 0 ? "jump" : "fall";
     return Math.abs(player.vx) > 35 ? "run" : "idle";
   }
-  function createActionState(player) {
+  function createActionState(player, skillView) {
     const action = selectAction(player);
     let progress = 0, phase = "visual";
     if (action === "slash") {
@@ -32,9 +32,13 @@
       phase = "airborne";
     } else phase = action === "block" ? "hold" : "loop";
     if(player.guardBreak>0)phase="guard_break";
+    const liPhase = action === "qi" && player.combatVersion === 3 && player.swordPose === "li"
+      && ["windup", "release", "recovery"].includes(skillView?.liPhase) ? skillView.liPhase : null;
+    const facing = liPhase === "release" ? skillView.liFacing ?? player.face : player.face;
     return Object.freeze({
       version: 1, action_id: action, phase, progress,
-      facing: player.face < 0 ? -1 : 1,
+      ...(liPhase && {skill_phase:liPhase, skill_progress:clamp01(number(skillView.liProgress))}),
+      facing: facing < 0 ? -1 : 1,
       anchor: Object.freeze({ foot: Object.freeze([
         number(player.x) + number(player.w, 38) / 2,
         number(player.y) + number(player.h, 70),
