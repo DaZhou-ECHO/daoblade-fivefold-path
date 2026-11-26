@@ -55,6 +55,160 @@ test('070 disabled experiment freezes Q, E and ordinary third slash at 5ccf86a',
   const slash=baselinePractice(true);for(let i=0;i<3;i++){press(slash.g,'slash');step(slash.g,.33);}
   assert.deepEqual(plain({enemy_hp:slash.g.enemies[0].hp,player_qi:slash.g.player.qi,combo:slash.g.player.combo,events:slash.events}),disabledBaseline.third_slash);
 });
+
+function woodFirePractice(target='pounce', enabled=true){
+  const api=gameContext();
+  const compiled=compiledFor({main:'zhen',sub:'li'});
+  compiled.combo=null;
+  const g=api.createSwordPractice(compiled,null,target,{woodFirePrototype:enabled});
+  // Keep authentic casts, damage, and frame updates while fixing target positions.
+  g.updateFireEnemy=()=>{};
+  g.draw=()=>{};
+  return g;
+}
+
+function castWoodQ(g){
+  press(g,'dao');
+  step(g,.15);
+}
+
+test('070 zhen Q marks each surviving direct target for four simulation seconds',()=>{
+  const g=woodFirePractice('surround');
+  const [front,rear]=g.enemies;
+  const second=g.enemy('boss','second',495,100,'boss');
+  const lethal=g.enemy('melee','lethal',440,1,'melee');
+  g.enemies.push(second,lethal);
+  const hits=[];
+  g.events.subscribe(e=>{if(e.type==='enemy_hit'&&e.action_id==='journey_zhen')hits.push(e);});
+
+  castWoodQ(g);
+  assert.deepEqual([...g.woodMarks.keys()],[front.id,second.id]);
+  assert.equal(rear.hp,rear.maxHp);
+  assert.equal(lethal.dead,true);
+  assert.equal(hits.length,3);
+  for(const target of [front,second]){
+    const hit=hits.find(e=>e.target_id===target.id);
+    assert.equal(hit.periodic,false);
+    assert.equal(g.woodMarks.get(target.id),hit.time+4);
+  }
+});
+
+test('070 repeat Q refreshes only struck targets and the mark expires at four seconds',()=>{
+  const g=woodFirePractice('surround');
+  const [first,second]=g.enemies;
+  second.x=500;
+  castWoodQ(g);
+  const initialExpiry=g.woodMarks.get(first.id);
+  assert.equal(g.woodMarks.get(second.id),initialExpiry);
+  step(g,1.6);
+  second.x=760;
+  castWoodQ(g);
+  const refreshed=g.woodMarks.get(first.id);
+  assert.ok(refreshed>initialExpiry);
+  assert.equal(g.woodMarks.size,2);
+  assert.equal(g.woodMarks.get(second.id),initialExpiry);
+
+  step(g,initialExpiry-g.elapsed);
+  assert.equal(g.woodMarks.has(second.id),false);
+  assert.equal(g.woodMarks.get(first.id),refreshed);
+  step(g,refreshed-g.elapsed-.01);
+  assert.equal(g.woodMarks.get(first.id),refreshed);
+  step(g,.01);
+  assert.equal(g.woodMarks.size,0);
+});
+
+test('070 no mark from a miss, interrupted Q, E, periodic damage or experiment-off Q',()=>{
+  const miss=woodFirePractice();
+  miss.enemies[0].x=790;
+  castWoodQ(miss);
+  assert.equal(miss.woodMarks.size,0);
+
+  const interrupted=woodFirePractice();
+  press(interrupted,'dao');
+  assert.ok(interrupted.swordCast);
+  interrupted.damagePlayer(1,interrupted.enemies[0].x);
+  step(interrupted,.3);
+  assert.equal(interrupted.woodMarks.size,0);
+  assert.equal(interrupted.enemies[0].hp,interrupted.enemies[0].maxHp);
+
+  const fire=woodFirePractice();
+  const [target]=fire.enemies;
+  press(fire,'dao2');
+  step(fire,.2);
+  assert.ok(target.hp<target.maxHp&&target.labBurn>0);
+  const afterDirect=target.hp;
+  step(fire,1);
+  assert.ok(target.hp<afterDirect);
+  assert.equal(fire.woodMarks.size,0);
+
+  const off=woodFirePractice('pounce',false);
+  castWoodQ(off);
+  assert.ok(off.enemies[0].hp<off.enemies[0].maxHp);
+  assert.equal(off.woodMarks,null);
+});
+
+test('070 experimental frame driver freezes wood marks during pause and hit stop',()=>{
+  const g=woodFirePractice();
+  const [target]=g.enemies;
+  g.performAction('dao');
+  g.advanceBattleFrame(.05);
+  g.advanceBattleFrame(.05);
+  assert.ok(g.swordCast);
+  let impactTime;
+  g.events.subscribe(e=>{if(e.type==='enemy_hit'&&e.action_id==='journey_zhen')impactTime=e.time;});
+  g.advanceBattleFrame(.035);
+  assert.ok(impactTime>0);
+  assert.equal(g.elapsed,impactTime,'hit stop starts within the same frame as impact');
+  const expiresAt=g.woodMarks.get(target.id);
+  const before=g.elapsed;
+  const stop=g.hitStop;
+  assert.ok(stop>.01,'real Q hit starts hit stop');
+
+  g.setPause(true);
+  for(let i=0;i<100;i++)g.advanceBattleFrame(.05);
+  assert.equal(g.elapsed,before);
+  assert.equal(g.hitStop,stop);
+  assert.equal(g.woodMarks.get(target.id),expiresAt);
+
+  g.setPause(false);
+  g.advanceBattleFrame(.01);
+  assert.equal(g.elapsed,before);
+  assert.equal(g.woodMarks.get(target.id),expiresAt);
+  g.advanceBattleFrame(stop);
+  assert.ok(Math.abs(g.elapsed-before-.01)<1e-9);
+  assert.equal(g.woodMarks.get(target.id),expiresAt);
+});
+
+test('070 enemy and player death, practice reset and close clear wood marks',()=>{
+  const g=woodFirePractice('surround');
+  const [first,second]=g.enemies;
+  second.x=500;
+  castWoodQ(g);
+  assert.equal(g.woodMarks.size,2);
+  first.labBurn=1;
+  first.labBurnTick=0;
+  first.hp=1;
+  step(g,.01);
+  assert.equal(first.dead,true);
+  assert.equal(g.woodMarks.has(first.id),false);
+  assert.equal(g.woodMarks.has(second.id),true);
+  g.player.hp=1;
+  g.damagePlayer(100,second.x);
+  assert.equal(g.finished,true);
+  assert.equal(g.woodMarks.size,0);
+
+  for(const outcome of ['practice_reset','practice_closed']){
+    const current=woodFirePractice();
+    castWoodQ(current);
+    assert.equal(current.woodMarks.size,1);
+    current.disposed=true;
+    current.endBattleEvents(outcome);
+    assert.equal(current.events.closed,true);
+    assert.equal(current.woodMarks.size,0);
+    assert.equal(woodFirePractice().woodMarks.size,0);
+  }
+});
+
 for(const recipe of recipes)test(recipe.id+' executes conditional follow-up once',()=>{
   const g=make(recipe),e=g.enemies[0];
   press(g,'dao');step(g,.35);

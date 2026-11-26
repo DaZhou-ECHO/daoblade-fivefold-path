@@ -6,7 +6,7 @@
 
 | 任务ID | 任务目标 | 状态 | 当前接续Agent | 分支/基线 | 最新交接链接 | 依赖或阻塞 |
 |---|---|---|---|---|---|---|
-| 070-wood-fire-prototype | 木主火副隔离演武八阶段原型 | 待接手 | agent-20261126-1145-wf01 | work/070-wood-fire-prototype / 5ccf86a＋阶段01候选 | [交接](070-wood-fire-prototype/agents/agent-20261126-1145-wf01/HANDOFF.md) | 阶段01已完成；阶段02接木印与4秒模拟时效，不进入正式试炼或存档 |
+| 070-wood-fire-prototype | 木主火副隔离演武八阶段原型 | 待接手 | agent-20261126-1650-wf02 | work/070-wood-fire-prototype / 3b753af＋阶段 02 | [交接](070-wood-fire-prototype/agents/agent-20261126-1650-wf02/HANDOFF.md) | 阶段 02 的木印及隔离回归通过；阶段 03 接离 E 消耗木印与燃枝 |
 | 069-li-q-readability | 离火 Q 单招可读性与战果对照 | 待验收 | agent-20261126-1032-li | work/069-li-q-readability / 43f482e | [交接](069-li-q-readability/agents/agent-20261126-1032-li/HANDOFF.md) | 战果与 Chrome 通过，三人盲测待验 |
 | 068-chrome-presentation | 桌面 Chrome 合成与呈现采样 | 已完成 | agent-20261125-2020-trace | work/068-chrome-presentation / 8db828b | [交接](068-chrome-presentation/agents/agent-20261125-2020-trace/HANDOFF.md) | 桌面呈现门槛通过，实体手机与真人待验，未上传 |
 | 067-fire-playtest-handoff | 火境真人与听感验收交接 | 待验收 | agent-20261125-1854-play | work/067-fire-playtest-handoff / cf9f052 | [交接](067-fire-playtest-handoff/agents/agent-20261125-1854-play/HANDOFF.md) | 5065 已就绪，真人和听感待采样，未上传 |

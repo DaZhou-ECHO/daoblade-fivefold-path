@@ -81,7 +81,8 @@
         if(ticket!==serial||!game)return;
         if(!document.body.classList.contains('board-screen')||document.hidden){stop();return;}
         const dt=Math.max(0,Math.min(.05,(now-previous)/1000));previous=now;
-        if(!game.pause)game.update(dt);
+        if(game.woodFirePrototype)game.advanceBattleFrame(dt);
+        else if(!game.pause)game.update(dt);
         game.draw();
         $('sword-arena-status').textContent=`${game.pause?'已暂停 · ':''}气血 ${Math.ceil(game.player.hp)} · 剑意 ${Math.floor(game.player.qi)} · ${game.swordWindow?'接招！'+practiceCompiled.combo.name+' '+game.swordWindow.remaining.toFixed(1)+'秒':game.swordCharge?'蓄势 '+Math.min(100,Math.floor(game.swordCharge.elapsed/.45*100))+'%':game.swordNotice||'观察敌人，按第一主动起式'}${game.player.hp<=0?' · 倒下了，点击复位再试':''}`;
         frame=root.requestAnimationFrame(loop);

@@ -687,6 +687,7 @@ class BattleGame {
     this.swordPractice = Boolean(options.swordPractice);
     this.woodFirePrototype = options.woodFirePrototype===true;
     if(this.woodFirePrototype&&!this.swordPractice)throw new Error("木火实验只能在隔离演武中启用");
+    this.woodMarks = this.woodFirePrototype ? new Map() : null;
     this.practice = Boolean(options.practice || this.bossPractice || this.swordPractice);
     this.labRun=Boolean(options.labTrial);
     this.labTrial=options.labTrial||null;
@@ -903,6 +904,7 @@ class BattleGame {
   }
 
   endBattleEvents(outcome) {
+    this.woodMarks?.clear();
     if (!this.events || this.events.closed || this.eventsEnding) return;
     this.eventsEnding = true;
     try { this.emitBattleEvent("battle_ended", { action_id: "battle", phase: "complete", outcome }); }
@@ -1250,17 +1252,7 @@ class BattleGame {
     this.lastTime = time;
     if (this.defeat) {
       if (!document.hidden && !this.pause) this.advanceDefeat(Math.min(dt,.034));
-    } else if (!document.hidden && !this.pause && !this.labPending && !this.labError) {
-      // 低帧率用≤34ms物理步补算，单帧最多250ms；暂停/存档等待不追赶。
-      let remaining=dt;
-      while(remaining>0&&!this.finished&&!this.pause&&!this.labPending&&!this.labError){
-        const step=Math.min(.034,remaining);remaining=Math.max(0,remaining-step);
-        this.screenShake = Math.max(0, this.screenShake - step);
-        this.updateFeedback(step);
-        if(this.hitStop>0){const frozen=Math.min(this.hitStop,step);this.hitStop=Math.max(0,this.hitStop-frozen);if(step>frozen)this.update(step-frozen);}
-        else this.update(step);
-      }
-    }
+    } else this.advanceBattleFrame(dt);
     this.enemyArt?.sync(this.enemies,this.elapsed);
     this.draw();
     // 先画出最终倒地帧，再允许结算对话框出现。
@@ -1268,6 +1260,22 @@ class BattleGame {
       this.defeat.resolve(true); this.defeat = null;
     }
     if (!this.disposed && (!this.finished || this.defeat)) requestAnimationFrame(next => this.loop(next));
+  }
+
+  advanceBattleFrame(dt) {
+    if (document.hidden || this.disposed) return;
+    // 实验逐个模拟步处理顿帧，技能在帧内命中后立即冻结余下的步长。
+    const maxStep = this.woodFirePrototype ? 1 / 120 : .034;
+    let remaining = dt;
+    while (remaining > 0 && !this.finished && !this.pause && !this.labPending && !this.labError) {
+      const step = Math.min(maxStep, remaining);
+      remaining -= step;
+      this.screenShake = Math.max(0, this.screenShake - step);
+      this.updateFeedback(step);
+      const frozen = Math.min(this.hitStop, step);
+      this.hitStop -= frozen;
+      if (step > frozen) this.update(step - frozen);
+    }
   }
 
   advanceDefeat(dt) {
@@ -1306,6 +1314,11 @@ class BattleGame {
     if (this.finished) return;
     const p = this.player;
     this.elapsed += dt;
+    if (this.woodMarks) {
+      for (const [id, expiresAt] of this.woodMarks) {
+        if (expiresAt - this.elapsed <= 1e-9) this.woodMarks.delete(id);
+      }
+    }
     // Feedback advances on its own clock in loop(), including hit-stop.
     p.animTime += dt;
     p.invuln = Math.max(0, p.invuln - dt); p.slash = Math.max(0, p.slash - dt); p.slashCooldown = Math.max(0, p.slashCooldown - dt); p.qiCast = Math.max(0, p.qiCast - dt); p.qiCooldown = Math.max(0, p.qiCooldown - dt); p.skillCooldowns = p.skillCooldowns.map(value => Math.max(0, value - dt)); p.blockFlash = Math.max(0, p.blockFlash - dt);
@@ -1726,6 +1739,7 @@ class BattleGame {
     if (enemy.hp <= 0) {
       if (enemy.kind === "dummy") { enemy.hp = enemy.maxHp; return; }
       enemy.dead = true;
+      this.woodMarks?.delete(enemy.id);
       if (this.stats.mastery.dui > 0 || this.stats.affixes.heal) p.hp = Math.min(this.stats.hpMax, p.hp + 3 + this.stats.mastery.dui * 2 + (this.stats.affixes.heal || 0) * .2);
     }
   }
@@ -1858,7 +1872,12 @@ class BattleGame {
   }
 
   async finish(win) {
-    if(this.swordPractice){this.finished=true;this.clearInput();return;}
+    if (this.swordPractice) {
+      this.finished = true;
+      this.woodMarks?.clear();
+      this.clearInput();
+      return;
+    }
     if (this.finished || this.trial?.settled) return;
     this.lastOutcome = win ? "victory" : "defeat";
     if (win && this.trial) this.trial.settled = true;
