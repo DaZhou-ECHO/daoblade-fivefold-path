@@ -5,6 +5,7 @@
   const CAST_WINDUP = .12;
   const LI_RELEASE_POSE = .055;
   const WOOD_MARK_DURATION = 4;
+  const BURNING_BRANCH_DURATION = 2;
   const soloLi = (g, cast) => cast?.slot === 0 && cast.skill.id === "li" && !g.lab.combo;
 
   // 从现有施法与释放记录投影动作阶段，绘制不持有计时器。
@@ -76,12 +77,17 @@
       p.shield=Math.max(p.shield,12);p.shieldTime=3;
       g.swordShield={kind:"base",remaining:3,main:slot===0};
     }
-    const marksWood = g.woodMarks && slot === 0 && skill.id === "zhen" && g.lab.skills[1]?.id === "li";
+    const woodFire = g.woodMarks && g.lab.skills[0]?.id === "zhen" && g.lab.skills[1]?.id === "li";
     for(const e of targets){
       g.hitEnemy(e,cast.damage,false,false,"journey_"+skill.id,skill.element);
       if(e.dead)continue;
-      if(marksWood&&e.hp>0)g.woodMarks.set(e.id,g.elapsed+WOOD_MARK_DURATION);
-      if(skill.id==="li"){e.labBurn=3;e.labBurnTick=1;}
+      if(woodFire&&slot===0&&skill.id==="zhen"&&e.hp>0)g.woodMarks.set(e.id,g.elapsed+WOOD_MARK_DURATION);
+      if(skill.id==="li"){
+        e.labBurn=3;e.labBurnTick=1;
+        if(woodFire&&slot===1&&e.hp>0&&g.woodMarks.delete(e.id)&&!g.burningBranches.has(e.id)){
+          g.burningBranches.set(e.id,g.elapsed+BURNING_BRANCH_DURATION);
+        }
+      }
       if(skill.id==="kan")e.slow=Math.max(e.slow,e.kind==="boss"?.8:2);
       if(skill.id==="zhen"&&e.kind!=="boss"){e.attackCd=Math.max(e.attackCd,.6);e.attackState="idle";e.attackTimer=0;}
       if(skill.id==="kun")e.x=Math.max(30,Math.min(g.worldWidth-80,e.x+Math.sign(center(e)-center(p))*(e.kind==="boss"?15:70)));

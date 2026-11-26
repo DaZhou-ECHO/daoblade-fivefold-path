@@ -23,7 +23,7 @@ function step(g,seconds,fps=60){for(let i=0;i<Math.ceil(seconds*fps);i++)g.updat
 function press(g,a){g.performAction(a);step(g,.02);}
 const plain=value=>JSON.parse(JSON.stringify(value));
 function baselinePractice(explicit=false){
-  const api=gameContext(),compiled=compiledFor(),before=structuredClone(compiled);
+  const api=gameContext([],null,1),compiled=compiledFor(),before=structuredClone(compiled);
   const g=api.createSwordPractice(compiled,null,'pounce',explicit?{woodFirePrototype:false}:undefined);
   assert.deepEqual(compiled,before,'creating practice must not mutate the selected build');
   g.level={...g.level,version:1,shortcuts:[]};g.floorY=480;g.worldWidth=960;
@@ -69,6 +69,11 @@ function woodFirePractice(target='pounce', enabled=true){
 
 function castWoodQ(g){
   press(g,'dao');
+  step(g,.15);
+}
+
+function castFireE(g){
+  press(g,'dao2');
   step(g,.15);
 }
 
@@ -206,6 +211,175 @@ test('070 enemy and player death, practice reset and close clear wood marks',()=
     assert.equal(current.events.closed,true);
     assert.equal(current.woodMarks.size,0);
     assert.equal(woodFirePractice().woodMarks.size,0);
+  }
+});
+
+test('070 Li E consumes only its surviving marked direct targets',()=>{
+  const g=woodFirePractice('surround');
+  const [marked,unmarked]=g.enemies;
+  const lethal=g.enemy('melee','lethal',440,100,'melee');
+  g.enemies.push(lethal);
+  castWoodQ(g);
+  step(g,.22);
+  marked.x=790;
+  unmarked.x=500;
+  lethal.hp=1;
+  const hits=[];
+  g.events.subscribe(e=>{if(e.action_id==='journey_li')hits.push(e);});
+
+  castFireE(g);
+  assert.deepEqual(hits.map(hit=>hit.target_id),[lethal.id,unmarked.id]);
+  assert.ok(unmarked.labBurn>0);
+  assert.equal(lethal.dead,true);
+  assert.deepEqual([...g.woodMarks.keys()],[marked.id]);
+  assert.equal(g.burningBranches.size,0);
+
+  step(g,1.5);
+  marked.x=470;
+  castFireE(g);
+  const hit=hits.find(event=>event.target_id===marked.id);
+  assert.ok(hit&&!hit.periodic);
+  assert.equal(g.burningBranches.size,1);
+  assert.equal(g.burningBranches.get(marked.id),hit.time+2);
+  assert.equal(g.woodMarks.size,0);
+});
+
+test('070 new Q preserves a burning branch and repeated E consumes the new mark without extending it',()=>{
+  const g=woodFirePractice();
+  const [target]=g.enemies;
+  castWoodQ(g);
+  step(g,.22);
+  castFireE(g);
+  const expiresAt=g.burningBranches.get(target.id);
+  assert.ok(expiresAt>g.elapsed);
+
+  step(g,1.15);
+  castWoodQ(g);
+  assert.equal(g.woodMarks.has(target.id),true);
+  assert.equal(g.burningBranches.get(target.id),expiresAt);
+  step(g,.21);
+  const hpBefore=target.hp;
+  castFireE(g);
+  assert.ok(target.hp<hpBefore);
+  assert.ok(g.elapsed<expiresAt);
+  assert.equal(g.woodMarks.has(target.id),false);
+  assert.equal(g.burningBranches.get(target.id),expiresAt);
+
+  step(g,expiresAt-g.elapsed-.001);
+  assert.equal(g.burningBranches.get(target.id),expiresAt);
+  g.update(expiresAt-g.elapsed);
+  assert.equal(g.burningBranches.size,0);
+  assert.ok(target.labBurn>0);
+});
+
+test('070 interrupted E preserves the wood mark without direct damage or a burning branch',()=>{
+  const g=woodFirePractice();
+  const [target]=g.enemies;
+  castWoodQ(g);
+  step(g,.22);
+  const expiry=g.woodMarks.get(target.id), hp=target.hp;
+  press(g,'dao2');
+  assert.equal(g.swordCast.slot,1);
+  g.damagePlayer(1,target.x);
+  step(g,.3);
+  assert.equal(g.swordCast,null);
+  assert.equal(g.woodMarks.get(target.id),expiry);
+  assert.equal(g.burningBranches.size,0);
+  assert.equal(target.hp,hp);
+  assert.equal(target.labBurn,undefined);
+});
+
+test('070 Li E checks mark expiry at impact across the exact simulation boundary',()=>{
+  function releaseE(g){
+    g.performAction('dao2');
+    g.update(1/120);
+    assert.equal(g.swordCast.slot,1);
+    while(g.swordCast.remaining>1/120)g.update(1/120);
+    g.update(g.swordCast.remaining);
+    assert.equal(g.swordCast,null);
+  }
+  const timing=woodFirePractice();
+  releaseE(timing);
+  const windup=timing.elapsed;
+  for(const offset of [-.001,0,.001]){
+    const g=woodFirePractice();
+    const [target]=g.enemies;
+    castWoodQ(g);
+    const expiry=g.woodMarks.get(target.id);
+    step(g,expiry-windup+offset-g.elapsed);
+    assert.equal(g.woodMarks.has(target.id),true,'mark exists when E starts');
+    const hits=[];
+    g.events.subscribe(e=>{if(e.action_id==='journey_li')hits.push(e);});
+    releaseE(g);
+    assert.equal(hits.length,1);
+    assert.ok(Math.abs(hits[0].time-expiry-offset)<1e-9);
+    assert.equal(g.woodMarks.has(target.id),false);
+    assert.equal(g.burningBranches.get(target.id),offset<0?hits[0].time+2:undefined);
+  }
+});
+
+test('070 burning branch preserves Li E damage and all burn ticks with the same build',t=>{
+  function replay(enabled){
+    const g=woodFirePractice('pounce',enabled);
+    const [target]=g.enemies;
+    const events=[];
+    g.events.subscribe(e=>{
+      if(e.type==='enemy_hit')events.push({
+        action:e.action_id, time:+e.time.toFixed(6), target:e.target_id, element:e.element,
+        damage:e.amount, periodic:e.periodic,
+      });
+    });
+    castWoodQ(g);
+    step(g,.22);
+    castFireE(g);
+    const branch=g.burningBranches?.has(target.id)??false;
+    const afterE={hp:target.hp,burn:target.labBurn,qi:g.player.qi,cooldown:g.player.skillCooldowns[1]};
+    step(g,3.2);
+    return {branch, trace:{events,afterE,finishedBurn:target.labBurn,hp:target.hp}};
+  }
+  const off=replay(false), on=replay(true);
+  assert.equal(off.branch,false);
+  assert.equal(on.branch,true);
+  assert.deepEqual(on.trace,off.trace);
+  assert.equal(on.trace.events.filter(e=>e.action==='journey_li'&&!e.periodic).length,1);
+  assert.equal(on.trace.events.filter(e=>e.action==='lab_burn'&&e.periodic).length,3);
+  assert.equal(on.trace.finishedBurn,0);
+  t.diagnostic(JSON.stringify({experimentOff:off,experimentOn:on}));
+});
+
+test('070 burning branch uses the existing pause, hit stop and battle cleanup paths',()=>{
+  function ignited(){
+    const g=woodFirePractice();
+    castWoodQ(g);
+    step(g,.22);
+    castFireE(g);
+    assert.equal(g.burningBranches.size,1);
+    return g;
+  }
+  const g=ignited();
+  const [target]=g.enemies;
+  const expiresAt=g.burningBranches.get(target.id), elapsed=g.elapsed;
+  assert.ok(g.hitStop>.01);
+  g.setPause(true);
+  for(let i=0;i<60;i++)g.advanceBattleFrame(.05);
+  assert.equal(g.elapsed,elapsed);
+  g.setPause(false);
+  g.advanceBattleFrame(.01);
+  assert.equal(g.elapsed,elapsed);
+  assert.equal(g.burningBranches.get(target.id),expiresAt);
+  g.hitEnemy(target,target.hp+1,false,true,'lab_burn','fire');
+  assert.equal(target.dead,true);
+  assert.equal(g.burningBranches.size,0);
+
+  const defeated=ignited();
+  defeated.player.hp=1;
+  defeated.damagePlayer(100,defeated.enemies[0].x);
+  assert.equal(defeated.finished,true);
+  assert.equal(defeated.burningBranches.size,0);
+  for(const outcome of ['practice_reset','practice_closed']){
+    const ended=ignited();
+    ended.endBattleEvents(outcome);
+    assert.equal(ended.burningBranches.size,0);
   }
 });
 

@@ -688,6 +688,7 @@ class BattleGame {
     this.woodFirePrototype = options.woodFirePrototype===true;
     if(this.woodFirePrototype&&!this.swordPractice)throw new Error("木火实验只能在隔离演武中启用");
     this.woodMarks = this.woodFirePrototype ? new Map() : null;
+    this.burningBranches = this.woodFirePrototype ? new Map() : null;
     this.practice = Boolean(options.practice || this.bossPractice || this.swordPractice);
     this.labRun=Boolean(options.labTrial);
     this.labTrial=options.labTrial||null;
@@ -905,6 +906,7 @@ class BattleGame {
 
   endBattleEvents(outcome) {
     this.woodMarks?.clear();
+    this.burningBranches?.clear();
     if (!this.events || this.events.closed || this.eventsEnding) return;
     this.eventsEnding = true;
     try { this.emitBattleEvent("battle_ended", { action_id: "battle", phase: "complete", outcome }); }
@@ -1315,8 +1317,10 @@ class BattleGame {
     const p = this.player;
     this.elapsed += dt;
     if (this.woodMarks) {
-      for (const [id, expiresAt] of this.woodMarks) {
-        if (expiresAt - this.elapsed <= 1e-9) this.woodMarks.delete(id);
+      for (const deadlines of [this.woodMarks, this.burningBranches]) {
+        for (const [id, expiresAt] of deadlines) {
+          if (expiresAt - this.elapsed <= 1e-9) deadlines.delete(id);
+        }
       }
     }
     // Feedback advances on its own clock in loop(), including hit-stop.
@@ -1740,6 +1744,7 @@ class BattleGame {
       if (enemy.kind === "dummy") { enemy.hp = enemy.maxHp; return; }
       enemy.dead = true;
       this.woodMarks?.delete(enemy.id);
+      this.burningBranches?.delete(enemy.id);
       if (this.stats.mastery.dui > 0 || this.stats.affixes.heal) p.hp = Math.min(this.stats.hpMax, p.hp + 3 + this.stats.mastery.dui * 2 + (this.stats.affixes.heal || 0) * .2);
     }
   }
@@ -1875,6 +1880,7 @@ class BattleGame {
     if (this.swordPractice) {
       this.finished = true;
       this.woodMarks?.clear();
+      this.burningBranches?.clear();
       this.clearInput();
       return;
     }
