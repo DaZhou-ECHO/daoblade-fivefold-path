@@ -4,10 +4,14 @@ const fs=require('node:fs');
 const gameContext=require('./helpers/load-game.cjs');
 const recipes=require('../static/data/sword-combos.json');
 const fixtures=require('./helpers/journey-builds.json');
+const disabledBaseline=require('./fixtures/wood-fire-disabled-baseline.json');
+function compiledFor(recipe=recipes[0]){
+  const skills=[recipe.main,recipe.sub].map(id=>structuredClone(fixtures.find(c=>c.skills[0].id===id).skills[0]));
+  return {...structuredClone(fixtures[0]),combo:recipe,skills,minds:[],mind_levels:{},training:{sword:0,step:0,guard:0}};
+}
 function make(recipe=recipes[0]){
   const api=gameContext();
-  const skills=[recipe.main,recipe.sub].map(id=>structuredClone(fixtures.find(c=>c.skills[0].id===id).skills[0]));
-  const compiled={...structuredClone(fixtures[0]),combo:recipe,skills,minds:[],mind_levels:{},training:{sword:0,step:0,guard:0}};
+  const compiled=compiledFor(recipe);
   const g=new api.BattleGame('fire',{swordPractice:true,practice:true,labCompiled:compiled});
   g.level={...g.level,version:1,shortcuts:[]};g.floorY=480;g.worldWidth=960;
   g.platforms=[{id:'floor',x:0,y:480,w:960,h:100,collision:'floor'}];
@@ -17,6 +21,40 @@ function make(recipe=recipes[0]){
 }
 function step(g,seconds,fps=60){for(let i=0;i<Math.ceil(seconds*fps);i++)g.update(Math.min(1/fps,seconds-i/fps));}
 function press(g,a){g.performAction(a);step(g,.02);}
+const plain=value=>JSON.parse(JSON.stringify(value));
+function baselinePractice(explicit=false){
+  const api=gameContext(),compiled=compiledFor(),before=structuredClone(compiled);
+  const g=api.createSwordPractice(compiled,null,'pounce',explicit?{woodFirePrototype:false}:undefined);
+  assert.deepEqual(compiled,before,'creating practice must not mutate the selected build');
+  g.level={...g.level,version:1,shortcuts:[]};g.floorY=480;g.worldWidth=960;
+  g.platforms=[{id:'floor',x:0,y:480,w:960,h:100,collision:'floor'}];
+  g.player.x=350;g.player.y=410;g.player.qi=100;g.stats.qiRegen=0;g.stats.qiMax=100;
+  g.enemies=[g.enemy('melee','target',430,10000,'melee')];g.enemies[0].attackCd=100;g.altars=[];g.hazards=[];
+  const events=[];g.events.subscribe(e=>events.push(`${e.type}:${e.action_id}:${e.phase}:${e.element||'none'}`));
+  return {g,events};
+}
+function result(g,events){return plain({enemy_hp:g.enemies[0].hp,player_qi:g.player.qi,cooldowns:g.player.skillCooldowns.map(v=>+v.toFixed(3)),burn:+g.enemies[0].burn.toFixed(3),events});}
+
+test('070 experiment is opt-in, sword-practice-only and fixes Q/E to zhen/li',()=>{
+  const api=gameContext(),compiled=compiledFor(),before=structuredClone(compiled);
+  const off=api.createSwordPractice(compiled,null,'pounce');
+  assert.equal(off.woodFirePrototype,false);assert.deepEqual(plain(off.lab.skills.map(s=>s.id)),['li','gen']);
+  const on=api.createSwordPractice(compiled,null,'pounce',{woodFirePrototype:true});
+  assert.equal(on.woodFirePrototype,true);assert.equal(on.lab.prototype_fixture,'wood-fire-prototype-v1');
+  assert.deepEqual(plain(on.lab.skills.map(s=>s.id)),['zhen','li']);assert.deepEqual(compiled,before);
+  assert.throws(()=>new api.BattleGame('fire',{practice:true,labCompiled:compiled,woodFirePrototype:true}),/只能在隔离演武/);
+});
+
+test('070 disabled experiment freezes Q, E and ordinary third slash at 5ccf86a',()=>{
+  const first=baselinePractice(),explicit=baselinePractice(true);
+  const skills=g=>plain({skills:g.lab.skills.map(s=>s.id),skill_damage:g.lab.skills.map(s=>s.damage),skill_cost:g.lab.skills.map(s=>s.cost),skill_cooldown:g.lab.skills.map(s=>s.cooldown),skill_range:g.lab.skills.map(s=>s.range)});
+  assert.deepEqual(skills(first.g),disabledBaseline.build);assert.deepEqual(skills(explicit.g),disabledBaseline.build);
+  press(first.g,'dao');step(first.g,.38);assert.deepEqual(result(first.g,first.events),disabledBaseline.q);
+  press(explicit.g,'dao');step(explicit.g,.38);assert.deepEqual(result(explicit.g,explicit.events),disabledBaseline.q);
+  const e=baselinePractice(true);press(e.g,'dao2');step(e.g,.38);assert.deepEqual(result(e.g,e.events),disabledBaseline.e);
+  const slash=baselinePractice(true);for(let i=0;i<3;i++){press(slash.g,'slash');step(slash.g,.33);}
+  assert.deepEqual(plain({enemy_hp:slash.g.enemies[0].hp,player_qi:slash.g.player.qi,combo:slash.g.player.combo,events:slash.events}),disabledBaseline.third_slash);
+});
 for(const recipe of recipes)test(recipe.id+' executes conditional follow-up once',()=>{
   const g=make(recipe),e=g.enemies[0];
   press(g,'dao');step(g,.35);

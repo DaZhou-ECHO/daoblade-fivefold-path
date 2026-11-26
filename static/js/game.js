@@ -650,8 +650,23 @@ globalThis.DaoBladeStartJourney = (trial,compiled) => startRealm(trial.realm_id,
 
 globalThis.DaoBladeStartArrayTrial = (trial,compiled) => startRealm(trial.realm_id, {labTrial:trial,labCompiled:compiled});
 
-globalThis.DaoBladeCreateSwordPractice = (compiled,canvas,target="pounce") => {
-  const g=new BattleGame("fire",{swordPractice:true,practice:true,labCompiled:compiled,canvas});
+const WOOD_FIRE_PROTOTYPE_FIXTURE=Object.freeze({
+  id:"wood-fire-prototype-v1",
+  q:Object.freeze({id:"zhen",name:"震荡",element:"wood",damage:22,cost:12,cooldown:1.5,range:170,variant:"基础"}),
+  e:Object.freeze({id:"li",name:"离火",element:"fire",damage:22,cost:12,cooldown:1.5,range:170,variant:"基础"}),
+});
+
+function woodFirePrototypeCompiled(base){
+  const clone=value=>JSON.parse(JSON.stringify(value));
+  const compiled=clone(base);
+  return {...compiled,combo:null,skills:[clone(WOOD_FIRE_PROTOTYPE_FIXTURE.q),clone(WOOD_FIRE_PROTOTYPE_FIXTURE.e)],minds:[],mind_levels:{},training:{sword:0,step:0,guard:0},prototype_fixture:WOOD_FIRE_PROTOTYPE_FIXTURE.id};
+}
+
+globalThis.DaoBladeWoodFirePrototypeFixture=WOOD_FIRE_PROTOTYPE_FIXTURE;
+globalThis.DaoBladeCreateSwordPractice = (compiled,canvas,target="pounce",options={}) => {
+  const woodFirePrototype=options.woodFirePrototype===true;
+  const labCompiled=woodFirePrototype?woodFirePrototypeCompiled(compiled):compiled;
+  const g=new BattleGame("fire",{swordPractice:true,practice:true,labCompiled,canvas,woodFirePrototype});
   g.level={...g.level,version:1,shortcuts:[],required_ids:[]};
   g.floorY=480;g.worldWidth=960;g.cameraX=0;
   g.platforms=[{id:"practice-floor",x:0,y:480,w:960,h:100,collision:"floor"}];
@@ -670,6 +685,8 @@ class BattleGame {
     this.bossPractice = Boolean(options.bossPractice);
     if (this.bossPractice && options.labTrial) throw new Error("首领演练不能附带正式试炼");
     this.swordPractice = Boolean(options.swordPractice);
+    this.woodFirePrototype = options.woodFirePrototype===true;
+    if(this.woodFirePrototype&&!this.swordPractice)throw new Error("木火实验只能在隔离演武中启用");
     this.practice = Boolean(options.practice || this.bossPractice || this.swordPractice);
     this.labRun=Boolean(options.labTrial);
     this.labTrial=options.labTrial||null;

@@ -23,7 +23,7 @@ function gameContext(touchButtons = [], savedFeedback = null, randomSeed = null,
   if (worldArt) for (const file of ["world-art-assets.js","enemy-art.js","scene-art.js"])
     vm.runInContext(fs.readFileSync(path.join(__dirname,"..","..","static","js",file),"utf8"),context);
   const source = fs.readFileSync(path.join(__dirname, "..", "..", "static", "js", "game.js"), "utf8").replace(/\nbindUi\(\);\s*initializeSession\(\);\s*$/, "");
-  vm.runInContext(`${source}\nthis.api = { BattleGame, defaultState: DEFAULT_STATE, primarySecondary, previewSocketState, setState: value => { saveData = value; }, setSocket: value => { pendingSocket = value; }, setAudioPlayer: value => { battleAudio = value; }, getFeedback: () => feedback, startRealm, setSyncBlocked: value => { saveBlocked = value; }, getActiveGame: () => activeGame, setActiveGame: value => { activeGame = value; }, getProgress: () => saveData.progress, mockSave: value => { saveState = value; } };`, context);
+  vm.runInContext(`${source}\nthis.api = { BattleGame, createSwordPractice: globalThis.DaoBladeCreateSwordPractice, woodFirePrototypeFixture: globalThis.DaoBladeWoodFirePrototypeFixture, defaultState: DEFAULT_STATE, primarySecondary, previewSocketState, setState: value => { saveData = value; }, setSocket: value => { pendingSocket = value; }, setAudioPlayer: value => { battleAudio = value; }, getFeedback: () => feedback, startRealm, setSyncBlocked: value => { saveBlocked = value; }, getActiveGame: () => activeGame, setActiveGame: value => { activeGame = value; }, getProgress: () => saveData.progress, mockSave: value => { saveState = value; } };`, context);
   return { ...context.api, dispatchWindow: (name, event) => listeners.get(name)?.(event), listeners };
 }
 
