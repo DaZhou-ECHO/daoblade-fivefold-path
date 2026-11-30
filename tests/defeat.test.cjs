@@ -103,7 +103,14 @@ test("U01 空中死亡仅移动美术落点，不更改实体坐标或38×70碰�
   const ending = game.finish(false);
   complete(); await ending;
   assert.deepEqual([game.player.x, game.player.y, game.player.w, game.player.h], original);
-  assert.equal(game.player.y + game.player.h + game.player.deathDrop, 349,
+  // 美术落点应落在脚下最近的平台顶部，而不是穿过平台直落地面。
+  // 期望值按当前布局动态计算，避免绑定某个具体平台坐标。
+  const foot = game.player.y + game.player.h;
+  const groundY = game.platforms
+    .filter(platform => platform.y >= foot - 1
+      && game.player.x + game.player.w > platform.x && game.player.x < platform.x + platform.w)
+    .reduce((nearest, platform) => Math.min(nearest, platform.y), game.floorY);
+  assert.equal(game.player.y + game.player.h + game.player.deathDrop, groundY,
     "美术落到最近的平台而不是穿过高台直落地面");
 });
 

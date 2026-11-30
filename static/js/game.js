@@ -4,21 +4,91 @@ const RULES = globalThis.DaoBladeRules.createRuntime(globalThis.DaoBladeRuleset)
 const { elements: ELEMENTS, trigrams: TRIGRAMS, affixes: AFFIXES, qualities: QUALITY } = RULES.config;
 
 const REALMS = {
-  metal: { bg: ["#111b29", "#526273"], enemies: ["铁甲傀儡", "飞刃机关"], boss: "白帝剑卫" },
-  wood: { bg: ["#071d1a", "#2f7552"], enemies: ["藤甲妖", "毒蕈灵"], boss: "青木药王" },
-  water: { bg: ["#07182a", "#246d91"], enemies: ["寒潭水鬼", "冰晶鱼妖"], boss: "玄水蛟影" },
-  fire: { bg: ["#241018", "#9b3028"], enemies: ["熔岩剑卒", "赤焰刀客", "火羽术士"], boss: "离火剑魁" },
-  earth: { bg: ["#201a14", "#765638"], enemies: ["石甲俑", "沙暴灵"], boss: "镇岳山君" },
+  metal: { bg: ["#111b29", "#526273"], enemies: ["铁甲傀儡", "飞刃机关"], boss: "白帝剑卫", title: "剑冢" },
+  wood: { bg: ["#071d1a", "#2f7552"], enemies: ["藤甲妖", "毒蕈灵"], boss: "青木药王", title: "林间山径" },
+  water: { bg: ["#07182a", "#246d91"], enemies: ["寒潭水鬼", "冰晶鱼妖"], boss: "玄水蛟影", title: "寒潭栈道" },
+  fire: { bg: ["#241018", "#9b3028"], enemies: ["熔岩剑卒", "赤焰刀客", "火羽术士"], boss: "离火剑魁", title: "熔岩山口" },
+  earth: { bg: ["#201a14", "#765638"], enemies: ["石甲俑", "沙暴灵"], boss: "镇岳山君", title: "山门遗迹" },
 };
 
-// 主路保持贯通；高台构成可选支路，祭坛提供额外结算奖励。
+// 五境空间差异：主路始终贯通（主地面连续），ledges 是可站立高台构成的支路；
+// 每境通过不同平台结构形成差异化的探索体验，而非仅坐标不同。
+// 每境 altars 恰好 2 个，且祭坛底部紧贴某平台顶部（altar.y + 28 === platform.y）。
+// hazards 是地面危险区 [x, w]；checkpoint 是途中稳定锚点；exit 标记出口/首领入口方向。
 const REALM_LAYOUTS = {
-  metal: { ledges: [[410, 414, 195], [645, 354, 165], [1210, 405, 230], [1800, 392, 205], [2460, 414, 180]], altars: [[715, 354], [1860, 392]], hazards: [[925, 92], [2150, 96]] },
-  wood: { ledges: [[510, 408, 220], [760, 347, 160], [1410, 402, 190], [1760, 347, 160], [2470, 407, 210]], altars: [[820, 347], [1820, 347]], hazards: [[1100, 85], [2240, 88]] },
-  water: { ledges: [[500, 412, 185], [735, 356, 180], [1340, 405, 180], [1680, 351, 175], [2380, 408, 220]], altars: [[790, 356], [1740, 351]], hazards: [[1010, 105], [2070, 105]] },
-  fire: { ledges: [[470, 406, 220], [755, 349, 170], [1310, 411, 230], [1700, 354, 185], [2400, 405, 210]], altars: [[810, 349], [1750, 354]], hazards: [[1180, 90], [2170, 90]] },
-  earth: { ledges: [[470, 421, 215], [735, 361, 160], [1190, 412, 245], [1800, 404, 220], [2350, 356, 170]], altars: [[790, 361], [2410, 356]], hazards: [[1010, 80], [2130, 100]] },
+  // 木境：林间山径，入门平缓、侧上方根桥支路、少量高差。路径清楚、易于辨认。
+  wood: {
+    ledges: [[470, 408, 220], [730, 356, 170], [1180, 348, 185], [1420, 402, 190], [1780, 352, 165], [2120, 400, 200], [2480, 356, 180]],
+    altars: [[790, 356], [1840, 352]],
+    hazards: [[1100, 80], [2350, 90]],
+    checkpoint: 620,
+    exit: 3060,
+  },
+  // 火境：熔岩山口，有安全观察位的周期危险段，高台为躲避留出空间。
+  fire: {
+    ledges: [[440, 406, 210], [720, 350, 175], [1010, 410, 200], [1300, 348, 190], [1590, 352, 175], [1900, 406, 205], [2320, 350, 190], [2600, 404, 180]],
+    altars: [[780, 350], [1650, 352]],
+    hazards: [[1160, 95], [2180, 90]],
+    checkpoint: 560,
+    exit: 3050,
+  },
+  // 土境：山门石阶，宽窄空间转换 + 重击躲避区（多层阶）。
+  earth: {
+    ledges: [[460, 422, 220], [760, 368, 165], [960, 322, 185], [1300, 408, 210], [1620, 360, 170], [2000, 404, 220], [2400, 356, 175]],
+    altars: [[830, 368], [1680, 360]],
+    hazards: [[1120, 85], [2280, 95]],
+    checkpoint: 600,
+    exit: 3040,
+  },
+  // 金境：剑冢廊道，直线威胁与侧向躲避空间。
+  metal: {
+    ledges: [[430, 414, 200], [690, 356, 175], [960, 402, 220], [1280, 350, 180], [1600, 404, 200], [1900, 352, 180], [2240, 402, 210], [2560, 354, 170]],
+    altars: [[750, 356], [1960, 352]],
+    hazards: [[1080, 90], [2460, 95]],
+    checkpoint: 540,
+    exit: 3060,
+  },
+  // 水境：寒潭栈道，路径折返视觉与延迟机关段。
+  water: {
+    ledges: [[480, 412, 190], [740, 356, 185], [1000, 404, 195], [1320, 350, 180], [1640, 356, 175], [1960, 404, 200], [2340, 352, 185], [2620, 404, 175]],
+    altars: [[800, 356], [1700, 356]],
+    hazards: [[1160, 100], [2480, 95]],
+    checkpoint: 590,
+    exit: 3060,
+  },
 };
+
+// 每境场景装饰物件：纯视觉层次（远景/中景/前景），不参与碰撞与判定。
+// 每种物件是 [x, y, 变体参数] 的静态配置；绘制时按相机做视差滚动。
+// 借鉴意象：金境剑冢/矿脉，木境林间/根桥，水境寒潭/栈道，火境熔岩/宫阙，土境山门/石阶。
+function buildRealmDecor(realmKey) {
+  const far = [];   // 远景：山形、宫阙剪影、天光，视差最慢
+  const mid = [];   // 中景：树、柱、碑、灯，视差中等
+  const fore = [];  // 前景：草丛、岩块、藤蔓、水纹，视差最快（不遮挡敌人与判定）
+  const world = 3200;
+  if (realmKey === "wood") {
+    for (let x = 0; x < world; x += 240) { far.push([x + (x % 480), 150 + ((x / 240) % 3) * 24, "tree-far"]); }
+    for (let x = 0; x < world; x += 320) { mid.push([x + 40, 235, "root-pillar"]); }
+    for (let x = 160; x < world; x += 280) { fore.push([x, 460, "fern"]); }
+  } else if (realmKey === "fire") {
+    for (let x = 0; x < world; x += 360) { far.push([x + 80, 130, "palace"]); }
+    for (let x = 0; x < world; x += 300) { mid.push([x + 120, 250, "lava-vent"]); }
+    for (let x = 140; x < world; x += 260) { fore.push([x, 462, "ember-rock"]); }
+  } else if (realmKey === "earth") {
+    for (let x = 0; x < world; x += 320) { far.push([x + 60, 160, "mountain-gate"]); }
+    for (let x = 0; x < world; x += 300) { mid.push([x + 150, 255, "stone-lantern"]); }
+    for (let x = 120; x < world; x += 240) { fore.push([x, 464, "stone-step"]); }
+  } else if (realmKey === "metal") {
+    for (let x = 0; x < world; x += 340) { far.push([x + 90, 155, "blade-stele"]); }
+    for (let x = 0; x < world; x += 280) { mid.push([x + 60, 240, "ore-vein"]); }
+    for (let x = 110; x < world; x += 250) { fore.push([x, 466, "sword-shard"]); }
+  } else {
+    for (let x = 0; x < world; x += 300) { far.push([x + 70, 165, "pavilion"]); }
+    for (let x = 0; x < world; x += 310) { mid.push([x + 130, 250, "water-reed"]); }
+    for (let x = 130; x < world; x += 270) { fore.push([x, 468, "wave-ripple"]); }
+  }
+  return { far, mid, fore };
+}
 
 const DEFAULT_STATE = () => RULES.defaultState();
 
@@ -529,6 +599,11 @@ class BattleGame {
     this.altars = this.practice ? [] : layout.altars.map(([x, y]) => ({ x, y: y - 28, taken: false }));
     this.hazards = this.practice ? [] : layout.hazards.map(([x, w]) => ({ x, w }));
     this.hazardTimer = 0;
+    // 空间锚点：途中检查点与出口（首领入口）方向，仅作视觉与导航，不参与碰撞。
+    this.checkpoint = layout.checkpoint;
+    this.exitX = layout.exit;
+    this.exitUnlocked = false;
+    this.decor = buildRealmDecor(realmKey);
     this.enemies = this.practice ? [this.enemy("dummy", "试剑木桩", 620, 99999, "dummy")] : this.makeEnemies();
     this.boundKeyDown = event => this.keyDown(event);
     this.boundKeyUp = event => this.keyUp(event);
@@ -1171,6 +1246,7 @@ class BattleGame {
     this.drawBackground(ctx, camera);
     ctx.save(); ctx.translate(-camera + (feedback.shake && this.screenShake > 0 ? (Math.random() - .5) * 6 : 0), feedback.shake && this.screenShake > 0 ? (Math.random() - .5) * 4 : 0);
     for (const platform of this.platforms) this.drawPlatform(ctx, platform);
+    this.drawForegroundDecor(ctx, camera);
     this.hazards.forEach(hazard => {
       ctx.fillStyle = this.element.color; ctx.globalAlpha = Math.sin(this.elapsed * 3) > .45 ? .78 : .3;
       for (let x = hazard.x; x < hazard.x + hazard.w; x += 15) { ctx.fillRect(x, this.floorY - 8, 9, 8); ctx.fillRect(x + 3, this.floorY - 17, 3, 9); }
@@ -1190,39 +1266,134 @@ class BattleGame {
       ctx.restore();
     });
     this.particles.forEach(particle => { ctx.globalAlpha = clamp(particle.life * 2, 0, 1); ctx.fillStyle = particle.color; ctx.fillRect(Math.round(particle.x), Math.round(particle.y), 4, 4); }); ctx.globalAlpha = 1;
+    this.drawSceneMarkers(ctx);
     this.drawPlayer(ctx, this.player);
     ctx.restore();
     this.drawMinimap(ctx);
   }
 
   drawBackground(ctx, camera) {
+    // 远景山形剪影：统一的横向层次，供所有秘境共享远近纵深。
     ctx.fillStyle = "rgba(5,10,18,.36)";
     for (let i = -1; i < 8; i++) { const x = i * 310 - (camera * .18 % 310); ctx.beginPath(); ctx.moveTo(x, 420); ctx.lineTo(x + 130, 190 - (i % 2) * 55); ctx.lineTo(x + 285, 420); ctx.fill(); }
-    ctx.save();
-    ctx.globalAlpha = .24;
-    for (let i = -1; i < 9; i++) {
-      const x = i * 190 - (camera * .35 % 190);
-      if (this.realmKey === "metal") {
-        ctx.fillStyle = "#8d9aa8"; ctx.fillRect(x + 62, 245, 14, 205); ctx.fillRect(x + 49, 241, 40, 8);
-        ctx.fillStyle = "#e7e4d6"; ctx.fillRect(x + 66, 205, 6, 50);
-      } else if (this.realmKey === "wood") {
-        ctx.fillStyle = "#214a38"; ctx.fillRect(x + 58, 245, 27, 205);
-        ctx.fillStyle = "#52be7b"; ctx.fillRect(x + 17, 205, 111, 52); ctx.fillRect(x + 34, 175, 81, 32);
-      } else if (this.realmKey === "water") {
-        ctx.fillStyle = "#4083a0"; ctx.fillRect(x + 24, 247, 17, 190); ctx.fillRect(x + 105, 247, 17, 190); ctx.fillRect(x + 14, 233, 118, 14);
-        ctx.fillStyle = "#8bcce0"; ctx.fillRect(x + 63, 258, 5, 179);
-      } else if (this.realmKey === "fire") {
-        ctx.fillStyle = "#7e302b"; ctx.fillRect(x + 43, 278, 72, 158); ctx.fillRect(x + 25, 262, 108, 17);
-        ctx.fillStyle = "#ef5c45"; ctx.fillRect(x + 52, 305, 55, 9); ctx.fillRect(x + 65, 341, 27, 65);
-      } else {
-        ctx.fillStyle = "#a48a67"; ctx.fillRect(x + 35, 257, 82, 177); ctx.fillRect(x + 23, 246, 105, 13);
-        ctx.fillStyle = "#cf9849"; ctx.fillRect(x + 64, 275, 23, 90);
-      }
-    }
-    ctx.restore();
     ctx.fillStyle = this.element.color; ctx.globalAlpha = .1;
     for (let i = 0; i < 22; i++) ctx.fillRect((i * 173 - camera * .6) % 1250, 135 + (i * 61 % 250), 18, 3);
     ctx.globalAlpha = 1;
+    // 远景装饰物件：每境独特的宫阙/碑/山门等意象，视差最慢。
+    if (this.decor) this.drawDecorLayer(ctx, this.decor.far, camera, .18);
+  }
+
+  // 分层绘制场景装饰：根据相机偏移做视差，物件只作视觉，不改变碰撞与判定。
+  drawDecorLayer(ctx, items, camera, parallax) {
+    ctx.save();
+    ctx.globalAlpha = .34;
+    for (const [x, y, kind] of items) {
+      const sx = x - (camera * parallax % 3200);
+      const world = this.worldWidth;
+      // 环绕复制保证任意相机位置都有物件可见。
+      for (let ox = sx; ox < this.width + 40; ox += world) {
+        if (ox + 160 < -40) continue;
+        this.drawDecorItem(ctx, kind, ox, y);
+      }
+    }
+    ctx.restore();
+  }
+
+  drawDecorItem(ctx, kind, x, y) {
+    // 远景物件统一以暗色剪影呈现，强调层次而非细节。
+    if (kind === "tree-far") {
+      ctx.fillStyle = "#183c2d"; ctx.fillRect(x + 14, y, 9, 150); ctx.fillStyle = "#52be7b"; ctx.fillRect(x, y - 24, 38, 26); ctx.fillRect(x + 6, y - 44, 26, 22);
+    } else if (kind === "palace") {
+      ctx.fillStyle = "#7e302b"; ctx.fillRect(x, y + 20, 90, 40); ctx.fillRect(x + 8, y + 60, 74, 60); ctx.fillStyle = "#ef5c45"; ctx.fillRect(x + 34, y + 4, 22, 18); ctx.fillRect(x + 8, y + 8, 10, 12); ctx.fillRect(x + 72, y + 8, 10, 12);
+    } else if (kind === "mountain-gate") {
+      ctx.fillStyle = "#a48a67"; ctx.fillRect(x + 20, y + 30, 50, 90); ctx.fillRect(x + 10, y + 12, 10, 108); ctx.fillRect(x + 70, y + 12, 10, 108); ctx.fillStyle = "#cf9849"; ctx.fillRect(x + 14, y + 4, 62, 16);
+    } else if (kind === "blade-stele") {
+      ctx.fillStyle = "#8d9aa8"; ctx.fillRect(x + 22, y + 10, 6, 110); ctx.fillRect(x + 12, y, 26, 14); ctx.fillStyle = "#e7e4d6"; ctx.fillRect(x + 24, y + 2, 2, 18);
+    } else if (kind === "pavilion") {
+      ctx.fillStyle = "#4083a0"; ctx.fillRect(x + 8, y + 24, 64, 40); ctx.fillRect(x + 2, y + 64, 76, 44); ctx.fillStyle = "#8bcce0"; ctx.fillRect(x + 30, y + 4, 20, 22);
+    }
+  }
+
+  // 中景/前景装饰：更具体的国风意象，视差更快，仍不参与碰撞。
+  drawForegroundDecor(ctx, camera) {
+    if (!this.decor) return;
+    ctx.save();
+    // 中景（在平台后、敌人前）
+    ctx.globalAlpha = .4;
+    for (const [x, y, kind] of this.decor.mid) {
+      const sx = x - (camera * .5 % this.worldWidth);
+      for (let ox = sx; ox < this.width + 40; ox += this.worldWidth) {
+        this.drawMidItem(ctx, kind, ox, y);
+      }
+    }
+    ctx.restore();
+  }
+
+  drawMidItem(ctx, kind, x, y) {
+    if (kind === "root-pillar") {
+      ctx.fillStyle = "#214a38"; ctx.fillRect(x, y, 20, 185); ctx.fillStyle = "#52be7b"; ctx.fillRect(x - 6, y, 32, 10); ctx.fillRect(x + 2, y - 8, 16, 10);
+    } else if (kind === "lava-vent") {
+      ctx.fillStyle = "#7e302b"; ctx.fillRect(x, y, 26, 40); ctx.fillStyle = "#ef5c45"; ctx.fillRect(x + 6, y + 6, 14, 20); ctx.fillRect(x + 3, y - 6, 20, 8);
+    } else if (kind === "stone-lantern") {
+      ctx.fillStyle = "#a48a67"; ctx.fillRect(x + 6, y + 22, 12, 40); ctx.fillRect(x + 2, y + 16, 20, 8); ctx.fillRect(x + 4, y, 16, 18); ctx.fillStyle = "#cf9849"; ctx.fillRect(x + 7, y + 4, 10, 6);
+    } else if (kind === "ore-vein") {
+      ctx.fillStyle = "#526273"; ctx.fillRect(x, y, 18, 60); ctx.fillStyle = "#e7e4d6"; ctx.fillRect(x + 6, y + 10, 4, 30); ctx.fillRect(x + 10, y + 24, 4, 22);
+    } else if (kind === "water-reed") {
+      ctx.fillStyle = "#246d91"; ctx.fillRect(x + 8, y + 12, 5, 48); ctx.fillRect(x + 2, y + 20, 5, 40); ctx.fillStyle = "#8bcce0"; ctx.fillRect(x + 5, y, 11, 16);
+    }
+  }
+
+  // 前景物件与出口、检查点、危险区警示，均在平台与敌人之后绘制以保持可读。
+  drawSceneMarkers(ctx) {
+    // 前景物件（最快的视差，位于敌人后、玩家前的视觉层）
+    if (this.decor) {
+      ctx.save();
+      ctx.globalAlpha = .5;
+      for (const [x, y, kind] of this.decor.fore) {
+        const sx = x - (this.cameraX * .78 % this.worldWidth);
+        for (let ox = sx; ox < this.width + 40; ox += this.worldWidth) {
+          if (kind === "fern") { ctx.fillStyle = "#2f7552"; ctx.fillRect(ox, y, 18, 8); ctx.fillRect(ox + 5, y - 8, 3, 10); ctx.fillRect(ox + 12, y - 6, 3, 8); }
+          else if (kind === "ember-rock") { ctx.fillStyle = "#5f2428"; ctx.fillRect(ox, y, 20, 10); ctx.fillStyle = "#ef5c45"; ctx.fillRect(ox + 5, y - 4, 6, 4); }
+          else if (kind === "stone-step") { ctx.fillStyle = "#765638"; ctx.fillRect(ox, y, 24, 8); ctx.fillRect(ox + 2, y + 8, 20, 6); }
+          else if (kind === "sword-shard") { ctx.fillStyle = "#91a8b8"; ctx.fillRect(ox + 8, y - 16, 4, 18); ctx.fillStyle = "#dfad4c"; ctx.fillRect(ox + 7, y - 4, 6, 6); }
+          else if (kind === "wave-ripple") { ctx.fillStyle = "#8bcce0"; ctx.fillRect(ox, y, 22, 3); ctx.fillRect(ox + 6, y - 4, 14, 2); }
+        }
+      }
+      ctx.restore();
+    }
+    // 检查点锚点：旗标提示途中已到达的位置。
+    if (!this.practice && Number.isFinite(this.checkpoint)) {
+      const sx = this.checkpoint - this.cameraX;
+      if (sx > -40 && sx < this.width + 40) {
+        ctx.fillStyle = "#6b5436"; ctx.fillRect(sx - 2, this.floorY - 44, 4, 44);
+        ctx.fillStyle = "#dfad4c"; ctx.fillRect(sx + 2, this.floorY - 44, 14, 8);
+      }
+    }
+    // 出口标记：首领入口方向，随着清怪进度由暗转亮。
+    if (!this.practice && Number.isFinite(this.exitX)) {
+      const sx = this.exitX - this.cameraX;
+      if (sx > -60 && sx < this.width + 60) {
+        const remaining = this.enemies.filter(e => !e.dead).length;
+        const lit = remaining <= 1;
+        ctx.globalAlpha = lit ? .9 + Math.sin(this.elapsed * 4) * .1 : .4;
+        ctx.fillStyle = lit ? "#dfad4c" : "#6b5436";
+        ctx.fillRect(sx - 4, this.floorY - 70, 8, 70);
+        ctx.fillStyle = "#f1eadb"; ctx.fillRect(sx - 1, this.floorY - 72, 3, 5);
+        ctx.globalAlpha = 1;
+      }
+    }
+    // 危险区上方警示：脉冲色带，让危险段在地面与安全区之间可区分。
+    this.hazards.forEach(hazard => {
+      const sx = hazard.x - this.cameraX;
+      if (sx + hazard.w < -20 || sx > this.width + 20) return;
+      const active = Math.sin(this.elapsed * 3) > .45;
+      ctx.fillStyle = this.element.color;
+      ctx.globalAlpha = active ? .4 : .14;
+      for (let x = Math.max(sx, -10); x < Math.min(sx + hazard.w, this.width + 10); x += 20) {
+        ctx.fillRect(x, this.floorY - 34, 12, 4);
+      }
+      ctx.globalAlpha = 1;
+    });
   }
 
   drawPlatform(ctx, platform) {
