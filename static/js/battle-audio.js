@@ -7,6 +7,8 @@
     player_blocked: { wave: "triangle", from: 260, to: 130, gain: .018, duration: .075, priority: 2 },
     player_parried: { wave: "triangle", from: 740, to: 420, gain: .025, duration: .085, priority: 3 },
     player_hurt: { wave: "sawtooth", from: 115, to: 60, gain: .018, duration: .09, priority: 2 },
+    wood_fire_mark: { wave: "triangle", from: 450, to: 250, gain: .010, duration: .08, priority: 0, singleLayer: true },
+    wood_fire_ignite: { wave: "sawtooth", from: 625, to: 180, gain: .011, duration: .10, priority: 0, singleLayer: true },
   };
 
   function createPlayer({ createContext, enabled = () => true }) {
@@ -64,7 +66,7 @@
           oscillator.onended = () => release(voice);
           // 一个事件最多三层，资源上限仍按四个声组管理。
           // 无外部采样时使用原有合成音作为可离线运行的回退。
-          if(event.type!=='slash_started')for(const [ratio,wave,level] of [[.5,'sine',.25],[2.1,'triangle',.2]]) {
+          if(event.type!=='slash_started' && !profile.singleLayer)for(const [ratio,wave,level] of [[.5,'sine',.25],[2.1,'triangle',.2]]) {
             // 先登记部分构建状态，后续节点创建失败也能释放已分配资源。
             const layer={oscillator:null,gain:null};voice.layers.push(layer);
             const o=layer.oscillator=context.createOscillator();

@@ -225,7 +225,7 @@ test('070 Li E consumes only its surviving marked direct targets',()=>{
   unmarked.x=500;
   lethal.hp=1;
   const hits=[];
-  g.events.subscribe(e=>{if(e.action_id==='journey_li')hits.push(e);});
+  g.events.subscribe(e=>{if(e.type==='enemy_hit'&&e.action_id==='journey_li')hits.push(e);});
 
   castFireE(g);
   assert.deepEqual(hits.map(hit=>hit.target_id),[lethal.id,unmarked.id]);
@@ -244,7 +244,7 @@ test('070 Li E consumes only its surviving marked direct targets',()=>{
   assert.equal(g.woodMarks.size,0);
 });
 
-test('070 new Q preserves a burning branch and repeated E consumes the new mark without extending it',()=>{
+test('070 Q leaves no second mark on burning targets and repeated E cannot extend the branch',()=>{
   const g=woodFirePractice();
   const [target]=g.enemies;
   castWoodQ(g);
@@ -255,7 +255,7 @@ test('070 new Q preserves a burning branch and repeated E consumes the new mark 
 
   step(g,1.15);
   castWoodQ(g);
-  assert.equal(g.woodMarks.has(target.id),true);
+  assert.equal(g.woodMarks.has(target.id),false);
   assert.equal(g.burningBranches.get(target.id),expiresAt);
   step(g,.21);
   const hpBefore=target.hp;
@@ -309,7 +309,7 @@ test('070 Li E checks mark expiry at impact across the exact simulation boundary
     step(g,expiry-windup+offset-g.elapsed);
     assert.equal(g.woodMarks.has(target.id),true,'mark exists when E starts');
     const hits=[];
-    g.events.subscribe(e=>{if(e.action_id==='journey_li')hits.push(e);});
+    g.events.subscribe(e=>{if(e.type==='enemy_hit'&&e.action_id==='journey_li')hits.push(e);});
     releaseE(g);
     assert.equal(hits.length,1);
     assert.ok(Math.abs(hits[0].time-expiry-offset)<1e-9);
@@ -480,4 +480,130 @@ test('lift survives version-two terrain resolution and boss stays grounded',()=>
   step(g,.75);assert.equal(e.y,480-e.h);assert.equal(e.swordLift,undefined);
   const boss=make();boss.enemies[0].kind='boss';boss.enemies[0].x=395;boss.keys.add('down');press(boss,'slash');step(boss,.2);
   assert.equal(boss.enemies[0].swordLift,undefined);
+});
+
+function prepareThird(g) {
+  g.player.combo = 2;
+  g.player.lastSlashAt = g.elapsed;
+}
+
+test('070 complete Q/E/J chain pays one finisher, with original burn and Qi', t => {
+  function run(enabled, kind, hp = 10000, slots = 2) {
+    const g = woodFirePractice('pounce', enabled);
+    g.stats = {...g.stats, crit:0, qiRegen:0};
+    if (slots === 0) g.lab.skills[0] = null;
+    if (slots < 2) g.lab.skills[1] = null;
+    const startingQi = g.player.qi;
+    const special = kind === 'elite' ? 'guard' : kind;
+    const target = g.enemy(kind === 'boss' ? 'boss' : 'melee', kind, 435, hp, special);
+    g.enemies = [target];
+    const events = [];
+    let defeatedAt = null;
+    g.events.subscribe(event => {
+      events.push(event);
+      if (event.type === 'enemy_hit' && target.hp <= 0 && defeatedAt === null) defeatedAt = event.time;
+    });
+    castWoodQ(g);
+    step(g, .22);
+    castFireE(g);
+    step(g, .23);
+    for (let hit = 0; hit < 3; hit += 1) {
+      press(g, 'slash');
+      step(g, .32);
+    }
+    step(g, 3);
+    return {
+      marks: events.filter(e => e.type === 'wood_fire_mark').length,
+      ignitions: events.filter(e => e.type === 'wood_fire_ignite').length,
+      hits: events.filter(e => e.type === 'enemy_hit'),
+      netQi: g.player.qi - startingQi, hp: target.hp, defeatedAt, branches: g.burningBranches?.size ?? 0,
+    };
+  }
+  for (const [kind, bonus] of [['melee', 6], ['elite', 6*.82], ['boss', 3]]) {
+    const off = run(false, kind), on = run(true, kind);
+    const finish = on.hits.filter(e => e.outcome === 'wood_fire_finish');
+    assert.equal(finish.length, 1, kind);
+    assert.equal(finish[0].combo, 3);
+    assert.equal(on.marks, 1);
+    assert.equal(on.ignitions, 1);
+    assert.equal(on.branches, 0);
+    assert.equal(on.hits.length, off.hits.length);
+    assert.equal(on.netQi, off.netQi);
+    assert.ok(Math.abs(off.hp-on.hp-bonus)<1e-8);
+    assert.deepEqual(on.hits.filter(e=>e.periodic).map(e=>e.amount),off.hits.filter(e=>e.periodic).map(e=>e.amount));
+    const third = off.hits.findIndex(e => e.action_id==='slash' && e.combo===3);
+    const damageAtThird = off.hits.slice(0, third+1).reduce((total, e)=>total+e.amount, 0);
+    const threshold = damageAtThird + bonus / 2;
+    const limitedOff = run(false, kind, threshold), limitedOn = run(true, kind, threshold);
+    assert.equal(limitedOn.defeatedAt, finish[0].time);
+    assert.ok(limitedOff.defeatedAt === null || limitedOff.defeatedAt > limitedOn.defeatedAt);
+    const controls = [run(false,kind,10000,0),run(false,kind,10000,1),off,on];
+    assert.ok(controls[0].hp>controls[1].hp && controls[1].hp>off.hp && off.hp>on.hp);
+    t.diagnostic(JSON.stringify({kind, damage:controls.map(c=>+(10000-c.hp).toFixed(2)),
+      netQi:controls.map(c=>c.netQi), hitCount:on.hits.length, extra:+(off.hp-on.hp).toFixed(2),
+      threshold:+threshold.toFixed(2), limitedOff:limitedOff.defeatedAt, limitedOn:limitedOn.defeatedAt}));
+  }
+});
+
+test('070 third slash picks nearest, breaks tied centers by ID, and ignores later contacts', () => {
+  function check(tied) {
+    const g = woodFirePractice();
+    g.stats = {...g.stats, crit:0};
+    const high = g.enemy('melee', 'high', 455, 1000, 'melee');
+    const low = g.enemy('melee', 'low', tied ? 455 : 470, 1000, 'melee');
+    high.id = 'enemy-z'; low.id = 'enemy-a';
+    const later = g.enemy('melee', 'late', 800, 1000, 'melee');
+    g.enemies = [high, low, later];
+    const events = [];
+    g.events.subscribe(e => { if (e.type==='enemy_hit' && e.action_id==='slash') events.push(e); });
+    for (const e of g.enemies) g.burningBranches.set(e.id, 2);
+    prepareThird(g);
+    press(g, 'slash');
+    step(g, .11);
+    later.x = 442;
+    step(g, .10);
+    const selected = tied ? low : high;
+    assert.deepEqual(events.map(e=>e.target_id), [high.id, low.id, later.id]);
+    assert.deepEqual(events.filter(e=>e.outcome==='wood_fire_finish').map(e=>e.target_id), [selected.id]);
+    assert.equal(g.burningBranches.size, 2);
+  }
+  check(false);
+  check(true);
+});
+
+test('070 a lethal critical finisher adds its fixed amount after crit and before guard reduction', () => {
+  const g = woodFirePractice();
+  g.stats = {...g.stats, crit:1};
+  const target = g.enemy('melee','guard',440,1,'guard');
+  g.enemies = [target];
+  g.burningBranches.set(target.id, 2);
+  const events = [];
+  g.events.subscribe(e=>{if(e.type==='enemy_hit')events.push(e);});
+  prepareThird(g);
+  press(g,'slash');
+  step(g,.16);
+  assert.equal(events.length,1);
+  assert.equal(events[0].outcome,'wood_fire_finish');
+  assert.equal(events[0].critical,true);
+  assert.ok(Math.abs(events[0].amount - (g.stats.attack*1.34*1.75+6)*.82)<1e-8);
+  assert.equal(target.dead,true);
+  assert.equal(g.burningBranches.size,0);
+});
+
+test('070 third slash expiry, misses, counters and derived slashes cannot cash out', () => {
+  for (const type of ['expired','miss','counter','lift']) {
+    const g = woodFirePractice();
+    const [target] = g.enemies;
+    target.x = type==='miss' ? 800 : 433;
+    g.burningBranches.set(target.id, type==='expired' ? .04 : 2);
+    const hits = [];
+    g.events.subscribe(e=>{if(e.type==='enemy_hit')hits.push(e);});
+    prepareThird(g);
+    if (type==='counter') g.player.counterWindow=.5;
+    if (type==='lift') g.keys.add('down');
+    press(g,'slash');
+    step(g,.32);
+    assert.equal(hits.some(e=>e.outcome==='wood_fire_finish'),false,type);
+    assert.equal(g.burningBranches.has(target.id),type!=='expired',type);
+  }
 });

@@ -266,6 +266,10 @@ window.addEventListener('load',async()=>{
   if(screen==='map'){$('.village-hud [data-go=atlas]').click();await idle();}
   if(screen==='board'){$('.village-hud [data-go=journey]').click();await idle();}
   if(screen==='battle'){$('.village-hud [data-go=atlas]').click();await idle();$('[data-realm=fire]').click();$('[data-enter-route=ridge]').click();await until(()=>activeGame?.journey,'final battle');await idle();}
+  if(screen==='wood-fire'){
+   phase='070 wood fire';
+   await DaoBladeWoodFire070({$,check,until,idle,proof});
+  }
   if(screen==='li-q-formal'){
    phase='069 formal Li Q';
    await DaoBladeFormalLiQ069({$,check,until,idle,proof});
@@ -384,7 +388,7 @@ window.addEventListener('load',async()=>{
 """
 
 
-PROBE_FILES = ('recovery059.js', 'audio059.js', 'fallback059.js', 'realms059.js', 'readability060.js', 'asset-load063.js', 'world-scope064.js', 'weak-network065.js', 'art-audit066.js', 'threat-labels066.js', 'li-q-formal069.js')
+PROBE_FILES = ('recovery059.js', 'audio059.js', 'fallback059.js', 'realms059.js', 'readability060.js', 'asset-load063.js', 'world-scope064.js', 'weak-network065.js', 'art-audit066.js', 'threat-labels066.js', 'li-q-formal069.js', 'wood-fire070.js')
 SCRIPT = (
     'globalThis.DaoBladeBenchmarkBaseline=' + json.dumps(BASELINE_COMMIT) + ';\n'
     + 'globalThis.DaoBladeBenchmarkHeaded=' + json.dumps(HEADED) + ';\n'

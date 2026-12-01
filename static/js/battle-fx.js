@@ -66,7 +66,8 @@
       if(e.sequence<=(this.seen.get(e.battle_id)||0))return;this.seen.set(e.battle_id,e.sequence);
       if(this.seen.size>16)this.seen.delete(this.seen.keys().next().value);
       if(this.status!=='ready'||e.periodic||!['enemy_hit','player_parried'].includes(e.type))return;
-      const element=['metal','wood','water','fire','earth'].includes(e.element)?e.element:'metal';
+      const element = e.outcome === 'wood_fire_finish' ? 'fire'
+        : ['metal','wood','water','fire','earth'].includes(e.element) ? e.element : 'metal';
       const key=(e.type==='player_parried'?'parry':'hit-spark')+'-'+element;
       if(!this.images[key])return;
       this.items.push({key,at:this.time,x:e.position[0],y:e.position[1],duration:e.type==='player_parried'?.32:.22});

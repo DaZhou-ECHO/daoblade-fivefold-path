@@ -14,14 +14,14 @@
   panel.innerHTML=`<div class="sword-config-head"><h3>合剑谱</h3><span id="sword-save-state"></span></div><div id="sword-pair-controls"><button type="button" data-sword-role="0">选主宫</button><button type="button" data-sword-role="1">选副宫</button><button type="button" id="sword-swap">交换主副</button></div><div id="sword-current"></div><div class="sword-config-actions"><button type="button" id="sword-equip">将此式配入草稿</button><button type="button" id="sword-try">试此式</button><button type="button" id="sword-try-draft">试当前草稿</button><button type="button" id="sword-beads">调珠与心法说明</button></div><p id="sword-error" role="status"></p><div id="sword-catalog" aria-label="八式剑谱"></div>`;
   workspace.append(panel);
   const arena=document.createElement('section');arena.id='sword-arena';arena.hidden=true;
-  arena.innerHTML=`<header><strong id="sword-arena-title">演武</strong><button type="button" id="sword-arena-close">收剑 · Esc</button></header><div class="sword-arena-controls"><label>对手 <select id="sword-target"><option value="pounce">近身扑击</option><option value="surround">前后夹击</option><option value="boss">首领抗性</option></select></label><button type="button" id="sword-wood-fire-experiment" aria-pressed="false">木主火副实验：关</button><button type="button" id="sword-reset">复位</button><button type="button" id="sword-pause">暂停／继续</button></div><canvas id="sword-canvas" tabindex="0" width="960" height="540" aria-label="演武场，使用当前绑定按键操作"></canvas><p id="sword-arena-status" role="status"></p><p>点击场景后使用已绑定按键。下＋普攻挑剑／坠剑，长按剑气蓄力，松开出剑。实验打开时固定震 Q、离 E，仅限本演武。</p>`;
+  arena.innerHTML=`<header><strong id="sword-arena-title">演武</strong><button type="button" id="sword-arena-close">收剑 · Esc</button></header><div class="sword-arena-controls"><label>对手 <select id="sword-target"><option value="pounce">近身扑击</option><option value="surround">前后夹击</option><option value="boss">首领抗性</option></select></label><button type="button" id="sword-wood-fire-experiment" aria-pressed="false">木主火副实验：关</button><label id="sword-wood-fire-scene" hidden>场景 <select id="sword-wood-fire-realm"><option value="fire">火境</option><option value="wood">木境</option></select></label><button type="button" id="sword-reset">复位</button><button type="button" id="sword-pause">暂停／继续</button></div><canvas id="sword-canvas" tabindex="0" width="960" height="540" aria-label="演武场，使用当前绑定按键操作"></canvas><p id="sword-arena-status" role="status"></p><p>点击场景后使用已绑定按键。下＋普攻挑剑／坠剑，长按剑气蓄力，松开出剑。实验开启后，震 Q 留木印（4 秒），离 E 点燃同一目标（2 秒），普通第三剑收束。</p>`;
   workspace.append(arena);
   const name=id=>snapshot?.config.palaces.find(p=>p.id===id)?.name||'空位';
   const recipe=()=>snapshot?.config.combos?.find(c=>c.id===selected);
   const editable=()=>snapshot&&!snapshot.busy&&!snapshot.blocked&&!snapshot.migrationRequired&&!snapshot.state.active_trial;
   function stop(){
-    serial++;root.cancelAnimationFrame(frame);if(game){game.clearInput();game.disposed=true;game.endBattleEvents('practice_closed');game.feedbackLayer?.clear();game.enemyArt?.clear();game=null;}
-    woodFireExperiment=false;$('sword-wood-fire-experiment').setAttribute('aria-pressed','false');$('sword-wood-fire-experiment').textContent='木主火副实验：关';
+    serial++;root.cancelAnimationFrame(frame);if(game){game.clearInput();game.disposed=true;game.endBattleEvents('practice_closed');game.feedbackLayer?.clear();game.enemyArt?.clear();game=null;root.DaoBladeSwordUI.game=null;}
+    woodFireExperiment=false;$('sword-wood-fire-scene').hidden=true;$('sword-wood-fire-realm').value='fire';$('sword-wood-fire-experiment').setAttribute('aria-pressed','false');$('sword-wood-fire-experiment').textContent='木主火副实验：关';
     arena.hidden=true;panel.hidden=false;document.body.classList.remove('sword-practicing');returnFocus?.focus?.({preventScroll:true});
   }
   function render(){
@@ -63,7 +63,7 @@
   let practiceCompiled=null,borrowed=false;
   function resetArena(){
     if(game){game.clearInput();game.disposed=true;game.endBattleEvents('practice_reset');game.feedbackLayer?.clear();game.enemyArt?.clear();}
-    game=root.DaoBladeCreateSwordPractice(practiceCompiled,$('sword-canvas'),$('sword-target').value,{woodFirePrototype:woodFireExperiment});
+    game=root.DaoBladeCreateSwordPractice(practiceCompiled,$('sword-canvas'),$('sword-target').value,{woodFirePrototype:woodFireExperiment,realm:$('sword-wood-fire-realm').value});
     root.DaoBladeSwordUI.game=game;
     $('sword-arena-title').textContent=woodFireExperiment?'隔离实验 · 震 Q / 离 E':(borrowed?'一级借用 · ':'草稿实装 · ')+(practiceCompiled.combo?.name||'双主动试剑');
     $('sword-canvas').focus();
@@ -96,7 +96,8 @@
   root.addEventListener('blur',()=>{if(game){game.pause=true;game.clearInput();}});
   $('sword-pause').onclick=()=>{if(game){game.pause=!game.pause;game.clearInput();if(!game.pause)$('sword-canvas').focus();}};
   $('sword-pause').onpointerdown=e=>e.preventDefault();
-  $('sword-wood-fire-experiment').onclick=()=>{woodFireExperiment=!woodFireExperiment;$('sword-wood-fire-experiment').setAttribute('aria-pressed',String(woodFireExperiment));$('sword-wood-fire-experiment').textContent=`木主火副实验：${woodFireExperiment?'开':'关'}`;resetArena();};
+  $('sword-wood-fire-realm').onchange=()=>{if(woodFireExperiment)resetArena();};
+  $('sword-wood-fire-experiment').onclick=()=>{woodFireExperiment=!woodFireExperiment;$('sword-wood-fire-scene').hidden=!woodFireExperiment;$('sword-wood-fire-experiment').setAttribute('aria-pressed',String(woodFireExperiment));$('sword-wood-fire-experiment').textContent=`木主火副实验：${woodFireExperiment?'开':'关'}`;resetArena();};
   $('sword-arena-close').onclick=stop;$('sword-target').onchange=resetArena;$('sword-reset').onclick=resetArena;
   $('sword-equip').onclick=equip;$('sword-try').onclick=()=>practice(false);$('sword-try-draft').onclick=()=>practice(true);
   $('sword-beads').onclick=()=>{const editor=document.querySelector('.scene-node-editor');editor.classList.toggle('sword-drawer-open');$('sword-beads').setAttribute('aria-expanded',String(editor.classList.contains('sword-drawer-open')));};

@@ -103,3 +103,21 @@ test('059 later layer construction failure releases every oscillator and gain',(
   assert.equal(audio.status.active_sources,0);assert.ok(c.oscillators.every(o=>o.disconnected));assert.ok(c.gains.every(g=>g.disconnected));
  }
 });
+
+test('070 确认木印和引燃各用独立轻声，满足去重、限频和静音',()=>{
+  const context=audioContext();
+  let enabled=true;
+  const audio=createPlayer({createContext:()=>context,enabled:()=>enabled});
+  assert.equal(audio.play(event("wood_fire_mark",1)),true);
+  assert.equal(audio.play(event("wood_fire_mark",1)),false);
+  assert.equal(audio.play(event("wood_fire_mark",2)),false);
+  assert.equal(audio.play(event("wood_fire_ignite",3)),true);
+  assert.deepEqual(context.oscillators.map(o=>o.type),["triangle","sawtooth"]);
+  enabled=false;
+  context.currentTime=.2;
+  assert.equal(audio.play(event("wood_fire_ignite",4)),false);
+  enabled=true;
+  assert.equal(audio.play(event("wood_fire_ignite",4)),false);
+  assert.equal(audio.play({...event("enemy_hit",5),periodic:true}),false);
+  assert.equal(audio.status.active_sources,2);
+});

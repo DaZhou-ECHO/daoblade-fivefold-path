@@ -666,7 +666,8 @@ globalThis.DaoBladeWoodFirePrototypeFixture=WOOD_FIRE_PROTOTYPE_FIXTURE;
 globalThis.DaoBladeCreateSwordPractice = (compiled,canvas,target="pounce",options={}) => {
   const woodFirePrototype=options.woodFirePrototype===true;
   const labCompiled=woodFirePrototype?woodFirePrototypeCompiled(compiled):compiled;
-  const g=new BattleGame("fire",{swordPractice:true,practice:true,labCompiled,canvas,woodFirePrototype});
+  const realm = woodFirePrototype && options.realm === "wood" ? "wood" : "fire";
+  const g=new BattleGame(realm,{swordPractice:true,practice:true,labCompiled,canvas,woodFirePrototype});
   g.level={...g.level,version:1,shortcuts:[],required_ids:[]};
   g.floorY=480;g.worldWidth=960;g.cameraX=0;
   g.platforms=[{id:"practice-floor",x:0,y:480,w:960,h:100,collision:"floor"}];
@@ -689,6 +690,7 @@ class BattleGame {
     if(this.woodFirePrototype&&!this.swordPractice)throw new Error("木火实验只能在隔离演武中启用");
     this.woodMarks = this.woodFirePrototype ? new Map() : null;
     this.burningBranches = this.woodFirePrototype ? new Map() : null;
+    this.burningBranchAttackId = -1;
     this.practice = Boolean(options.practice || this.bossPractice || this.swordPractice);
     this.labRun=Boolean(options.labTrial);
     this.labTrial=options.labTrial||null;
@@ -1409,13 +1411,16 @@ class BattleGame {
       const progress = 1 - p.slash / p.slashDuration;
       const active = this.combatV2?CONTROLLER.phase(p)==="active":progress > .18 && progress < .78;
       const range = this.combatV2?CONTROLLER.config.slash[p.combo-1].range:(p.combo === 3 ? (this.stats.primary === "metal" ? 132 : 104) : 82) + (this.stats.secondary === "metal" ? 10 : 0); const left = p.face > 0 ? p.x + p.w - 4 : p.x - range + 4;
-      this.enemies.filter(e => active && !e.dead && e.lastHit !== p.attackId && this.overlap(left, p.y + 4, range, 62, e.x, e.y, e.w, e.h)).forEach(e => {
+      const targets = this.enemies.filter(e => active && !e.dead && e.lastHit !== p.attackId && this.overlap(left, p.y + 4, range, 62, e.x, e.y, e.w, e.h));
+      const finishingTarget = this.woodFirePrototype ? this.burningBranchTarget(targets) : null;
+      targets.forEach(e => {
         e.lastHit = p.attackId;
         let damage = this.stats.attack * [1, 1, 1.12, 1.34][p.combo] * (1 + (this.stats.affixes.attack || 0) / 100)
           * (this.journey?1+(this.lab.training?.sword||0)*.03:1);
         const crit = Math.random() < this.stats.crit;
         if (crit) damage *= 1.75;
-        this.hitEnemy(e, damage * (p.counterAttack ? 1.35 : 1) * (p.nextSlashBuff ? 1.35 : 1), crit, false, "slash");
+        const slashDamage = damage * (p.counterAttack ? 1.35 : 1) * (p.nextSlashBuff ? 1.35 : 1);
+        this.hitEnemy(e, slashDamage, crit, false, "slash", null, e === finishingTarget);
         p.nextSlashBuff = 0;
         p.qi = Math.min(this.stats.qiMax, p.qi + 3 + (this.stats.secondary === "water" ? 1 : 0));
       });
@@ -1678,7 +1683,24 @@ class BattleGame {
     this.projectiles = this.projectiles.filter(shot => shot.life > 0 && shot.x > -100 && shot.x < this.worldWidth + 100);
   }
 
-  hitEnemy(enemy, damage, crit = false, dot = false, kind = "skill", skillElement = null) {
+  burningBranchTarget(targets) {
+    const p = this.player;
+    if (!this.burningBranches?.size || p.combo !== 3 || p.counterAttack || this.burningBranchAttackId === p.attackId) return null;
+    let closest = null, shortest = Infinity;
+    for (const enemy of targets) {
+      if (!this.burningBranches.has(enemy.id)) continue;
+      const dx = enemy.x + enemy.w / 2 - p.x - p.w / 2;
+      const dy = enemy.y + enemy.h / 2 - p.y - p.h / 2;
+      const distance = dx * dx + dy * dy;
+      if (distance < shortest || (distance === shortest && enemy.id < closest.id)) {
+        closest = enemy;
+        shortest = distance;
+      }
+    }
+    return closest;
+  }
+
+  hitEnemy(enemy, damage, crit = false, dot = false, kind = "skill", skillElement = null, finishBurningBranch = false) {
     if (this.finished || enemy.dead) return;
     const p = this.player;
     if (!dot) {
@@ -1730,6 +1752,11 @@ class BattleGame {
       if (kind === "slash" && p.flameBuff > 0) { enemy.burn = Math.max(enemy.burn, 2.5); p.flameBuff = 0; }
     }
     if(this.journey&&!dot&&kind==="slash"&&this.lab.minds.includes("zhen"))enemy.x=clamp(enemy.x+p.face*(enemy.kind==="boss"?1+this.journeyMindLevel("zhen"):6+4*this.journeyMindLevel("zhen")),40,this.worldWidth-80);
+    const branchFinished = finishBurningBranch && this.burningBranches?.delete(enemy.id);
+    if (branchFinished) {
+      this.burningBranchAttackId = p.attackId;
+      damage += enemy.kind === "boss" ? 3 : 6;
+    }
     if (!dot && enemy.variant === "guard") damage *= .82;
     if (!dot && enemy.kind === "boss" && this.realmKey === "earth" && ["idle", "windup"].includes(enemy.attackState) && Math.sign(p.x + p.w / 2 - enemy.x - enemy.w / 2) === enemy.face) damage *= .7;
     if ((this.stats.affixes.burst || 0) && enemy.hp / enemy.maxHp < .3) damage *= 1 + this.stats.affixes.burst / 100;
@@ -1738,7 +1765,8 @@ class BattleGame {
     if(damage>0&&enemy.kind!=="dummy")enemy.engaged=true;
     enemy.hp -= damage; enemy.hurt = .16; this.burst(enemy.x + enemy.w / 2, enemy.y + enemy.h / 2, crit ? "#fff0a5" : this.element.color, dot ? 0 : crit ? 12 : 6);
     this.emitBattleEvent("enemy_hit", { element: skillElement || this.stats.primary, target_id: enemy.id, action_id: kind, attack_id: kind === "slash" ? p.attackId : 0,
-      phase: "impact", position: [enemy.x + enemy.w / 2, enemy.y + enemy.h / 2], amount: damage, critical: crit, periodic: dot, combo: kind === "slash" ? p.combo : 0 });
+      phase: "impact", position: [enemy.x + enemy.w / 2, enemy.y + enemy.h / 2], amount: damage, critical: crit, periodic: dot, combo: kind === "slash" ? p.combo : 0,
+      outcome: branchFinished ? "wood_fire_finish" : null });
     if (!dot) { this.hitStop = Math.max(this.hitStop, .026); this.screenShake = Math.max(this.screenShake, .11); }
     if (enemy.hp <= 0) {
       if (enemy.kind === "dummy") { enemy.hp = enemy.maxHp; return; }

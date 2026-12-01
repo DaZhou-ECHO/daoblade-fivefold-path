@@ -125,5 +125,10 @@ async function connect(debuggerUrl){
   if(['character','effects','monsters','threat-active'].includes(item.name)&&item.png.startsWith('data:image/png;base64,'))
    fs.writeFileSync(require('node:path').join(require('node:path').dirname(shot),'066-'+item.name+'.png'),Buffer.from(item.png.split(',')[1],'base64'));
  }
+ const woodFireShots=await evaluate('window.__woodFire070Shots||[]');
+ for(const item of woodFireShots){
+  if(['fire-wood-mark','fire-burning','wood-wood-mark','wood-burning'].includes(item.name)&&item.png.startsWith('data:image/png;base64,'))
+   fs.writeFileSync(require('node:path').join(require('node:path').dirname(shot),'070-'+item.name+'.png'),Buffer.from(item.png.split(',')[1],'base64'));
+ }
  const img=await call('Page.captureScreenshot',{format:'png'});fs.writeFileSync(shot,Buffer.from(img.data,'base64'));page.close();console.log(JSON.stringify({title,metrics,compositor}));process.exit(title==='PASS_048'?0:1);
 })().catch(e=>{console.error(e);process.exit(1);});

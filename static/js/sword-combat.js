@@ -8,11 +8,15 @@
   const BURNING_BRANCH_DURATION = 2;
   const soloLi = (g, cast) => cast?.slot === 0 && cast.skill.id === "li" && !g.lab.combo;
 
+  const woodFireEnabled = g => Boolean(g.woodMarks && g.lab.skills[0]?.id === "zhen" && g.lab.skills[1]?.id === "li");
+  const liPoseCast = (g, cast) => soloLi(g, cast)
+    || (cast?.slot === 1 && cast.skill.id === "li" && woodFireEnabled(g));
+
   // 从现有施法与释放记录投影动作阶段，绘制不持有计时器。
   function liAction(g) {
     const p = g.player;
     if (p.swordPose !== "li" || p.qiCast <= 0) return null;
-    if (soloLi(g, g.swordCast)) {
+    if (liPoseCast(g, g.swordCast)) {
       return {liPhase:"windup", liProgress:1 - g.swordCast.remaining / CAST_WINDUP};
     }
     const released = g.swordEffects?.find(effect => effect.kind === "li_release");
@@ -77,15 +81,21 @@
       p.shield=Math.max(p.shield,12);p.shieldTime=3;
       g.swordShield={kind:"base",remaining:3,main:slot===0};
     }
-    const woodFire = g.woodMarks && g.lab.skills[0]?.id === "zhen" && g.lab.skills[1]?.id === "li";
+    const woodFire = woodFireEnabled(g);
     for(const e of targets){
       g.hitEnemy(e,cast.damage,false,false,"journey_"+skill.id,skill.element);
       if(e.dead)continue;
-      if(woodFire&&slot===0&&skill.id==="zhen"&&e.hp>0)g.woodMarks.set(e.id,g.elapsed+WOOD_MARK_DURATION);
+      if (woodFire && slot === 0 && skill.id === "zhen" && e.hp > 0 && !g.burningBranches.has(e.id)) {
+        g.woodMarks.set(e.id, g.elapsed + WOOD_MARK_DURATION);
+        g.emitBattleEvent("wood_fire_mark", {target_id:e.id, action_id:"journey_zhen", element:"wood", phase:"mark",
+          position:[center(e), e.y + e.h / 2]});
+      }
       if(skill.id==="li"){
         e.labBurn=3;e.labBurnTick=1;
-        if(woodFire&&slot===1&&e.hp>0&&g.woodMarks.delete(e.id)&&!g.burningBranches.has(e.id)){
-          g.burningBranches.set(e.id,g.elapsed+BURNING_BRANCH_DURATION);
+        if (woodFire && slot === 1 && e.hp > 0 && g.woodMarks.delete(e.id)) {
+          g.burningBranches.set(e.id, g.elapsed + BURNING_BRANCH_DURATION);
+          g.emitBattleEvent("wood_fire_ignite", {target_id:e.id, action_id:"journey_li", element:"fire", phase:"ignite",
+            position:[center(e), e.y + e.h / 2]});
         }
       }
       if(skill.id==="kan")e.slow=Math.max(e.slow,e.kind==="boss"?.8:2);
@@ -97,7 +107,7 @@
       const crossed=targets.find(e=>(center(e)-(before+p.w/2))*(center(e)-center(p))<0);
       if(skill.id!=="xun"||crossed)arm(g,crossed||targets[0],before);
     }
-    const kind = soloLi(g, cast) ? "li_release" : "flash";
+    const kind = liPoseCast(g, cast) ? "li_release" : "flash";
     effect(g,{kind,x:center(p),y:p.y+p.h/2,range:skill.id==="kun"?170:skill.range,face:p.face,color:elementColor(skill.element),duration:.24});
   }
   function elementColor(id){return {fire:"#fa9365",wood:"#8ec9a0",earth:"#dec083",metal:"#e6e2ba",water:"#88d4e3"}[id]||"#e8da9f";}
@@ -239,7 +249,37 @@
       ctx.fillRect(34, 0, 12, 3);
     } finally { ctx.restore(); }
   }
+  function drawWoodFireStates(g, ctx) {
+    if (!g.woodMarks?.size && !g.burningBranches?.size) return;
+    for (const enemy of g.enemies) {
+      if (enemy.dead) continue;
+      const branch = g.burningBranches.get(enemy.id);
+      const expiresAt = branch ?? g.woodMarks.get(enemy.id);
+      if (!(expiresAt > g.elapsed)) continue;
+      const x = Math.round(center(enemy)), y = Math.round(enemy.y + enemy.h + 3);
+      const width = Math.ceil(20 * (expiresAt - g.elapsed) / (branch ? BURNING_BRANCH_DURATION : WOOD_MARK_DURATION));
+      ctx.save();
+      try {
+        // 小标记贴在目标脚边，敌人前摇和地形提示仍会在之后绘制。
+        ctx.fillStyle = "#141c23";
+        ctx.fillRect(x - 12, y - 9, 24, 14);
+        ctx.fillStyle = "#a7e09b";
+        ctx.fillRect(x - 1, y - 7, 2, 8);
+        ctx.fillRect(x - 6, y - 5, 6, 2);
+        ctx.fillRect(x + 1, y - 3, 5, 2);
+        if (branch) {
+          ctx.fillStyle = "#ffc278";
+          ctx.fillRect(x - 6, y - 8, 2, 4);
+          ctx.fillRect(x + 4, y - 7, 2, 5);
+        }
+        ctx.fillStyle = branch ? "#ffc278" : "#a7e09b";
+        ctx.fillRect(x - 10, y + 2, width, 2);
+      } finally { ctx.restore(); }
+    }
+  }
+
   function draw(g,ctx){
+    drawWoodFireStates(g,ctx);
     if(g.swordCharge){
       const p=g.player,progress=Math.min(1,g.swordCharge.elapsed/.45);
       ctx.save();ctx.fillStyle="#19393e";ctx.fillRect(p.x-12,p.y-19,64,7);ctx.fillStyle=progress>=1?"#ffe6a0":"#8dc9c9";ctx.fillRect(p.x-12,p.y-19,64*progress,7);

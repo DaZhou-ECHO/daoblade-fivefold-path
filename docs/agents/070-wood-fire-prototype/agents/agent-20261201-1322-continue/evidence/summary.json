@@ -1,0 +1,94 @@
+{
+  "base": "5afeb90",
+  "develop": "9fed224",
+  "main": "b283433",
+  "python_passed": 163,
+  "node_passed": 366,
+  "balance_controls": [
+    "no skills",
+    "wood Q",
+    "wood/fire off",
+    "wood/fire on"
+  ],
+  "balance_fixtures": [
+    {
+      "kind": "melee",
+      "damage": [
+        44.46,
+        66.46,
+        100.46,
+        106.46
+      ],
+      "netQi": [
+        0,
+        -3,
+        -15,
+        -15
+      ],
+      "hitCount": 8,
+      "extra": 6,
+      "threshold": 95.46,
+      "limitedOff": 2.509999999999994,
+      "limitedOn": 1.5483333333333307
+    },
+    {
+      "kind": "elite",
+      "damage": [
+        36.46,
+        54.5,
+        84.54,
+        89.46
+      ],
+      "netQi": [
+        0,
+        -3,
+        -15,
+        -15
+      ],
+      "hitCount": 8,
+      "extra": 4.92,
+      "threshold": 79,
+      "limitedOff": 2.509999999999994,
+      "limitedOn": 1.5483333333333307
+    },
+    {
+      "kind": "boss",
+      "damage": [
+        44.46,
+        66.46,
+        100.46,
+        103.46
+      ],
+      "netQi": [
+        0,
+        -3,
+        -15,
+        -15
+      ],
+      "hitCount": 8,
+      "extra": 3,
+      "threshold": 93.96,
+      "limitedOff": 2.509999999999994,
+      "limitedOn": 1.5483333333333307
+    }
+  ],
+  "chrome": [
+    {
+      "realm": "fire",
+      "marks": 1,
+      "ignitions": 1,
+      "finish": 1
+    },
+    {
+      "realm": "wood",
+      "marks": 1,
+      "ignitions": 1,
+      "finish": 1
+    }
+  ],
+  "browser_probe_status": {
+    "chrome": "PASS_048",
+    "fallback": "PASS_048",
+    "audio": "PASS_048"
+  }
+}
