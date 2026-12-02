@@ -150,7 +150,7 @@ test("gold/fire entry build defeats the fire ridge required enemies and reaches 
   const compiled = {...structuredClone(fixture), cultivation_version:1, element_pair:["metal","fire"],
     combo:null, minds:[], skills:[...structuredClone(skills.slice(0,2)),null,null],
     bead_stats:{slash_damage:.5,max_qi:1}, palace:"gen", palace_stats:{defense:2}};
-  const trial = {id:"unit-071", realm_id:"fire", map_id:"ridge", combat_version:3, map_version:2,
+  const trial = {id:"unit-071", realm_id:"fire", map_id:"ridge", combat_version:3, map_version:2, layout_revision:"d07",
     compiled, checkpoint:null, claimed_altars:[], opened_shortcuts:[]};
   const g = new api.BattleGame("fire", {labTrial:trial, labCompiled:compiled});
   const player = g.player;

@@ -163,10 +163,11 @@
     $("atlas-routes").innerHTML=config.maps.map(map=>{
       const route=map.id,scene=data.mapScenes[selectedRealm]?.[route]||[route,''];
       const layout=root.DaoBladeJourneyMaps?.[selectedRealm+':'+route];
+      const title=root.DaoBladeJourneyLayouts?.[selectedRealm+':'+route]?.title;
       const destination=layout?.sections?.at(-1)?.label||'首领场';
       const recommended=!active&&selectedRealm===recommendation&&route==='ridge';
       const routeClears=s.progress.route_clears?.[selectedRealm+':'+route]||0;
-      return `<article class="atlas-route-card"><button class="atlas-route" type="button" data-route="${route}" aria-pressed="${route===selectedRoute}" aria-label="查看${names[selectedRealm]}境${esc(scene[0])}路线详情"><span class="atlas-route-image"><img src="${imagePath(selectedRealm,route)}" alt="" data-scene="${selectedRealm}:${route}"></span><span class="atlas-route-body"><b>${esc(scene[0])}</b><small>${shape[route]}${recommended?' · 推荐':''} · ${routeClears?'已通关 '+routeClears+' 次':'未通关'}</small><span>${esc(scene[1])}</span><em>中段剑碑 · 2 条可返支路 · ${esc(destination)}</em></span></button><div class="atlas-route-enter"><button class="pixel-button primary" type="button" data-enter-route="${route}" ${blockReason?'disabled':''}>进入${esc(scene[0])}</button>${blockReason?`<small>${esc(blockReason)}</small>`:''}</div></article>`;
+      return `<article class="atlas-route-card"><button class="atlas-route" type="button" data-route="${route}" aria-pressed="${route===selectedRoute}" aria-label="查看${names[selectedRealm]}境${esc(scene[0])}路线详情"><span class="atlas-route-image"><img src="${imagePath(selectedRealm,route)}" alt="" data-scene="${selectedRealm}:${route}"></span><span class="atlas-route-body"><b>${esc(scene[0])}</b><small>${shape[route]}${title?" · "+esc(title):""}${recommended?' · 推荐':''} · ${routeClears?'已通关 '+routeClears+' 次':'未通关'}</small><span>${esc(scene[1])}</span><em>中段剑碑 · 2 条可返支路 · ${esc(destination)}</em></span></button><div class="atlas-route-enter"><button class="pixel-button primary" type="button" data-enter-route="${route}" ${blockReason?'disabled':''}>进入${esc(scene[0])}</button>${blockReason?`<small>${esc(blockReason)}</small>`:''}</div></article>`;
     }).join('');
     $("atlas-routes").querySelectorAll('img[data-scene]').forEach(img=>img.onerror=()=>imageFallback(img,selectedRealm,img.dataset.scene.split(':')[1]));
     $("atlas-routes").querySelectorAll('[data-route]').forEach(button=>button.onclick=()=>{

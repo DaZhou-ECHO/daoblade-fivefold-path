@@ -126,6 +126,7 @@ async function checkCultivation071(older) {
     await until(async () => (await read()).compiled.skills[3]?.id === 'sword_ultimate', 'ultimate not equipped');
     await DaoBladeJourneyUI.startMap('fire', 'ridge');
     const game = await until(() => activeGame?.journey && activeGame, 'formal game not launched');
+    check(game.level.layout_revision === 'd07' && game.platforms.some(p => p.id === 'altar-step-2'), 'new map revision in 071');
     check(game.lab.skills.map(skill => skill?.id).join(',') === 'metal_thrust,fire_brand,retreat_slash,sword_ultimate',
       'frozen slot identities');
     check($('panel-game')?.classList.contains('active') || !$('game-canvas').hidden, 'battle view unavailable');

@@ -12,6 +12,7 @@ from array_lab import validate_lab_state
 from skill_guide import GUIDE, NODE_GUIDE, describe_build, mind_text
 
 MAPS_V2 = json.loads((Path(__file__).parent / "static/data/journey-maps-v2.json").read_text(encoding="utf-8"))
+D07_LAYOUTS = json.loads((Path(__file__).parent / "static/data/journey-layout-d07.json").read_text(encoding="utf-8"))
 COMBOS = json.loads((Path(__file__).parent / "static/data/sword-combos.json").read_text(encoding="utf-8"))
 
 def trial_layout(trial):
@@ -23,7 +24,16 @@ def trial_layout(trial):
         or (version, combat) not in {(1, 1), (2, 2), (2, 3)}
     ):
         raise ValueError("未知试炼版本，请保留存档并联系维护者")
-    return MAPS_V2[trial["realm_id"]+":"+trial["map_id"]] if version == 2 else None
+    revision = trial.get("layout_revision")
+    if revision is not None and (revision != "d07" or version != 2 or combat != 3 or trial.get("breakthrough")):
+        raise ValueError("未知地图修订，请保留存档并联系维护者")
+    if version != 2:
+        return None
+    key = trial["realm_id"] + ":" + trial["map_id"]
+    base = MAPS_V2[key]
+    if revision == "d07" and trial["map_id"] == "ridge" and key not in D07_LAYOUTS:
+        raise ValueError("缺少新版高径地图，请保留存档并联系维护者")
+    return {**base, **D07_LAYOUTS.get(key, {})} if revision == "d07" else base
 
 
 PALACES = [
@@ -751,6 +761,8 @@ def transition(slot, revision, payload):
             state["active_trial"] = {"id": "journey-"+uuid.uuid4().hex, "realm_id": realm, "map_id": map_id,
                                      "breakthrough": breakthrough, "rules_version": 1, "combat_version": 3, "map_version": 2, "checkpoint": None, "claimed_altars": [], "opened_shortcuts": [],
                                      "compiled": compiled, "effective_bead_ids": compiled["effective_bead_ids"]}
+            if not breakthrough:
+                state["active_trial"]["layout_revision"] = "d07"
             state["progress"]["runs"] += 1
             if not breakthrough:
                 bounty = state["story"]["bounty"]

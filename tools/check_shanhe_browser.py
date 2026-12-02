@@ -19,7 +19,7 @@ from flask import render_template
 from werkzeug.serving import make_server, WSGIRequestHandler
 from app import create_app
 from shared_rules import get_ruleset
-from journey import MAPS_V2
+from journey import D07_LAYOUTS, MAPS_V2
 
 HEADED = os.environ.get('DAOBLADE_CHROME_HEADED') == '1'
 TRACE_PERFORMANCE = os.environ.get('DAOBLADE_COMPOSITOR_TRACE') == '1'
@@ -116,6 +116,43 @@ window.addEventListener('load',async()=>{
   await until(()=>$('[data-action=bounty_accept]')&&!$('[data-action=bounty_accept]').disabled,'bounty enabled');
   const accept=[...document.querySelectorAll('[data-action=bounty_accept]')].find(b=>JSON.parse(b.dataset.extra).realm==='fire');accept.click();
   await until(()=>$('#quest-content').textContent.includes('已接取'),'bounty accepted');await idle();$('#shanhe-journal [data-close]').click();
+  const clearD07=new URLSearchParams(location.search).get('screen')==='d07-clear';
+  async function clearHighRoute(game){
+   const p=game.player;
+   for(let frame=0;frame<60*150&&!game.finished;frame++){
+    const target=game.enemies.filter(enemy=>!enemy.dead&&!enemy.optional)
+     .sort((a,b)=>Math.abs(a.x-p.x)-Math.abs(b.x-p.x))[0];
+    game.keys.delete('left');game.keys.delete('right');
+    if(!target){
+     game.keys.add('right');
+     if(game.canExit()&&Math.abs(p.x-game.level.exit.x)<85)game.performAction('interact');
+    }else{
+     const dx=target.x-p.x;
+     if(Math.abs(dx)>72)game.keys.add(dx>0?'right':'left');
+     else if(!p.slash&&!p.qiCast&&!p.dash)p.face=dx<0?-1:1;
+     if(Math.abs(dx)<155){
+      if(['windup','strike'].includes(target.attackState)&&p.slash<=0){
+       if(!game.keys.has('block')){game.keys.add('block');game.performAction('block');}
+      }else{
+       game.keyUp({code:'KeyK'});
+       if(p.skillCooldowns[0]<=0&&p.qi>=game.lab.skills[0].cost)game.performAction('dao');
+       else if(p.slashCooldown<=0)game.performAction('slash');
+      }
+     }
+    }
+    if(p.onGround&&game.platforms.some(surface=>surface.collision==='solid'&&surface.x>=p.x&&surface.x-p.x<100)){
+     game.keys.add('jump');game.performAction('jump');
+    }
+    game.update(1/60);
+    if(game.labPending&&!game.finished)await until(()=>!game.labPending,'D07 checkpoint acknowledgement');
+   }
+   await until(()=>$('#result-dialog').open,'D07 settlement dialog '+game.realmKey);
+   check(game.lastOutcome==='victory'&&!game.labError,
+    'D07 finish '+JSON.stringify({realm:game.realmKey,hp:p.hp,x:p.x,title:$('#result-title').textContent}));
+   check($('#result-message').textContent.includes('已保存'),'D07 server settlement saved');
+   (proof.clearedHighRoutes??=[]).push(game.realmKey);
+   $('#return-sanctuary').click();await idle();
+  }
   phase='ten maps';
   for(const realm of ['wood','fire','earth','metal','water'])for(const route of ['ridge','hollow']){
    $('.village-hud [data-go=atlas]').click();await idle();
@@ -126,9 +163,17 @@ window.addEventListener('load',async()=>{
    const r=$('#game-canvas').getBoundingClientRect();check(Math.abs(r.left)<2&&Math.abs(r.width-innerWidth)<2&&r.top>=-2&&r.height>Math.min(150,innerHeight*.5)&&r.bottom<=innerHeight+2,'responsive viewport '+realm+route);if(innerWidth>=960)check(Math.abs(r.top)<2&&Math.abs(r.height-innerHeight)<2,'desktop full viewport');
    check(activeGame.width===960&&activeGame.height===540,'fixed physics reference');
    check(activeGame.level.map_id===route,'correct route');
+   check(activeGame.level.layout_revision==='d07','new scene revision '+realm+route);
+   if(route==='ridge') {
+    const data=DaoBladeJourneyLayouts[realm+':ridge'];
+    check(activeGame.level.title===data.title&&activeGame.platforms.some(p=>p.id==='route-7'),'intent from D07 '+realm);
+   }
+   check(typeof activeGame.sceneArt?.decorations==='function','D07 scene renderer');
+   check(!proof.errors?.length,'canvas errors: '+JSON.stringify(proof.errors));
    check($('#skill-hud').parentElement===$('.canvas-wrap'),'floating skills');
    proof.routes.push(realm+':'+route);
-   await DaoBladeJourneyUI.abandonTrial();$('#quit-run').click();await idle();
+   if(clearD07&&route==='ridge')await clearHighRoute(activeGame);
+   else{await DaoBladeJourneyUI.abandonTrial();$('#quit-run').click();await idle();}
   }
   phase='selection return';await DaoBladeSaves.reselect();
   check(!$('#entry-screen').hidden,'back to slots');clickText($('#save-selection .save-card'),'进入征程');
@@ -415,7 +460,7 @@ def fail_test_images():
 
 @app.get('/_048-smoke')
 def smoke():
-    html = render_template('index.html', ruleset=get_ruleset(), journey_maps=MAPS_V2)
+    html = render_template('index.html', ruleset=get_ruleset(), journey_maps=MAPS_V2, journey_layouts=D07_LAYOUTS)
     from flask import request
     if request.args.get('baseline') == '1':
         names = ('game.js', 'character-art.js', 'action-state.js', 'battle-audio.js',

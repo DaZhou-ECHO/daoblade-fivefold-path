@@ -718,7 +718,7 @@ class BattleGame {
     this.openedShortcuts=new Set(this.labTrial?.opened_shortcuts||[]);
     this.breakthrough=this.journey&&Boolean(this.labTrial?.breakthrough);
     this.runUI=this.journey?globalThis.DaoBladeJourneyUI:globalThis.DaoBladeArrayLabUI;
-    this.level = this.swordPractice ? LEVELS.getJourneyDefinition("fire","ridge",2) : this.journey ? LEVELS.getJourneyDefinition(realmKey,this.labTrial.map_id,this.breakthrough?1:this.labTrial.map_version??1) : LEVELS.getDefinition(realmKey);
+    this.level = this.swordPractice ? LEVELS.getJourneyDefinition("fire","ridge",2) : this.journey ? LEVELS.getJourneyDefinition(realmKey,this.labTrial.map_id,this.breakthrough?1:this.labTrial.map_version??1,this.labTrial.layout_revision??null) : LEVELS.getDefinition(realmKey);
     this.checkpoint=this.labRun ? this.level.checkpoint||this.level.lab_checkpoint : this.level.checkpoint;
     if(this.labRun && (!this.checkpoint || this.labTrial.realm_id!==realmKey))throw new Error("试炼秘境与地图不匹配");
     this.realm = REALMS[realmKey];
@@ -2124,8 +2124,17 @@ class BattleGame {
     const gradient = ctx.createLinearGradient(0, 0, 0, this.height); gradient.addColorStop(0, dark); gradient.addColorStop(1, light); ctx.fillStyle = gradient; ctx.fillRect(0, 0, this.width, this.height);
     if(view){ctx.fillRect(0,0,view.w,view.h);ctx.translate(0,view.y);ctx.fillStyle=dark;ctx.fillRect(0,this.floorY,view.w,view.h);}
     this.drawBackground(ctx, camera);
+    const d07 = this.level.layout_revision === "d07";
+    const drawDecor = (layer, worldSpace=false) => {
+      this.sceneArt?.decorations?.(ctx, this.realmKey, layer, camera, view?.w||this.width, this.floorY, this.labTrial?.map_id, worldSpace);
+    };
+    if (d07) {
+      drawDecor("far");
+      drawDecor("mid");
+    }
     ctx.save(); ctx.translate(-camera + (feedback.shake && this.screenShake > 0 ? (this.presentation?.shake()[0] || 0) : 0), feedback.shake && this.screenShake > 0 ? (this.presentation?.shake()[1] || 0) : 0);
     for (const platform of this.platforms) this.drawPlatform(ctx, platform);
+    if (d07) drawDecor("fore", true);
     if(this.level.version===2&&!this.breakthrough){
       ctx.font="15px sans-serif";
       for(const mark of this.level.landmarks){ctx.fillStyle="#d9c49b";ctx.fillText(mark.label,mark.x,230);}
@@ -2135,12 +2144,19 @@ class BattleGame {
       }
       const exit=this.level.exit;ctx.fillStyle=this.canExit()?"#99e7b0":"#737a92";if(!this.sceneArt?.prop(ctx,this.realmKey,"exit",exit.x+33,exit.y,this.canExit())){ctx.fillRect(exit.x,exit.y-95,12,95);ctx.fillRect(exit.x+55,exit.y-95,12,95);ctx.fillRect(exit.x,exit.y-100,67,8);}
       ctx.fillText(this.canExit()?keyLabel(controls.interact)+" 确认离境":"主路与首领未完成",exit.x-35,exit.y-115);
+      if (d07) {
+        ctx.fillStyle = this.canExit() ? "#f8cf7a" : "#8e8874";
+        ctx.globalAlpha = this.canExit() ? .9 + .1*Math.sin(this.elapsed*4) : .55;
+        ctx.fillRect(exit.x+27,exit.y-87,12,6);
+        ctx.globalAlpha = 1;
+      }
     }
     this.hazards.forEach(hazard => {
       const state = DaoBladeLevels.hazardState(hazard, this.elapsed);
       ctx.fillStyle = this.element.color; ctx.globalAlpha = state.phase === "active" ? .85 : state.phase === "warning" ? .55 : .2;
       for (let x = hazard.x; x < hazard.x + hazard.w; x += 15) { ctx.fillRect(x, this.floorY - 8, 9, 8); ctx.fillRect(x + 3, this.floorY - 17, 3, 9); }
       ctx.globalAlpha = 1;
+      if (d07) this.sceneArt?.warningBand?.(ctx, hazard, this.floorY, state.phase, this.elapsed);
     });
     this.altars.filter(altar => !altar.taken).forEach(altar => {
       if(!this.sceneArt?.prop(ctx,this.realmKey,"altar",altar.x+14,altar.y+28)){
@@ -2154,6 +2170,7 @@ class BattleGame {
       const activated=this.labRun?Boolean(this.labTrial?.checkpoint):this.trial.activated;
       const anchor = this.level.anchors[this.checkpoint.anchor_id];
       ctx.fillStyle = activated ? "#f4d576" : "#858991";
+      if (d07) this.sceneArt?.checkpointFlag?.(ctx, anchor.x - 14, anchor.y, activated);
       if(!this.sceneArt?.prop(ctx,this.realmKey,"swordstone",anchor.x+18,anchor.y,activated)){
       ctx.fillRect(anchor.x + 8, anchor.y - 62, 20, 62);
       ctx.fillRect(anchor.x, anchor.y - 12, 36, 12);

@@ -262,7 +262,7 @@ def create_app(test_config: dict | None = None, instance_path: str | None = None
 
     @app.get("/")
     def index():
-        return render_template("index.html", ruleset=get_ruleset(), journey_maps=journey.MAPS_V2)
+        return render_template("index.html", ruleset=get_ruleset(), journey_maps=journey.MAPS_V2, journey_layouts=journey.D07_LAYOUTS)
 
     @app.get("/api/rules")
     def get_rules():

@@ -21,7 +21,8 @@ class Quiet(WSGIRequestHandler):
 
 def check(output, older):
     # Set the path before importing app.py because the module also creates an app.
-    with tempfile.TemporaryDirectory(prefix="daoblade-071-") as folder:
+    # Chrome descendants can briefly hold their disposable cache on Windows.
+    with tempfile.TemporaryDirectory(prefix="daoblade-071-", ignore_cleanup_errors=True) as folder:
         work = Path(folder)
         os.environ["DAOBLADE_DATABASE"] = str(work / "isolated.sqlite3")
         from app import create_app
