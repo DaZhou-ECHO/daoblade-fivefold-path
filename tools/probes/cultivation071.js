@@ -46,6 +46,7 @@ async function checkCultivation071(older) {
   window.__shanheProof = {older, observed: []};
   const proof = window.__shanheProof;
   const nativeFetch = window.fetch.bind(window);
+  const nativeRandom = Math.random;
   proof.posts = [];
   window.fetch = async (url, options) => {
     const response = await nativeFetch(url, options);
@@ -130,6 +131,13 @@ async function checkCultivation071(older) {
     await click('cultivation-save');
     await until(async () => (await read()).compiled.skills[0]?.id === 'metal_thrust', 'slot not equipped');
     if (!older && !touch) {
+      // Make the browser's production enemy and combat rolls reproducible in the isolated check.
+      let seed = 20261202;
+      proof.seed = seed;
+      Math.random = () => {
+        seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+        return seed / 4294967296;
+      };
       proof.routes = [];
       const skillButton = id => document.querySelector('[data-cultivation-skill="' + id + '"]');
       async function verifyMilestone(victories) {
@@ -359,5 +367,7 @@ async function checkCultivation071(older) {
     proof.details = [$('cultivation-error'), $('cultivation-migration-error'), $('journey-error')]
       .map(item => item?.textContent).filter(Boolean);
     document.title = 'FAIL_048';
+  } finally {
+    Math.random = nativeRandom;
   }
 }

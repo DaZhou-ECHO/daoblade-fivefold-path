@@ -21,6 +21,9 @@ async function clearCultivationRoute071(game, until, check, progress) {
   };
   const tap = code => { hold(code, true); hold(code, false); };
   const begin = player.x;
+  // The animation loop still renders, while this test owns simulation stepping.
+  const advance = game.advanceBattleFrame;
+  game.advanceBattleFrame = () => {};
   try {
     for (let step = 0; step < 60 * 150 && !game.finished; step += 1) {
       const target = game.enemies.filter(enemy => !enemy.dead && !enemy.optional)
@@ -49,7 +52,7 @@ async function clearCultivationRoute071(game, until, check, progress) {
       } else if (!target && game.canExit() && Math.abs(player.x - game.level.exit.x) < 85) {
         tap('KeyF');
       }
-      game.advanceBattleFrame(1 / 60);
+      advance.call(game, 1 / 60);
       if (retreatStart !== null) {
         retreat.count += 1;
         retreat.farthest = Math.max(retreat.farthest, Math.abs(retreatStart - player.x));
@@ -66,6 +69,7 @@ async function clearCultivationRoute071(game, until, check, progress) {
       if (step % 120 === 0) await new Promise(resolve => setTimeout(resolve, 0));
     }
   } finally {
+    game.advanceBattleFrame = advance;
     for (const code of held) hold(code, false);
     unsubscribe();
   }
