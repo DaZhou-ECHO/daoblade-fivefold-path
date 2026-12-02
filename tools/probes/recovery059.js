@@ -15,8 +15,44 @@ async function DaoBladeRecovery059(h, resumed) {
   }
   if(!saved){$('.village-hud [data-go=atlas]').click();await idle();$('[data-realm=fire]').click();$('[data-enter-route=ridge]').click();await until(()=>activeGame?.journey,'recovery start');await idle();}
   else {await DaoBladeJourneyUI.resumeTrial();await until(()=>activeGame?.journey,'reload resumes checkpoint');await idle();}
-  let g=activeGame;
-  async function tick(){if(g.labPending)await until(()=>!g.labPending,'save completes');check(!g.labError,'save not blocked');g.update(1/60);g.updateFeedback(1/60);if(Math.round(g.elapsed*60)%120===0){g.draw();await pause(1);}}
+  let g, advance, steps;
+  function drive(game) {
+    g = game;
+    advance = game.advanceBattleFrame.bind(game);
+    // The normal render loop still draws and advances defeat. The probe alone steps combat.
+    game.advanceBattleFrame = () => {};
+    steps = 0;
+  }
+  drive(activeGame);
+  async function tick() {
+    if(g.labPending)await until(()=>!g.labPending,'save completes');
+    check(!g.labError,'save not blocked');
+    advance(1 / 60);
+    if (++steps % 120 === 0) await pause(1);
+  }
+  function platform(id) {
+    const surface = g.platforms.find(item => item.id === id);
+    check(surface, 'missing route platform ' + id);
+    return surface;
+  }
+  const middle = surface => surface.x + surface.w / 2;
+  function checkpointAnchor() {
+    const anchor = g.level.anchors[g.checkpoint.anchor_id];
+    check(anchor, 'missing checkpoint anchor ' + g.checkpoint.anchor_id);
+    return anchor;
+  }
+  async function reachAltar(index) {
+    const altar = g.level.altars[index];
+    const anchor = g.level.anchors[altar.anchor_id];
+    const step = platform('altar-step-' + (index + 1));
+    const ledge = g.platforms.find(surface =>
+      surface !== step && surface.x <= anchor.x && anchor.x < surface.x + surface.w
+        && surface.y === anchor.y);
+    check(ledge, 'missing altar ledge ' + altar.id);
+    await move(middle(step), platform('floor').y);
+    await jump(middle(step), step.y);
+    await jump(anchor.x, ledge.y);
+  }
   const rest=async()=>{g.clearInput();for(let i=0;i<60&&(g.player.slash>0||g.player.qiCast>0||g.player.dash>0);i++)await tick();};
   async function move(x,foot){for(let i=0;i<1800;i++){
     const p=g.player,dx=x-p.x;g.keys.delete('left');g.keys.delete('right');if(Math.abs(dx)>6)g.keys.add(dx>0?'right':'left');
@@ -43,20 +79,27 @@ async function DaoBladeRecovery059(h, resumed) {
   if(!saved){
     proof.recovery={qualification:'Scripted engine inputs with protective invulnerability for route/save checks; not human playthrough or balance acceptance.'};
     g.player.invuln=99999;await fight(g.checkpoint.cleared_ids);await rest();
-    await move(440,474);await jump(570,412);await move(645,412);await jump(790,354);await move(810,354);
-    await until(()=>!g.labPending&&g.altars[0].taken,'first altar saved');await rest();g.interactWorld();await until(()=>!g.labPending&&g.openedShortcuts.has('return-path'),'shortcut saved');
-    await move(1640,474);await until(()=>!g.labPending&&g.labTrial.checkpoint==='swordstone','checkpoint saved');
+    await reachAltar(0);
+    await until(()=>!g.labPending&&g.altars[0].taken,'first altar saved');
+    const shortcut = g.level.shortcuts.find(item => item.id === 'return-path');
+    check(shortcut, 'missing return shortcut');
+    await move(shortcut.x, g.player.y + g.player.h);
+    await rest();g.interactWorld();
+    await until(()=>!g.labPending&&g.openedShortcuts.has(shortcut.id),'shortcut saved');
+    const anchor = checkpointAnchor();
+    await move(anchor.x, anchor.y);
+    await until(()=>!g.labPending&&g.labTrial.checkpoint===g.checkpoint.id,'checkpoint saved');
     const state=await get();proof.recovery.firstAltar=true;proof.recovery.shortcut=true;proof.recovery.checkpoint=true;
     return reload('checkpoint',{trial:g.labTrial.id,build:JSON.stringify(g.labTrial.build),spirit:state.state.spirit,clears:state.state.progress.clears.fire});
   }
   check(g.labTrial.id===saved.trial,'same frozen trial after reload');check(JSON.stringify(g.labTrial.build)===saved.build,'same frozen build');
-  check(Math.abs(g.player.x-1640)<1&&g.altars[0].taken&&g.openedShortcuts.has('return-path'),'checkpoint/altar/shortcut restored');
+  check(Math.abs(g.player.x-checkpointAnchor().x)<1&&g.altars[0].taken&&g.openedShortcuts.has('return-path'),'checkpoint/altar/shortcut restored');
   check(g.checkpoint.cleared_ids.every(id=>g.enemies.find(e=>e.id===id).dead),'front enemies stay cleared');proof.recovery.reloadedCheckpoint=true;
-  g.player.invuln=99999;await move(1730,474);await jump(1840,412);await move(1915,412);await jump(2070,354);await move(2120,354);
+  g.player.invuln=99999;await reachAltar(1);
   await until(()=>!g.labPending&&g.altars.every(a=>a.taken),'second altar saved');await rest();
   g.player.hp=1;g.player.invuln=0;g.damagePlayer(100000,g.player.x+100);
   await until(()=>$('#result-dialog').open,'defeat settled');check(!$('#continue-checkpoint').hidden,'continue offered');
-  const failed=await get();check(failed.state.spirit===saved.spirit,'failure no reward');$('#continue-checkpoint').click();await until(()=>activeGame!==g&&activeGame?.journey&&!activeGame.labPending,'checkpoint continue');g=activeGame;await idle();
+  const failed=await get();check(failed.state.spirit===saved.spirit,'failure no reward');$('#continue-checkpoint').click();await until(()=>activeGame!==g&&activeGame?.journey&&!activeGame.labPending,'checkpoint continue');drive(activeGame);await idle();
   check(g.labTrial.id===saved.trial&&g.altars.every(a=>a.taken)&&g.openedShortcuts.has('return-path'),'continue preserves both claims and shortcut');
   proof.recovery.secondAltar=true;proof.recovery.continuedAfterDefeat=true;
   // 续关后的常规输入战斗不提供保护，独立于上面的几何/持久化保护夹具。

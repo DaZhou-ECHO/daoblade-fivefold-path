@@ -6,6 +6,7 @@
 
 | 任务ID | 任务目标 | 状态 | 当前接续Agent | 分支/基线 | 最新交接链接 | 依赖或阻塞 |
 |---|---|---|---|---|---|---|
+| 074-chrome-recovery-d07 | Chrome 续关回归适配 D07 | 待验收 | agent-20261202-2042-recovery | work/074-chrome-recovery-d07 / 1ed7d30 | [交接](074-chrome-recovery-d07/agents/agent-20261202-2042-recovery/HANDOFF.md) | 本地通过，远端回归待核对 |
 | 073-phase-1-freeze | 本地候选与远端成果封存 | 待验收 | agent-20261202-2010-freeze | work/073-phase-1-freeze / 12e4c41 | [交接](073-phase-1-freeze/agents/agent-20261202-2010-freeze/HANDOFF.md) | 阶段说明与发布前检查 |
 | 072-d07-map-integration | 五境 D07 布局与场景接入 | 待验收 | agent-20261202-1254-review | work/071-sword-cultivation / 8cc1eb1 | [交接](072-d07-map-integration/agents/agent-20261202-1254-review/HANDOFF.md) | 五境地图与071联验通过；真人、远端待验 |
 | 071-sword-cultivation | 本命剑培养与金火四槽技能 | 待验收 | agent-20261202-1832-candidate | work/071-sword-cultivation / 12e4c41 | [交接](071-sword-cultivation/agents/agent-20261202-1832-candidate/HANDOFF.md) | 候选全量、三胜四槽、十图与双视口触控通过；真人和远端待验 |
