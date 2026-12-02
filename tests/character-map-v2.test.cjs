@@ -2,10 +2,15 @@ const test=require("node:test"), assert=require("node:assert/strict");
 const C=require("../static/js/combat-controller.js"), levels=require("../static/js/level-definitions.js");
 const loadGame=require("./helpers/load-game.cjs");
 const fixture=require("./helpers/journey-ui.json");
-function game(version=2,realm="fire",map="ridge"){
+function game(version=2,realm="fire",map="ridge",revision=null){
   const api=loadGame([],null,20261022),compiled=JSON.parse(JSON.stringify(fixture.compiled));
   const trial={id:"unit",realm_id:realm,map_id:map,compiled,checkpoint:null,claimed_altars:[],opened_shortcuts:[]};
-  if(version===2)Object.assign(trial,{combat_version:2,map_version:2});
+  if(version>=2)Object.assign(trial,{combat_version:version,map_version:2});
+  if(revision){
+    trial.layout_revision=revision;
+    compiled.skills[0]={...compiled.skills[0],id:"li",element:"fire"};
+    compiled.combo=null;
+  }
   const g=new api.BattleGame(realm,{labTrial:trial,labCompiled:compiled});
   g.altars=[];g.hazards=[];g.updateEnemies=()=>{};return g;
 }
@@ -136,8 +141,8 @@ for(const fps of [30,60,120])for(const realm of levels.realm_ids)for(const map o
  });
 }
 
-for(const realm of levels.realm_ids)for(const map of ["ridge","hollow"])test("036 engine combat to exit "+realm+"/"+map,async()=>{
- const g=game(2,realm,map),p=g.player;delete g.updateEnemies;g.runUI={trialAction:async(action)=>({state:{active_trial:{...g.labTrial,checkpoint:action==="checkpoint"?"swordstone":g.labTrial.checkpoint}}})};g.hazards=g.level.hazards.map(h=>({...h}));
+for(const realm of levels.realm_ids)for(const [map,revision] of [["ridge",null],["hollow",null],["ridge","d07"]])test((revision?"072":"036")+" engine combat to exit "+realm+"/"+map,async()=>{
+ const g=game(revision?3:2,realm,map,revision),p=g.player;delete g.updateEnemies;g.runUI={trialAction:async(action)=>({state:{active_trial:{...g.labTrial,checkpoint:action==="checkpoint"?"swordstone":g.labTrial.checkpoint}}})};g.hazards=g.level.hazards.map(h=>({...h}));
  let ended=false,win=false;g.finish=value=>{ended=true;win=value;g.finished=true;};
  // Deterministic input bot: moves, jumps, attacks and defends through public actions.
  // No fake HP/damage/outcome or save API writes. It is engine evidence, not browser play.
@@ -182,3 +187,31 @@ test("036 partial shielding cannot cancel a guard-break stagger and unknown API 
  g.damagePlayer(20,300,"enemy-1","slam");
  assert.equal(g.player.hurt,.45);assert.equal(g.player.guardBreak,.45);assert.equal(g.player.blocking,false);
 });
+
+
+for (const realm of levels.realm_ids) {
+  test("072 D07 supports two reachable offering branches in "+realm, () => {
+    const g=game(3,realm,"ridge","d07");
+    assert.equal(g.level.layout_revision,"d07");
+    assert.equal(g.level.altars.length,2);
+    for(const altar of g.level.altars) {
+      const {x,y}=g.level.anchors[altar.anchor_id];
+      assert.ok(walkTo(g,x,y+54,60),"approach lower step "+x);
+      assert.ok(walkTo(g,x,y,60),"approach altar "+x+" "+JSON.stringify({pos:g.player.x,foot:g.player.y+g.player.h,onGround:g.player.onGround,time:g.elapsed,hp:g.player.hp}));
+      assert.ok(C.drop(g.player,g.platforms),"leave altar platform "+x);
+      g.keys.delete("jump");
+      for (let frame=0; frame<120 && g.player.y+g.player.h<473; frame++) {
+        if (g.player.onGround) C.drop(g.player,g.platforms);
+        g.update(1/60);
+      }
+      let groundX=x+210;
+      for(const surface of g.platforms.filter(p=>p.collision==="solid").sort((a,b)=>a.x-b.x)){
+        if(groundX+g.player.w>surface.x&&groundX<surface.x+surface.w)groundX=surface.x+surface.w+40;
+      }
+      assert.ok(walkTo(g,groundX,474,60),"return to ground "+x);
+    }
+    const before=levels.getJourneyDefinition(realm,"hollow",2);
+    const after=levels.getJourneyDefinition(realm,"hollow",2,"d07");
+    assert.deepEqual(before.platforms,after.platforms);
+  });
+}

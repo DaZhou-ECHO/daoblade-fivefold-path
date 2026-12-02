@@ -2,7 +2,7 @@ from copy import deepcopy
 import pytest
 from app import create_app
 from database import get_db
-from journey import COMBOS, CONFIG, default_journey, compile_journey, new_bead, trial_layout, MAPS_V2
+from journey import COMBOS, CONFIG, default_journey, compile_journey, new_bead, trial_layout, MAPS_V2, D07_LAYOUTS
 
 
 @pytest.mark.parametrize('recipe', COMBOS, ids=lambda c: c['id'])
@@ -54,9 +54,10 @@ def test_new_trial_and_legacy_versions(tmp_path):
     assert res.status_code == 200
     t = res.get_json()['state']['active_trial']
     assert (t['map_version'], t['combat_version']) == (2, 3)
-    assert trial_layout(t) == MAPS_V2['fire:ridge']
+    assert trial_layout(t) == {**MAPS_V2['fire:ridge'], **D07_LAYOUTS['fire:ridge']}
     for version in [1, 2]:
         old = {**t, 'map_version': version, 'combat_version': version}
+        old.pop('layout_revision')
         snapshot = deepcopy(old)
         trial_layout(old)
         assert old == snapshot

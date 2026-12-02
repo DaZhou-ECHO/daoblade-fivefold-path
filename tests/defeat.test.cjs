@@ -102,11 +102,27 @@ test("U01 空中死亡仅移动美术落点，不更改实体坐标或38×70碰�
   const { game, complete } = harness();
   Object.assign(game.player, { hp: 0, x: 800, y: 150, onGround: false });
   const original = [game.player.x, game.player.y, game.player.w, game.player.h];
+  // Use a controlled pair of surfaces independent of the route's production coordinates.
+  game.platforms = [
+    {x:original[0] - 10,y:game.player.y + game.player.h + 20,w:90,h:20,collision:"oneway"},
+    {x:original[0] - 10,y:game.player.y + game.player.h + 60,w:90,h:20,collision:"oneway"},
+  ];
+  const expected = game.platforms[0].y;
   const ending = game.finish(false);
   complete(); await ending;
   assert.deepEqual([game.player.x, game.player.y, game.player.w, game.player.h], original);
-  assert.equal(game.player.y + game.player.h + game.player.deathDrop, 349,
+  assert.equal(game.player.y + game.player.h + game.player.deathDrop, expected,
     "美术落到最近的平台而不是穿过高台直落地面");
+});
+
+test("U01 脚下没有台面时倒地画面落回地面", async () => {
+  const { game, complete } = harness();
+  Object.assign(game.player,{hp:0,x:800,y:150,onGround:false});
+  game.platforms=[];
+  const ending=game.finish(false);
+  complete();
+  await ending;
+  assert.equal(game.player.y + game.player.h + game.player.deathDrop, game.floorY);
 });
 
 test("U01 动画中退出会取消旧结果窗口且不会重复经验和存档", async () => {

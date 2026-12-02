@@ -1,7 +1,7 @@
 """036 v2 integration: real SQLite transactions; not browser play evidence."""
 import json
 from database import get_db
-from journey import MAPS_V2, trial_layout
+from journey import D07_LAYOUTS, MAPS_V2, trial_layout
 
 def action(client, name, **fields):
     before = client.get("/api/journey").get_json()
@@ -12,6 +12,7 @@ def test_v2_freeze_optional_exit_shortcut_and_replay(client):
     trial = data["state"]["active_trial"]
     assert trial["combat_version"] == 3
     assert trial["map_version"] == 2
+    assert trial["layout_revision"] == "d07"
     tid = trial["id"]
     assert action(client, "shortcut", trial_id=tid, shortcut_id="../bad").status_code == 400
     for _ in range(2):
@@ -32,7 +33,7 @@ def test_old_trial_without_versions_keeps_old_clear_and_save(client, app):
     data = action(client, "start", realm_id="water").get_json()
     state = data["state"]
     t = state["active_trial"]
-    for key in ["map_version", "combat_version", "opened_shortcuts"]:
+    for key in ["map_version", "combat_version", "opened_shortcuts", "layout_revision"]:
         t.pop(key)
     with app.app_context():
         db = get_db()
@@ -73,3 +74,27 @@ def test_unknown_version_read_is_clear_error_without_overwriting_save(client, ap
     assert res.status_code == 200
     assert res.get_json()["state"]["active_trial"] is None
     assert res.get_json()["state"]["progress"]["victories"] == 0
+
+
+def test_d07_preserves_old_trials_and_uses_five_new_independent_layouts():
+    import pytest
+
+    assert {key.split(":")[0] for key in D07_LAYOUTS} == {"wood", "fire", "metal", "water", "earth"}
+    for key, base in MAPS_V2.items():
+        realm, route = key.split(":")
+        old = {"realm_id": realm, "map_id": route, "map_version": 2, "combat_version": 3}
+        assert trial_layout(old) == base
+        revised = trial_layout({**old, "layout_revision": "d07"})
+        assert revised["checkpoint"] == base["checkpoint"]
+        assert revised["exit"] == base["exit"]
+        assert revised["required_ids"] == base["required_ids"]
+        if route == "hollow":
+            assert revised == base
+        else:
+            assert revised["platforms"] != base["platforms"]
+            assert len(revised["altars"]) == len(revised["hazards"]) == 2
+            for altar in revised["altars"]:
+                assert any(p["x"] <= altar["x"] < p["x"]+p["w"] and p["y"] == altar["y"]
+                           for p in revised["platforms"])
+    with pytest.raises(ValueError, match="未知地图修订"):
+        trial_layout({**old, "layout_revision": "unknown"})
