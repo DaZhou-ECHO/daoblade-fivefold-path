@@ -1,0 +1,359 @@
+"use strict";
+(function(root) {
+  const $ = id => document.getElementById(id);
+  const editor = $("cultivation-editor");
+  if (!editor) return;
+
+  const esc = value => String(value ?? "").replace(/[&<>"']/g, c => (
+    {"&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"}[c]
+  ));
+  const statNames = {
+    max_hp:"最大气血", max_qi:"最大剑意", qi_regen:"自然回气／秒",
+    defense:"防御", slash_damage:"普通劈砍基础伤害", move_speed:"移动速度",
+    qi_cast_discount:"基础剑气节省剑意",
+  };
+  const compass = ["xun","li","kun","zhen","heart","dui","gen","kan","qian"];
+  const defaults = ["Q","E","R","T"];
+  const describeStats = (stats = {}, signed = false) => Object.entries(stats)
+    .filter(([key,value]) => statNames[key] && value)
+    .map(([key,value]) => statNames[key] + " " + ((value > 0 || !signed) ? "+" : "") + Number(value.toFixed(2)));
+  let snapshot = null, preview = null, previewToken = 0, previewTimer = null, previewDraft = "";
+  let practice = null, practiceFrame = 0, practiceToken = 0, practiceReturn = null;
+  let selectedSkill = null, selectedSlot = null;
+  const api = () => root.DaoBladeJourneyUI;
+  const live = () => snapshot?.draft?.cultivation_v2;
+  const config = () => snapshot?.config?.cultivation_v2;
+  const beads = () => {
+    const rows = [...(snapshot?.state?.beads || []), ...(snapshot?.state?.cultivation_legacy_beads || [])];
+    return [...new Map(rows.map(bead => [bead.id, bead])).values()];
+  };
+  const goldFire = draft => draft?.primary === "metal" && draft.secondary === "fire";
+  const slotName = i => i === 3 ? "终极槽" : "基础槽 " + (i + 1);
+  const keyLabel = i => root.DaoBladeKeyLabel?.(i) || defaults[i];
+  const skillName = id => config()?.skills.find(skill => skill.id === id)?.name || "空位";
+  function draftStatus() {
+    const draft = live();
+    if (!snapshot || !draft) return "";
+    return JSON.stringify(draft);
+  }
+  function toggleDisabled(disabled) {
+    editor.querySelectorAll("select, input, [data-cultivation-edit]").forEach(control => { control.disabled = disabled; });
+  }
+  function editable() {
+    return Boolean(snapshot && live() && !snapshot.busy && !snapshot.blocked &&
+      !snapshot.migrationRequired && !snapshot.state.active_trial);
+  }
+  function apply(change, refocus) {
+    try {
+      api().editCultivation(change);
+      if (refocus) editor.querySelector(refocus)?.focus({preventScroll:true});
+    } catch (error) {
+      $("cultivation-error").textContent = error.message;
+    }
+  }
+  function currentStats() {
+    return previewDraft === draftStatus() ? preview : (snapshot?.dirty ? null : snapshot?.savedCompiled);
+  }
+  function renderStats() {
+    const saved = snapshot?.savedCompiled;
+    const draft = currentStats();
+    const stats = describeStats(draft?.bead_stats);
+    const delta = Object.fromEntries(Object.keys(statNames).map(key => [
+      key, (draft?.bead_stats?.[key] || 0) - (saved?.bead_stats?.[key] || 0),
+    ]));
+    const change = describeStats(delta, true);
+    $("cultivation-stat-summary").textContent = !draft ? "正在核对草稿……" :
+      (stats.join(" · ") || "当前没有生效词条") + (snapshot.dirty && change.length ? "｜相对已保存：" + change.join(" · ") : "");
+    const definitions = config()?.sets || [];
+    const inventory = new Map(beads().map(bead => [bead.id, bead]));
+    $("cultivation-sets").innerHTML = (draft?.set_progress || []).map(set => {
+      const model = definitions.find(entry => entry.id === set.id);
+      const missing = (set.missing || []).map(id => inventory.get(id)?.name ||
+        snapshot.config.catalog?.find(item => item.id === id)?.name || id);
+      const bonus = model ? describeStats({[model.stat]:model.bonus}).join("") : "";
+      return '<li><strong>' + esc(set.name) + ' ' + esc(set.count) + '/3</strong> · ' + esc(set.active ? "已生效" : "未生效") +
+        (bonus ? ' · ' + esc(bonus) : '') + (missing.length ? '<small>缺少 ' + esc(missing.join("、")) + '</small>' : '') + '</li>';
+    }).join("");
+  }
+  function queuePreview() {
+    clearTimeout(previewTimer);
+    const ticket = ++previewToken;
+    if (!editable() || !snapshot.dirty) return;
+    const build = live(), key = draftStatus();
+    if (previewDraft === key && preview) return;
+    previewTimer = setTimeout(async () => {
+      try {
+        const result = await api().previewBuild({cultivation_v2: build});
+        if (ticket !== previewToken || key !== draftStatus()) return;
+        preview = result.compiled;
+        previewDraft = key;
+        renderStats();
+      } catch (error) {
+        if (ticket === previewToken) $("cultivation-stat-summary").textContent = error.message;
+      }
+    }, 160);
+  }
+  function renderSlots(draft, skills, supported, canEdit) {
+    $("cultivation-slots").innerHTML = draft.slots.map((id, i) => {
+      const type = i === 3 ? "ultimate" : "basic";
+      const available = supported ? skills.filter(skill => skill.type === type && draft.victories >= skill.required_wins) : [];
+      const options = available.map(skill => '<option value="' + esc(skill.id) + '"' +
+        (id === skill.id ? " selected" : "") + '>' + esc(skill.name) + '</option>').join("");
+      return '<label class="cultivation-slot' + (i === 3 ? " ultimate" : "") + '"><span><strong>' +
+        esc(keyLabel(i)) + '</strong> ' + slotName(i) + '</span><select aria-label="' + slotName(i) +
+        '" data-cultivation-slot="' + i + '"' + (!canEdit || !supported ? " disabled" : "") + '><option value="">' +
+        (supported ? "空位" : "待完成") + '</option>' + options + '</select></label>';
+    }).join("");
+    $("cultivation-slots").querySelectorAll("[data-cultivation-slot]").forEach(select => {
+      select.onchange = () => apply({slot:Number(select.dataset.cultivationSlot), skill:select.value || null},
+        '[data-cultivation-slot="' + select.dataset.cultivationSlot + '"]');
+    });
+  }
+  function renderTree(draft, skills, supported, canEdit) {
+    const notes = $("cultivation-tree-note");
+    if (!supported) {
+      notes.textContent = "待完成 · 可以保存此组合并使用基础操作出战，四个专属槽暂不可用。";
+      $("cultivation-tree").innerHTML = ["基础技能一","基础技能二","基础技能三","终极技能"].map(label =>
+        '<li class="cultivation-node locked"><strong>' + label + '</strong><small>待完成</small></li>'
+      ).join("");
+      $("cultivation-enhancements").hidden = true;
+      return;
+    }
+    const wins = draft.victories;
+    notes.textContent = wins < 1 ? "下一步：金主火副完成首次正式试炼，解锁掠锋退斩。" :
+      wins < 2 ? "下一步：第二次胜利解锁贯锋剑选择和离火引强化。" :
+      wins < 3 ? "下一步：第三次胜利解锁万剑归宗。" : "金火阶段已全部解锁。";
+    $("cultivation-tree").innerHTML = skills.map(skill => {
+      const ready = wins >= skill.required_wins;
+      const equipped = draft.slots.indexOf(skill.id);
+      return '<li class="cultivation-node' + (ready ? "" : " locked") + '"><span class="cultivation-element" data-element="' +
+        esc(skill.element) + '">' + esc(config().elements[skill.element]) + '</span><div><strong>' + esc(skill.name) +
+        '</strong><p>' + esc(skill.description) + '</p><small>' + (ready ?
+          equipped < 0 ? "可装配" : "已配入 " + slotName(equipped) : "需金火胜利 " + skill.required_wins + " 次") +
+        '</small></div><button type="button" class="pixel-button small" data-cultivation-skill="' + esc(skill.id) + '"' +
+        (!ready || !canEdit ? " disabled" : "") + '>' + (ready ? "选择槽位" : "未解锁") + '</button></li>';
+    }).join("");
+    $("cultivation-tree").querySelectorAll("[data-cultivation-skill]").forEach(button => {
+      button.onclick = () => {
+        const skill = skills.find(item => item.id === button.dataset.cultivationSkill);
+        if (!skill) return;
+        selectedSkill = skill;
+        selectedSlot = draft.slots.indexOf(skill.id);
+        if (selectedSlot < 0) selectedSlot = skill.type === "ultimate" ? 3 : [0,1,2].find(i => !draft.slots[i]) ?? 0;
+        const allowed = skill.type === "ultimate" ? [3] : [0,1,2];
+        $("cultivation-choose-copy").textContent = skill.name;
+        $("cultivation-choose-slots").innerHTML = allowed.map(i => '<label><input type="radio" name="cultivation-choose-slot" value="' +
+          i + '"' + (i === selectedSlot ? " checked" : "") + '> ' + esc(keyLabel(i)) + ' · ' +
+          slotName(i) + ' · ' + esc(skillName(draft.slots[i])) + '</label>').join("");
+        $("cultivation-skill-dialog").showModal();
+      };
+    });
+    $("cultivation-enhancements").hidden = wins < 2;
+    $("cultivation-enhancements").querySelectorAll("[data-cultivation-enhancement]").forEach(button => {
+      button.disabled = !canEdit || wins < 2;
+      button.setAttribute("aria-pressed", String(draft.enhancement === button.dataset.cultivationEnhancement));
+    });
+  }
+  function renderEquipment(draft, canEdit) {
+    const capacity = snapshot.config.ranks[snapshot.state.rank].capacity;
+    const inventory = beads(), installed = new Set(draft.sockets);
+    const entries = snapshot.savedCompiled?.bead_catalog || {};
+    const sets = config().sets;
+    $("cultivation-bead-capacity").textContent = "已装 " + installed.size + " / " + capacity + " · 共 " + inventory.length + " 颗";
+    $("cultivation-inventory").innerHTML = inventory.map(bead => {
+      const data = entries[bead.id];
+      const set = sets.find(item => item.id === data?.set_id);
+      const traits = describeStats(data?.stats);
+      const historical = data?.affixes?.filter(affix => !affix.stat) || [];
+      const activeAffixes = data?.affixes?.filter(affix => affix.stat) || [];
+      const selected = installed.has(bead.id);
+      return '<article class="cultivation-bead"><span class="cultivation-element" data-element="' + esc(bead.element) + '">' +
+        esc(config().elements[bead.element]) + '</span><div><strong>' + esc(bead.name) + '</strong><small> Lv' +
+        esc(bead.level) + ' · 经验 ' + esc(bead.xp) + (set ? " · " + esc(set.name) : "") + '</small><p>' +
+        esc(traits.join(" · ") || "见生效数值") + '</p>' + (activeAffixes.length ? '<small>已计入：' +
+        esc(activeAffixes.map(affix => affix.label).join("、")) + '</small>' : "") +
+        (historical.length ? '<small>历史词条 · 仅保留记录：' +
+        esc(historical.map(affix => affix.label).join("、")) + '</small>' : "") +
+        '</div><button type="button" class="pixel-button small" data-cultivation-bead="' + esc(bead.id) + '"' +
+        (!canEdit || (!selected && installed.size >= capacity) ? " disabled" : "") + '>' + (selected ? "取下" : "镶嵌") + '</button></article>';
+    }).join("") || "<p>当前还没有灵珠。正式试炼胜利后可获得。</p>";
+    $("cultivation-inventory").querySelectorAll("[data-cultivation-bead]").forEach(button => {
+      button.onclick = () => {
+        const id = button.dataset.cultivationBead, nodeIndex = inventory.findIndex(bead => bead.id === id);
+        apply({bead:id});
+        $("cultivation-inventory").querySelectorAll("[data-cultivation-bead]")[nodeIndex]?.focus({preventScroll:true});
+      };
+    });
+    const directions = new Map(snapshot.config.palaces.map(palace => [palace.id, palace]));
+    const effects = new Map(config().palaces.map(palace => [palace.id, palace]));
+    $("cultivation-palace-summary").textContent = "当前 " + (directions.get(draft.palace)?.name || "") + "宫 · " +
+      (effects.get(draft.palace)?.description || "");
+    $("cultivation-palaces").innerHTML = compass.map(id => {
+      if (id === "heart") return '<div class="cultivation-compass-center">剑心</div>';
+      const p = directions.get(id), effect = effects.get(id);
+      return '<button type="button" class="pixel-button" data-cultivation-palace="' + id + '" aria-pressed="' +
+        (id === draft.palace) + '"' + (!canEdit ? " disabled" : "") + '><span aria-hidden="true">' + esc(p.symbol) +
+        '</span><strong>' + esc(p.name) + '宫 · ' + esc(p.direction) + '</strong><small>' + esc(effect?.description) + '</small></button>';
+    }).join("");
+    $("cultivation-palaces").querySelectorAll("[data-cultivation-palace]").forEach(button => {
+      button.onclick = () => apply({palace:button.dataset.cultivationPalace}, '[data-cultivation-palace="' + button.dataset.cultivationPalace + '"]');
+    });
+  }
+  function update(next) {
+    const prior = snapshot;
+    snapshot = next;
+    if (!next) {
+      ++previewToken;
+      clearTimeout(previewTimer);
+      preview = null;
+      previewDraft = "";
+      stopPractice();
+      if ($("cultivation-skill-dialog").open) $("cultivation-skill-dialog").close();
+      if ($("cultivation-migration-dialog").open) $("cultivation-migration-dialog").close();
+    }
+    if (prior && (!next || JSON.stringify(prior.draft) !== JSON.stringify(next.draft) || next.state.active_trial)) stopPractice();
+    const needsMigration = Boolean(next?.migrationRequired);
+    const draft = live(), canEdit = editable();
+    $("cultivation-loading").hidden = Boolean(draft || needsMigration);
+    $("cultivation-migration").hidden = !needsMigration;
+    $("cultivation-fields").hidden = !draft || needsMigration;
+    $("cultivation-error").textContent = next?.error || "";
+    $("cultivation-reload").disabled = Boolean(next?.busy || next?.dirty);
+    $("cultivation-discard").disabled = !next?.dirty || Boolean(next.busy || next.state.active_trial);
+    $("cultivation-migration-open").disabled = Boolean(next?.busy || next?.blocked);
+    $("cultivation-migration-confirm").disabled = Boolean(next?.busy || next?.blocked);
+    if (!draft || needsMigration) return;
+    const c = config(), supported = goldFire(draft), label = c.elements[draft.primary] + "主" + c.elements[draft.secondary] + "副";
+    for (const [key,id] of [["primary","cultivation-primary"],["secondary","cultivation-secondary"]]) {
+      const control = $(id);
+      if (!control.options.length) control.innerHTML = Object.entries(c.elements).map(([value,name]) =>
+        '<option value="' + esc(value) + '">' + esc(name) + '</option>').join("");
+      control.value = draft[key];
+    }
+    toggleDisabled(!canEdit);
+    $("cultivation-pair-label").textContent = label + (supported ? "" : " · 待完成");
+    $("cultivation-save").disabled = !canEdit || (!next.dirty && draft.confirmed);
+    $("cultivation-save").textContent = draft.confirmed ? "保存构筑" : "确认主副属性";
+    $("cultivation-status").textContent = next.state.active_trial ? "试炼进行中 · 本局构筑已冻结" :
+      next.busy ? "正在与存档同步" : next.dirty ? "草稿未保存 · 请在出战前保存" :
+      !draft.confirmed ? "选好主副属性和招式，再确认保存。" : "已保存";
+    $("cultivation-practice").disabled = !canEdit || !supported || !draft.slots.some(Boolean);
+    renderSlots(draft, c.skills, supported, canEdit);
+    renderTree(draft, c.skills, supported, canEdit);
+    renderEquipment(draft, canEdit);
+    renderStats();
+    queuePreview();
+  }
+
+  function stopPractice(close = true) {
+    ++practiceToken;
+    cancelAnimationFrame(practiceFrame);
+    if (practice) {
+      practice.clearInput();
+      practice.disposed = true;
+      practice.endBattleEvents("practice_closed");
+      practice.feedbackLayer?.clear();
+      practice.enemyArt?.clear();
+      practice = null;
+    }
+    if (close && $("cultivation-practice-dialog").open) $("cultivation-practice-dialog").close();
+    if (close) practiceReturn?.focus();
+    practiceReturn = null;
+  }
+  async function tryPractice() {
+    const token = ++practiceToken;
+    practiceReturn = document.activeElement;
+    const result = await api().previewBuild({cultivation_v2:live()}, true);
+    if (token !== practiceToken || !$("panel-journey").classList.contains("active")) return;
+    const canvas = $("cultivation-practice-canvas");
+    practice = root.DaoBladeCreateSwordPractice(result.compiled, canvas);
+    $("cultivation-practice-dialog").showModal();
+    canvas.focus();
+    let last = performance.now();
+    const tick = now => {
+      if (token !== practiceToken || !practice) return;
+      if (!practice.pause && !document.hidden) practice.advanceBattleFrame(Math.min(.05, (now - last) / 1000));
+      practice.draw();
+      last = now;
+      const p = practice.player;
+      $("cultivation-practice-status").textContent = "气血 " + Math.ceil(p.hp) + " · 剑意 " + Math.floor(p.qi) +
+        " · 剑势 " + (p.swordMomentum || 0) + "/100" + (practice.pause ? " · 已暂停" : "");
+      practiceFrame = requestAnimationFrame(tick);
+    };
+    practiceFrame = requestAnimationFrame(tick);
+  }
+  const run = fn => async () => {
+    try { await fn(); } catch (error) { $("cultivation-error").textContent = error.message; }
+  };
+  $("cultivation-primary").onchange = event => apply({primary:event.target.value});
+  $("cultivation-secondary").onchange = event => apply({secondary:event.target.value});
+  $("cultivation-save").onclick = run(() => api().saveDraft());
+  $("cultivation-reload").onclick = run(() => api().load());
+  $("cultivation-discard").onclick = () => api().discardDraft();
+  $("cultivation-migration-open").onclick = run(() => api().previewUnify());
+  $("cultivation-migration-confirm").onclick = async () => {
+    $("cultivation-migration-error").textContent = "";
+    $("cultivation-migration-confirm").disabled = true;
+    try {
+      await api().confirmCultivationMigration();
+      $("cultivation-migration-dialog").close();
+      if (!$("panel-journey").classList.contains("active")) {
+        document.querySelector('[data-panel="journey"]')?.click();
+      }
+      root.DaoBladeBagua?.openTab("board");
+      $("cultivation-status").textContent = "已升级存档。请确认新版主副属性与出战构筑。";
+    } catch (error) {
+      $("cultivation-migration-error").textContent = error.message;
+    } finally {
+      $("cultivation-migration-confirm").disabled = Boolean(snapshot?.busy || snapshot?.blocked);
+    }
+  };
+  $("cultivation-migration-cancel").onclick = () => $("cultivation-migration-dialog").close();
+  $("cultivation-practice").onclick = run(tryPractice);
+  $("cultivation-practice-close").onclick = () => stopPractice();
+  $("cultivation-practice-dialog").addEventListener("close", () => stopPractice());
+  $("cultivation-practice-canvas").addEventListener("keydown", event => {
+    if (event.code === "Escape") return;
+    event.stopPropagation();
+    practice?.keyDown(event);
+  });
+  $("cultivation-practice-canvas").addEventListener("keyup", event => {
+    event.stopPropagation();
+    practice?.keyUp(event);
+  });
+  root.addEventListener("blur", () => { if (practice) { practice.clearInput(); practice.pause = true; } });
+  $("cultivation-practice-canvas").addEventListener("focus", () => { if (practice) practice.pause = false; });
+  document.addEventListener("visibilitychange", () => {
+    if (practice && document.hidden) {
+      practice.clearInput();
+      practice.pause = true;
+    }
+  });
+  $("cultivation-skill-cancel").onclick = () => $("cultivation-skill-dialog").close();
+  $("cultivation-skill-confirm").onclick = () => {
+    if (!selectedSkill) return;
+    const slot = $("cultivation-choose-slots").querySelector("input:checked");
+    if (!slot) return;
+    $("cultivation-skill-dialog").close();
+    apply({slot:Number(slot.value), skill:selectedSkill.id}, '[data-cultivation-slot="' + slot.value + '"]');
+  };
+  $("cultivation-enhancements").querySelectorAll("[data-cultivation-enhancement]").forEach(button => {
+    button.onclick = () => apply({enhancement:button.dataset.cultivationEnhancement});
+  });
+  function showMigration(benefits) {
+    $("cultivation-migration-error").textContent = "";
+    $("cultivation-migration-copy").textContent = (benefits.ends_trial ?
+      "确认后，本档进行中的旧试炼将结束。旧检查点无法继续，未结算的奖励不会发放。" :
+      "本档没有正在进行的旧试炼。") + " 已拥有的珠子、已结算的奖励、修为与关卡进度将保留。";
+    if (benefits.bead_count) $("cultivation-migration-copy").textContent += " 当前正式珠 " + benefits.bead_count + " 颗。";
+    if (!$("cultivation-migration-dialog").open) $("cultivation-migration-dialog").showModal();
+  }
+  root.DaoBladeCultivationUI = {update, showMigration, focusBeads() {
+    const section = $("cultivation-inventory").closest("details");
+    section.open = true;
+    section.querySelector("summary")?.focus();
+  }, focusPalace(id) {
+    $("cultivation-palace-section").open = true;
+    $("cultivation-palaces").querySelector('[data-cultivation-palace="' + id + '"]')?.focus();
+  }};
+})(globalThis);

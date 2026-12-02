@@ -1,0 +1,202 @@
+import json
+from copy import deepcopy
+from itertools import product
+
+import journey
+import sword_cultivation as cultivation
+from database import get_db
+
+
+def post(client, current, action, **values):
+    reply = client.post("/api/journey", json={
+        "revision": current["revision"], "owner_id": None, "action": action, **values,
+    })
+    assert reply.status_code == 200, reply.get_json()
+    return reply.get_json()
+
+
+def draft(state, **updates):
+    return {key: deepcopy(state[cultivation.KEY][key]) for key in cultivation.EDITABLE} | updates
+
+
+def test_every_ordered_pair_can_save_and_only_metal_fire_compiles_skills():
+    state = journey.default_journey()
+    cultivation.initialize(state, journey.new_bead)
+    for primary, secondary in product(cultivation.ELEMENTS, repeat=2):
+        state[cultivation.KEY] = cultivation.make_draft(state, draft(state, primary=primary, secondary=secondary))
+        compiled = journey.compile_journey(state)
+        assert compiled["element_pair"] == [primary, secondary]
+        assert compiled["skill_unlocks"]["metal_thrust"] is ([primary, secondary] == cultivation.METAL_FIRE)
+
+
+def test_sets_and_sockets_do_not_change_paired_skills():
+    state = journey.default_journey()
+    cultivation.initialize(state, journey.new_bead)
+    forge = ["qian.core", "qian.trace", "qian.mind"]
+    state["beads"].extend(journey.new_bead(key) for key in forge[1:])
+    slots = ["metal_thrust", "fire_brand", None, None]
+    state[cultivation.KEY] = cultivation.make_draft(state, draft(state, slots=slots, sockets=forge[:2]))
+    two = journey.compile_journey(state)
+    state[cultivation.KEY] = cultivation.make_draft(state, draft(state, sockets=forge))
+    three = journey.compile_journey(state)
+    assert not two["set_progress"][0]["active"]
+    assert three["set_progress"][0]["active"]
+    assert three["bead_stats"]["slash_damage"] == two["bead_stats"]["slash_damage"] + 2.5
+    assert three["skills"] == two["skills"]
+    assert three["element_pair"] == two["element_pair"]
+
+
+def test_v2_trial_victories_unlock_four_slots_and_preserve_preset(client):
+    current = client.get("/api/journey?cultivation=1").get_json()
+    assert not current["cultivation_migration"]["required"]
+    assert not current["state"][cultivation.KEY]["confirmed"]
+    attempt = client.post("/api/journey", json={
+        "revision": current["revision"], "owner_id": None, "action": "cultivate",
+        cultivation.KEY: draft(current["state"], slots=["sword_ultimate", None, None, None]),
+    })
+    assert attempt.status_code == 400
+    current = post(client, current, "cultivate", cultivation_v2=draft(
+        current["state"], slots=["metal_thrust", "fire_brand", None, None],
+    ))
+    for victories in (1, 2, 3):
+        trial = post(client, current, "start", realm_id="wood")
+        trial_id = trial["state"]["active_trial"]["id"]
+        values = dict(trial_id=trial_id, win=True, exit_id="exit",
+                      defeated_ids=[f"enemy-{number}" for number in range(1, 7)])
+        current = post(client, trial, "settle", **values)
+        assert current["state"][cultivation.KEY]["victories"] == victories
+        assert post(client, trial, "settle", **values)["replayed"]
+    slots = ["fire_brand", "retreat_slash", "metal_thrust", "sword_ultimate"]
+    current = post(client, current, "cultivate", cultivation_v2=draft(
+        current["state"], slots=slots, enhancement="long",
+    ))
+    assert current["compiled"]["skills"][0]["burn_duration"] == 4
+    assert current["compiled"]["skills"][2]["range"] == 330
+    current = post(client, current, "cultivate", cultivation_v2=draft(
+        current["state"], primary="fire", secondary="metal", slots=[None] * 4, enhancement=None,
+    ))
+    assert current["compiled"]["skills"] == [None] * 4
+    trial = post(client, current, "start", realm_id="fire")
+    current = post(client, trial, "abandon", trial_id=trial["state"]["active_trial"]["id"])
+    current = post(client, current, "cultivate", cultivation_v2=draft(
+        current["state"], primary="metal", secondary="fire",
+    ))
+    assert [item["id"] for item in current["compiled"]["skills"]] == slots
+
+
+def test_existing_save_migration_closes_trial_and_preserves_assets(app, client):
+    current = client.get("/api/journey").get_json()
+    before = post(client, current, "start", realm_id="fire")
+    trial = before["state"]["active_trial"]
+    before_beads = before["state"]["beads"]
+    current = client.get("/api/journey?cultivation=1").get_json()
+    preview = current["cultivation_migration"]
+    assert preview["required"] and preview["ends_trial"]
+    after = post(client, current, "migrate_cultivation", revisions=preview["revisions"])
+    assert after["state"]["active_trial"] is None
+    assert after["state"]["progress"] == before["state"]["progress"]
+    actual_beads = {item["id"]: item for item in after["state"]["beads"]}
+    assert all(actual_beads[item["id"]] == item for item in before_beads)
+    assert "cultivation_archive" not in after["state"]
+    repeated = post(client, current, "migrate_cultivation", revisions=preview["revisions"])
+    assert repeated["replayed"] and repeated["revision"] == after["revision"]
+
+    with app.app_context():
+        row = get_db().execute("SELECT receipt_json FROM journey_results WHERE slot='local' AND trial_id=?",
+                               (trial["id"],)).fetchone()
+        assert json.loads(row["receipt_json"])["reason"] == "cultivation_upgrade"
+
+
+
+
+def test_pending_sources_keep_all_bead_instances_and_numeric_affixes(app, client):
+    from array_lab import default_lab_state
+    from shared_rules import default_state
+
+    legacy = default_state()
+    legacy["inventory"] = [{
+        "id": "legacy-gold-1", "name": "旧金珠", "element": "metal", "quality": 1, "level": 17, "xp": 4,
+        "affixes": [{"key": "attack", "label": "锋锐", "value": 10},
+                    {"key": "armorBreak", "label": "断甲", "value": 8}],
+    }]
+    lab = default_lab_state()
+    with app.app_context():
+        db = get_db()
+        db.execute("INSERT INTO game_saves (slot,state_json,revision) VALUES ('local',?,1)",
+                   (json.dumps(legacy),))
+        db.execute("INSERT INTO array_lab_saves (slot,state_json,revision) VALUES ('local',?,1)",
+                   (json.dumps(lab),))
+        db.commit()
+    current = client.get("/api/journey?cultivation=1").get_json()
+    preview = current["cultivation_migration"]
+    assert preview["required"] and preview["bead_count"] == 1 + len(lab["beads"])
+    upgraded = post(client, current, "migrate_cultivation", revisions=preview["revisions"])
+    records = {b["id"]: b for b in upgraded["state"]["cultivation_legacy_beads"]}
+    old = records["legacy:legacy-gold-1"]
+    assert old["level"] == 17 and old["xp"] == 4 and old["affixes"] == legacy["inventory"][0]["affixes"]
+    assert set(records) == {"legacy:legacy-gold-1", *("lab:" + bead["id"] for bead in lab["beads"])}
+    saved = post(client, upgraded, "cultivate", cultivation_v2=draft(upgraded["state"], sockets=[old["id"]]))
+    traits = saved["compiled"]["bead_catalog"][old["id"]]
+    assert traits["stats"] == {"slash_damage": 2.5}
+    assert [item["stat"] for item in traits["affixes"]] == ["slash_damage", None]
+
+
+def test_default_api_requires_new_cultivation(tmp_path):
+    from app import create_app
+
+    app = create_app({"TESTING": True, "SECRET_KEY": "test", "DATABASE": str(tmp_path / "new.sqlite3")})
+    client = app.test_client()
+    data = client.get("/api/journey").get_json()
+    assert cultivation.KEY in data["state"]
+    payload = {"owner_id": None, "revision": data["revision"]}
+    assert client.post("/api/journey", json={**payload, "action": "start", "realm_id": "fire"}).status_code == 400
+    assert client.post("/api/journey/practice-preview", json={**payload, "recipe_id": "li-gen"}).status_code == 400
+    assert client.get("/api/journey/unify-preview").status_code == 410
+
+
+def test_stale_migration_preview_does_not_rewrite_newer_trial_state(client):
+    current = client.get("/api/journey").get_json()
+    old = post(client, current, "start", realm_id="fire")
+    preview = client.get("/api/journey?cultivation=1").get_json()
+    trial = old["state"]["active_trial"]
+    changed = post(client, old, "checkpoint", trial_id=trial["id"],
+                   defeated_ids=["enemy-1", "enemy-2", "enemy-3"])
+
+    stale = client.post("/api/journey", json={
+        "action": "migrate_cultivation", "owner_id": None,
+        "revision": changed["revision"], "revisions": preview["cultivation_migration"]["revisions"],
+    })
+    assert stale.status_code == 409
+    latest = client.get("/api/journey?cultivation=1").get_json()
+    assert latest["revision"] == changed["revision"]
+    assert latest["state"]["active_trial"]["checkpoint"] == "swordstone"
+    assert latest["cultivation_migration"]["required"] is True
+
+
+def test_migration_validation_failure_rolls_back_trial_receipt(app, client, monkeypatch):
+    original = client.get("/api/journey").get_json()
+    old = post(client, original, "start", realm_id="fire")
+    trial_id = old["state"]["active_trial"]["id"]
+    preview = client.get("/api/journey?cultivation=1").get_json()
+    validate = journey.validate_build
+
+    def reject_converted_build(state):
+        if cultivation.KEY in state:
+            raise ValueError("test migration rollback")
+        return validate(state)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(journey, "validate_build", reject_converted_build)
+        rejected = client.post("/api/journey", json={
+            "action": "migrate_cultivation", "owner_id": None,
+            "revision": old["revision"], "revisions": preview["cultivation_migration"]["revisions"],
+        })
+    assert rejected.status_code == 400
+    current = client.get("/api/journey").get_json()
+    assert current["revision"] == old["revision"]
+    assert current["state"] == old["state"]
+    with app.app_context():
+        receipt = get_db().execute(
+            "SELECT 1 FROM journey_results WHERE slot=? AND trial_id=?", ("local", trial_id)
+        ).fetchone()
+        assert receipt is None

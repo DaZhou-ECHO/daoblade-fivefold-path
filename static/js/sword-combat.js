@@ -9,7 +9,7 @@
   const soloLi = (g, cast) => cast?.slot === 0 && cast.skill.id === "li" && !g.lab.combo;
 
   const woodFireEnabled = g => Boolean(g.woodMarks && g.lab.skills[0]?.id === "zhen" && g.lab.skills[1]?.id === "li");
-  const liPoseCast = (g, cast) => soloLi(g, cast)
+  const liPoseCast = (g, cast) => cast?.skill.id === "fire_brand" || soloLi(g, cast)
     || (cast?.slot === 1 && cast.skill.id === "li" && woodFireEnabled(g));
 
   // 从现有施法与释放记录投影动作阶段，绘制不持有计时器。
@@ -57,17 +57,55 @@
   function effect(g,spec){
     (g.swordEffects??=[]).push({...spec,elapsed:0,hit:new Set(),done:false});
   }
-  function shift(g,distance,safe){
+  function shift(g,distance,safe,horizontalOnly=false){
     const p=g.player,step=Math.sign(distance)*6;
     let left=Math.abs(distance);
     while(left>0){
       const move=Math.sign(step)*Math.min(6,left),next=p.x+move;
       if(safe&&p.onGround&&!g.platforms.some(s=>s.y>=p.y+p.h-8&&s.y<=p.y+p.h+12&&next+p.w/2>=s.x&&next+p.w/2<=s.x+s.w))break;
-      const old=p.x,vx=p.vx;p.vx=move/.008;
+      const old=p.x,vx=p.vx,vy=p.vy,onGround=p.onGround;
+      p.vx=move/.008;
+      if(horizontalOnly)p.vy=0;
       root.DaoBladeController.physics(p,g.platforms,.008,g.worldWidth);p.vx=vx;
+      if(horizontalOnly&&!onGround)p.vy=vy;
       left-=Math.abs(move);if(Math.abs(p.x-old)<.1)break;
     }
   }
+  function cultivationCast(g, cast) {
+    const p = g.player;
+    const { skill } = cast;
+    const isUltimate = skill.id === "sword_ultimate";
+    const x = center(p), y = p.y + p.h / 2;
+    const face = skill.id === "retreat_slash" ? cast.face : p.face;
+    if (isUltimate) p.swordMomentum = 0;
+    const targets = g.enemies.filter(enemy => {
+      const distance = (center(enemy) - x) * face;
+      return !enemy.dead && distance >= 0 && distance <= skill.range
+        && Math.abs(enemy.y + enemy.h / 2 - y) <= 105;
+    }).sort((a,b) => Math.abs(center(a)-x) - Math.abs(center(b)-x)
+      || String(a.id).localeCompare(String(b.id), "en"));
+    let hitTarget = false;
+    for (const enemy of targets.slice(0, skill.max_targets ?? targets.length)) {
+      if (g.finished) break;
+      g.hitEnemy(enemy, skill.damage, false, false, "journey_" + skill.id, skill.element);
+      hitTarget = true;
+      if (skill.id === "fire_brand" && !enemy.dead) {
+        enemy.labBurn = skill.burn_duration;
+        enemy.labBurnTick = 1;
+      }
+    }
+    if (!isUltimate && hitTarget) gainMomentum(g);
+    if (skill.id === "retreat_slash") shift(g, -face * (skill.retreat_distance ?? 72), true, true);
+    const kind = skill.id === "fire_brand" ? "li_release" : isUltimate ? "myriad_lines" : "line";
+    effect(g, {kind, x, y, face, to: x + face * skill.range, range: skill.range,
+      color: elementColor(skill.element), duration: isUltimate ? .36 : .24});
+  }
+
+  function gainMomentum(g) {
+    if (g.lab?.cultivation_version !== 1 || g.finished || g.lab.element_pair?.[0] !== "metal" || g.lab.element_pair?.[1] !== "fire") return;
+    g.player.swordMomentum = Math.min(100, g.player.swordMomentum + 10);
+  }
+
   function base(g,cast){
     const {skill,slot}=cast,p=g.player,before=p.x;
     if(skill.id==="xun"){shift(g,p.face*180,false);p.invuln=Math.max(p.invuln,.2);}
@@ -136,14 +174,15 @@
   }
   function cast(g,slot){
     const p=g.player,skill=g.lab.skills[slot];
-    if(g.pause||g.finished||g.disposed||g.labPending||g.labError||!skill||g.skillInputBlocked(slot)||p.qi<skill.cost||p.blocking)return false;
+    if(g.pause||g.finished||g.disposed||g.labPending||g.labError||!skill||g.skillInputBlocked(slot)||p.blocking)return false;
+    if (skill.id === "sword_ultimate" ? p.swordMomentum < 100 : p.qi < skill.cost) return false;
     const pressed=g.swordIntentAt??g.elapsed;g.swordIntentAt=null;
     const context=slot===1&&g.lab.combo&&g.swordWindow?.remaining>0&&pressed>=g.swordWindow.opened?g.swordWindow:null;
     if(slot===1)g.swordWindow=null;
     p.qi-=skill.cost;p.skillCooldowns[slot]=skill.cooldown*(g.lab.minds.includes("kan")?(.95-.05*g.journeyMindLevel("kan")):1);
-    p.qiCast=.34;p.castDuration=.34;p.skillPose=skill.id;p.swordPose=context?g.lab.combo.id:skill.id;
+    p.qiCast=.34;p.castDuration=.34;p.skillPose=skill.id;p.swordPose=context?g.lab.combo.id:skill.id==="fire_brand"?"li":skill.id;
     g.swordCharge=null;p.swordCharging=false;
-    g.swordCast={skill,slot,context,remaining:CAST_WINDUP,damage:skill.damage+(g.lab.minds.includes("li")?1+g.journeyMindLevel("li"):0)};
+    g.swordCast={skill,slot,context,face:p.face,remaining:CAST_WINDUP,damage:skill.damage+(g.lab.minds.includes("li")?1+g.journeyMindLevel("li"):0)};
     return true;
   }
   function shieldHit(g,amount,sourceX,sourceId){
@@ -175,7 +214,7 @@
     g.swordCharge=null;g.player.swordCharging=false;g.player.swordPose=null;
     const full=charge.elapsed>=.45;
     if(g.pause||g.finished||g.disposed||g.player.hurt>0)return;
-    if(g.player.qi<(full?28:20)){g.swordNotice="剑意不足";return;}
+    if(g.player.qi<(g.player.swordQiCost??20)+(full?8:0)){g.swordNotice="剑意不足";return;}
     g.swordRelease=full;root.DaoBladeController.enqueue(g,"qi");
   }
   function tick(g,dt){
@@ -186,7 +225,7 @@
     if(g.swordShield){g.swordShield.remaining-=dt;if(g.swordShield.remaining<=0||p.shield<=0)g.swordShield=null;}
     if(g.swordCast){
       g.swordCast.remaining-=dt;
-      if(g.swordCast.remaining<=0){const c=g.swordCast;g.swordCast=null;if(c.context)combine(g,c);else base(g,c);}
+      if(g.swordCast.remaining<=0){const c=g.swordCast;g.swordCast=null;if(g.lab.cultivation_version===1)cultivationCast(g,c);else if(c.context)combine(g,c);else base(g,c);}
     }
     const s=g.swordStrike;
     if(s){
@@ -292,7 +331,13 @@
       }
       const t=e.elapsed/e.duration;ctx.save();ctx.strokeStyle=e.color;ctx.lineWidth=3;ctx.globalAlpha=Math.max(.2,1-t*.7);ctx.setLineDash(e.kind==="tide"&&t<.6?[6,5]:[]);
       ctx.beginPath();
-      if(e.kind==="line"||e.kind==="return"){ctx.moveTo(e.x,e.y);ctx.lineTo(e.to,e.toY??e.y);}
+      if(e.kind==="myriad_lines"){
+        for(let row=-2;row<=2;row++){
+          ctx.moveTo(e.x+e.face*Math.abs(row)*16,e.y+row*12);
+          ctx.lineTo(e.to-e.face*Math.abs(row)*22,e.y+row*5);
+        }
+      }
+      else if(e.kind==="line"||e.kind==="return"){ctx.moveTo(e.x,e.y);ctx.lineTo(e.to,e.toY??e.y);}
       else if(e.kind==="wave"){const travel=t<.5?t*360:180-(t-.5)*720;ctx.ellipse(e.x+travel*e.face,e.y,48,22,0,0,Math.PI*2);}
       else if(e.kind==="scar"){ctx.moveTo(e.x-60,e.y);ctx.lineTo(e.x+60,e.y);}
       else if(e.kind==="tide")ctx.rect(e.x-50*(1-t),e.y-65,100*(1-t),130);
@@ -301,6 +346,6 @@
     }
     if(g.swordWindow){const p=g.player;ctx.save();ctx.strokeStyle="#e8d99c";ctx.lineWidth=3;ctx.beginPath();ctx.arc(center(p),p.y-18,14,-Math.PI/2,-Math.PI/2+Math.PI*2*g.swordWindow.remaining);ctx.stroke();ctx.fillStyle="#f4e5b5";ctx.font="12px sans-serif";ctx.fillText((root.DaoBladeKeyLabel?.(1)||"E")+" · "+g.lab.combo.name,p.x-45,p.y-40);ctx.restore();}
   }
-  const api={clear,cancel,cast,tick,draw,shieldHit,beginStrike,charge,release,liAction};
+  const api={clear,cancel,cast,gainMomentum,tick,draw,shieldHit,beginStrike,charge,release,liAction};
   root.DaoBladeSword=api;if(typeof module!=="undefined"&&module.exports)module.exports=api;
 })(globalThis);

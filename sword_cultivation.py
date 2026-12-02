@@ -1,0 +1,182 @@
+"""Versioned sword cultivation. Beads and palace stats never compile active skills."""
+from copy import deepcopy
+
+VERSION = 1
+KEY = "cultivation_v2"
+ELEMENTS = {"metal": "金", "wood": "木", "water": "水", "fire": "火", "earth": "土"}
+METAL_FIRE = ["metal", "fire"]
+STATS = {
+    "metal": ("slash_damage", .5), "wood": ("max_hp", 2), "water": ("qi_regen", .15),
+    "fire": ("max_qi", 1), "earth": ("defense", .25),
+}
+# 已支持旧百分比词条按小幅固定值计入，保留原词条供玩家核对。
+HISTORICAL_NUMERIC_AFFIXES = {
+    "attack": ("slash_damage", .1), "hp": ("max_hp", .5), "qiMax": ("max_qi", .25),
+    "qiRegen": ("qi_regen", .02), "defense": ("defense", .1),
+}
+PALACES = {
+    "qian": ("乾", {"slash_damage": 2}, "普通劈砍基础伤害 +2"),
+    "kun": ("坤", {"max_hp": 15}, "最大气血 +15"),
+    "zhen": ("震", {}, "劈砍轻击退"),
+    "xun": ("巽", {"move_speed": 12}, "移动速度 +12"),
+    "kan": ("坎", {"qi_cast_discount": 2}, "基础剑气耗气 −2，最低 1"),
+    "li": ("离", {"max_qi": 10}, "最大剑意 +10"),
+    "gen": ("艮", {"defense": 2}, "防御 +2"),
+    "dui": ("兑", {"qi_regen": 1}, "自然回气 +1/秒"),
+}
+SETS = (
+    {"id": "edge", "name": "锋纹", "members": ["qian.core", "qian.trace", "qian.mind"], "stat": "slash_damage", "bonus": 2},
+    {"id": "flame", "name": "焰纹", "members": ["li.core", "li.trace", "li.mind"], "stat": "max_qi", "bonus": 8},
+)
+SETS_BY_BEAD = {key: item["id"] for item in SETS for key in item["members"]}
+SKILLS = {
+    "metal_thrust": dict(name="贯锋剑", element="metal", type="basic", required_wins=0,
+                         description="使剑芒沿前方直线穿过至多两个目标。", damage=18, cost=12, cooldown=1.5, range=300, max_targets=2),
+    "fire_brand": dict(name="离火引", element="fire", type="basic", required_wins=0,
+                       description="点燃近距离的前方敌人，再次命中刷新灼烧。", damage=18, cost=12, cooldown=1.5,
+                       range=170, max_targets=99, burn_duration=3),
+    "retreat_slash": dict(name="掠锋退斩", element="metal", type="basic", required_wins=1,
+                           description="朝前斩击，随后沿地形向后撤。", damage=14, cost=14, cooldown=4, range=90,
+                           max_targets=2, retreat_distance=72),
+    "sword_ultimate": dict(name="万剑归宗", element="metal", type="ultimate", required_wins=3,
+                           description="剑势满时向前唤出群剑，最多伤及四个目标。", damage=24, cost=0,
+                           cooldown=0, range=340, max_targets=4),
+}
+CONFIG = {
+    "version": VERSION, "elements": ELEMENTS, "sets": SETS,
+    "skills": [{"id": key, **skill} for key, skill in SKILLS.items()],
+    "palaces": [{"id": key, "name": name, "description": desc} for key, (name, _, desc) in PALACES.items()],
+}
+EDITABLE = {"primary", "secondary", "sockets", "palace", "enhancement", "slots"}
+
+
+def initialize(state, new_bead):
+    """Keep existing bead identities. Grant each instructional bead only if absent."""
+    owned = {b["id"] for b in state["beads"]}
+    for key in ("qian.core", "li.core"):
+        if key not in owned:
+            state["beads"].append(new_bead(key))
+    state[KEY] = {
+        "primary": "metal", "secondary": "fire", "sockets": ["qian.core", "li.core"],
+        "palace": "gen", "victories": 0, "enhancement": None, "slots": [None] * 4,
+        "confirmed": False,
+    }
+
+
+def beads_for(state):
+    return {bead["id"]: bead for bead in state["beads"] + state.get("cultivation_legacy_beads", [])}
+
+
+def make_draft(state, values):
+    if not isinstance(values, dict) or set(values) != EDITABLE:
+        raise ValueError("本命剑培养字段无效")
+    previous = state[KEY]
+    values = deepcopy(values)
+    if [values["primary"], values["secondary"]] != METAL_FIRE:
+        if values["enhancement"] is not None or values["slots"] != [None] * 4:
+            raise ValueError("待完成组合不能装配招式")
+        # 金火剑诀装配留在存档，切回时恢复。
+        values["enhancement"] = previous["enhancement"]
+        values["slots"] = deepcopy(previous["slots"])
+    return {**values, "victories": previous["victories"], "confirmed": True}
+
+
+def validate(state, capacity):
+    build = state[KEY]
+    if set(build) != EDITABLE | {"victories", "confirmed"}:
+        raise ValueError("本命剑培养数据无效")
+    for key, allowed in (("primary", ELEMENTS), ("secondary", ELEMENTS), ("palace", PALACES)):
+        if type(build[key]) is not str or build[key] not in allowed:
+            raise ValueError("五行或八宫选择无效")
+    wins = build["victories"]
+    if type(wins) is not int or not 0 <= wins <= 3 or type(build["confirmed"]) is not bool:
+        raise ValueError("剑诀进度无效")
+    sockets, owned = build["sockets"], beads_for(state)
+    if (
+        not isinstance(sockets, list) or len(sockets) > capacity
+        or any(type(key) is not str or key not in owned for key in sockets)
+        or len(sockets) != len(set(sockets))
+    ):
+        raise ValueError("剑槽容量、珠子归属或重复装配无效")
+    enhancement = build["enhancement"]
+    if enhancement not in (None, "long", "light") or (enhancement and wins < 2):
+        raise ValueError("贯锋剑强化尚未解锁")
+    slots = build["slots"]
+    if not isinstance(slots, list) or len(slots) != 4:
+        raise ValueError("需要三个基础槽和一个终极槽")
+    equipped = []
+    for index, key in enumerate(slots):
+        if key is None:
+            continue
+        if type(key) is not str or key not in SKILLS:
+            raise ValueError("招式无效")
+        skill = SKILLS[key]
+        if (skill["type"] == "ultimate") != (index == 3) or wins < skill["required_wins"] or not build["confirmed"]:
+            raise ValueError("该招式未解锁或不适用于此槽")
+        equipped.append(key)
+    if len(set(equipped)) != len(equipped):
+        raise ValueError("同一招式不可重复装备")
+
+
+def bead_traits(key, bead):
+    stat, rate = STATS[bead["element"]]
+    bonuses = {stat: min(bead["level"], 3) * rate}
+    affixes = []
+    for affix in bead.get("affixes", []):
+        converted = HISTORICAL_NUMERIC_AFFIXES.get(affix["key"])
+        if converted:
+            stat, rate = converted
+            bonus = round(min(affix["value"], 100) * rate, 4)
+            bonuses[stat] = bonuses.get(stat, 0) + bonus
+        else:
+            stat, bonus = None, 0
+        affixes.append({**affix, "stat": stat, "bonus": bonus})
+    return {"stats": {stat: round(value, 4) for stat, value in bonuses.items()},
+            "set_id": SETS_BY_BEAD.get(key), "affixes": affixes}
+
+
+def compile_build(state, capacity):
+    validate(state, capacity)
+    build = state[KEY]
+    pair = [build["primary"], build["secondary"]]
+    catalog = {key: bead_traits(key, bead) for key, bead in beads_for(state).items()}
+    sockets = set(build["sockets"])
+    stats = {stat: 0 for stat, _ in STATS.values()}
+    for key in sockets:
+        for stat, value in catalog[key]["stats"].items():
+            stats[stat] += value
+    sets = []
+    for entry in SETS:
+        missing = [key for key in entry["members"] if key not in sockets]
+        active = not missing
+        sets.append({"id": entry["id"], "name": entry["name"], "count": 3 - len(missing),
+                     "active": active, "missing": missing})
+        if active:
+            stats[entry["stat"]] += entry["bonus"]
+    unlocks = {key: pair == METAL_FIRE and build["confirmed"] and build["victories"] >= skill["required_wins"]
+               for key, skill in SKILLS.items()}
+    skills = []
+    for key in build["slots"]:
+        if not unlocks.get(key):
+            skills.append(None)
+            continue
+        skill = {"id": key, **SKILLS[key]}
+        if key == "metal_thrust":
+            if build["enhancement"] == "long":
+                skill["range"] = 330
+            elif build["enhancement"] == "light":
+                skill["cost"] = 10
+        if key == "fire_brand" and build["victories"] >= 2:
+            skill["burn_duration"] = 4
+        skills.append(skill)
+    return {
+        "cultivation_version": VERSION, "element_pair": pair, "palace": build["palace"],
+        "palace_stats": dict(PALACES[build["palace"]][1]),
+        "bead_stats": {key: round(value, 4) for key, value in stats.items()},
+        "bead_catalog": catalog, "set_progress": sets, "skill_unlocks": unlocks, "skills": skills,
+        "combat_version": 3, "campaign": True, "ruleset_id": state["ruleset_id"],
+        "used": len(sockets), "capacity": capacity, "rank": state["rank"], "combo": None,
+        "connected": [], "inactive": {}, "minds": [], "mind_levels": {},
+        "effective_bead_ids": sorted(sockets), "training": deepcopy(state["training"]),
+        "cosmetic": state["cosmetics"]["equipped"], "skill": {"enabled": any(skills), "burn_damage": 4},
+    }

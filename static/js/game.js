@@ -25,11 +25,11 @@ let pendingRebindListener = null;
 let villageReturnFocus = null;
 let entryMode = "loading";
 let entryBusy = false;
-const DEFAULT_CONTROLS = Object.freeze({ left: "KeyA", right: "KeyD", down: "KeyS", interact: "KeyF", jump: "Space", slash: "KeyJ", block: "KeyK", qi: "KeyL", dao: "KeyQ", dao2: "KeyE", dash: "ShiftLeft", pause: "Escape" });
+const DEFAULT_CONTROLS = Object.freeze({ left: "KeyA", right: "KeyD", down: "KeyS", interact: "KeyF", jump: "Space", slash: "KeyJ", block: "KeyK", qi: "KeyL", dao: "KeyQ", dao2: "KeyE", dao3: "KeyR", ultimate: "KeyT", dash: "ShiftLeft", pause: "Escape" });
 let controls = loadControls();
 let feedback = loadFeedback();
 let battleAudio = null;
-const ACTION_LABELS = { left: "左移", right: "右移", down: "下落", interact: "交互/离境", jump: "跳跃", slash: "劈砍", block: "格挡", qi: "剑气", dao: "技能一", dao2: "技能二", dash: "闪避", pause: "暂停" };
+const ACTION_LABELS = { left: "左移", right: "右移", down: "下落", interact: "交互/离境", jump: "跳跃", slash: "劈砍", block: "格挡", qi: "剑气", dao: "技能一", dao2: "技能二", dao3: "技能三", ultimate: "终极技能", dash: "闪避", pause: "暂停" };
 
 const $ = selector => document.querySelector(selector);
 const $$ = selector => [...document.querySelectorAll(selector)];
@@ -41,7 +41,16 @@ const elementColor = key => key ? ELEMENTS[key].color : "#dce8ee";
 function loadControls() {
   try {
     const saved = JSON.parse(localStorage.getItem("daoblade-controls") || "null");
-    if (saved && Object.keys(DEFAULT_CONTROLS).filter(key => !["dao2","down","interact"].includes(key)).every(key => typeof saved[key] === "string" && saved[key])) return { ...DEFAULT_CONTROLS, ...saved };
+    const optional = ["dao2","down","interact","dao3","ultimate"];
+    if (saved && Object.keys(DEFAULT_CONTROLS).filter(key => !optional.includes(key)).every(key => typeof saved[key] === "string" && saved[key])) {
+      const merged = { ...DEFAULT_CONTROLS, ...saved };
+      for (const action of ["dao3","ultimate"]) {
+        if (!Object.hasOwn(saved, action) && Object.entries(merged).some(([other, code]) => other !== action && code === merged[action])) {
+          merged[action] = null;
+        }
+      }
+      return merged;
+    }
   } catch (_) { /* 损坏的本地设置使用默认按键。 */ }
   return { ...DEFAULT_CONTROLS };
 }
@@ -70,10 +79,10 @@ function actionForCode(code) {
 }
 
 function keyLabel(code) {
-  return code.replace(/^Key|^Digit/, "").replace("ShiftLeft", "Shift").replace("Escape", "Esc").replace("Space", "空格").replace("Arrow", "方向");
+  return (code ?? "待绑定").replace(/^Key|^Digit/, "").replace("ShiftLeft", "Shift").replace("Escape", "Esc").replace("Space", "空格").replace("Arrow", "方向");
 }
 
-globalThis.DaoBladeKeyLabel = index => keyLabel(controls[index ? "dao2" : "dao"]);
+globalThis.DaoBladeKeyLabel = index => keyLabel(controls[CONTROLLER.skillActions[index]]);
 function renderControls() {
   globalThis.DaoBladeScene?.controlsChanged?.();
   $$('[data-control]').forEach(node => { node.textContent = keyLabel(controls[node.dataset.control]); });
@@ -700,6 +709,7 @@ class BattleGame {
     this.labMetrics = { direct: 0, burn: 0, burst: 0 };
     this.skillInput=null; this.guardInput=0;
     this.journey=Boolean(this.lab?.campaign);
+    this.cultivation=this.journey&&this.lab.cultivation_version===1;
     this.combatVersion=this.swordPractice?3:this.journey?(this.labTrial?.combat_version??1):1;
     if(![1,2,3].includes(this.combatVersion))throw new Error("未知战斗版本，请保留存档");
     if(this.journey&&!this.swordPractice&&![[1,1],[2,2],[2,3]].some(([map,combat])=>map===(this.labTrial.map_version??1)&&combat===this.combatVersion))throw new Error("地图/战斗版本不匹配，请保留存档");
@@ -761,6 +771,18 @@ class BattleGame {
       if(minds.includes("kun"))this.stats.hpMax+=10+5*this.journeyMindLevel("kun");
       this.stats.speed*=1+(this.lab.training?.step||0)*.02;
       this.stats.hpMax+=(this.lab.training?.guard||0)*5;
+    }
+    this.slashBonus = 0;
+    this.swordQiCost = 20;
+    if (this.cultivation) {
+      const combined = key => (this.lab.bead_stats?.[key] ?? 0) + (this.lab.palace_stats?.[key] ?? 0);
+      this.stats.hpMax += combined("max_hp");
+      this.stats.qiMax += combined("max_qi");
+      this.stats.qiRegen += combined("qi_regen");
+      this.stats.defense += combined("defense");
+      this.stats.speed += combined("move_speed");
+      this.slashBonus = combined("slash_damage");
+      this.swordQiCost = Math.max(1, 20 - combined("qi_cast_discount"));
     }
     this.worldArtAssets = globalThis.DaoBladeWorldAssets?.shared || null;
     this.enemyArt = globalThis.DaoBladeEnemyArt ? new globalThis.DaoBladeEnemyArt.Renderer(this.worldArtAssets) : null;
@@ -824,7 +846,7 @@ class BattleGame {
 
   makePlayer() {
     const spawn = this.level.anchors.spawn;
-    return { combatVersion:this.combatVersion,guardBreak:0, x: spawn.x, y: spawn.y - 70, w: 38, h: 70, vx: 0, vy: 0, face: 1, onGround: true, hp: this.stats.hpMax, qi: this.stats.qiMax, invuln: 0, slash: 0, slashDuration: .28, slashCooldown: 0, qiCast: 0, qiCooldown: 0, skillCooldowns: [0, 0], attackId: 0, combo: 0, lastSlashAt: -10, blocking: false, guardRecovery: false, blockStarted: -10, parryArmed: 0, parryLock: 0, counterWindow: 0, counterAttack: false, blockFlash: 0, dash: 0, dashCooldown: 0, dashDirection: 1, jumpCount: 0, jumpBuffer: 0, coyote: .1, queuedSlash: 0, hurt: 0, shield: 0, shieldTime: 0, flameBuff: 0, healCooldown: 0, animTime: 0 };
+    return { combatVersion:this.combatVersion,guardBreak:0, x: spawn.x, y: spawn.y - 70, w: 38, h: 70, vx: 0, vy: 0, face: 1, onGround: true, hp: this.stats.hpMax, qi: this.stats.qiMax, invuln: 0, slash: 0, slashDuration: .28, slashCooldown: 0, qiCast: 0, qiCooldown: 0, skillCooldowns: this.cultivation ? [0, 0, 0, 0] : [0, 0], swordQiCost: this.swordQiCost, swordMomentum: 0, momentumAttackId: -1, attackId: 0, combo: 0, lastSlashAt: -10, blocking: false, guardRecovery: false, blockStarted: -10, parryArmed: 0, parryLock: 0, counterWindow: 0, counterAttack: false, blockFlash: 0, dash: 0, dashCooldown: 0, dashDirection: 1, jumpCount: 0, jumpBuffer: 0, coyote: .1, queuedSlash: 0, hurt: 0, shield: 0, shieldTime: 0, flameBuff: 0, healCooldown: 0, animTime: 0 };
   }
 
   makeEnemies() {
@@ -1093,10 +1115,11 @@ class BattleGame {
 
   swordQi() {
     const p = this.player;
-    if (p.qi < 20 || p.qiCooldown > 0 || p.dash > 0 || p.hurt > 0 || p.blocking || p.slash > 0) return;
+    if (p.qi < (p.swordQiCost??20) || p.qiCooldown > 0 || p.dash > 0 || p.hurt > 0 || p.blocking || p.slash > 0) return;
     const charged=this.combatVersion===3&&this.swordRelease;this.swordRelease=false;
-    if(p.qi<(charged?28:20))return;
-    p.qi -= charged?28:20; p.qiCooldown = .65 * this.stats.cooldown;
+    const cost = (p.swordQiCost??20) + (charged?8:0);
+    if(p.qi<cost)return;
+    p.qi -= cost; p.qiCooldown = .65 * this.stats.cooldown;
     p.skillPose = null;
     const damage = (charged?1.4:1)*this.stats.attack * (.72 + this.stats.mastery.qian * .12) * (1 + (this.stats.affixes.qiPower || 0) / 100);
     p.qiCast = .25; p.castDuration=.25;
@@ -1351,7 +1374,8 @@ class BattleGame {
     if(!this.combatV2||(!p.blocking&&this.regenDelay<=0))
       p.qi = Math.min(this.stats.qiMax, p.qi + this.stats.qiRegen * dt);
     const move = (this.keys.has("right") ? 1 : 0) - (this.keys.has("left") ? 1 : 0);
-    if (move && p.dash <= 0 && p.slash <= 0 && p.hurt <= 0 && (!p.blocking||this.combatV2)) p.face = move;
+    if (move && p.dash <= 0 && p.slash <= 0 && p.hurt <= 0 && (!p.blocking||this.combatV2)
+        && this.swordCast?.skill.id !== "retreat_slash") p.face = move;
     if(!this.combatV2)this.flushSkillInput(dt);
     if (p.hurt > 0) p.vx *= Math.pow(.02, dt);
     else if (p.dash > 0) p.vx = p.dashDirection * 570;
@@ -1415,11 +1439,15 @@ class BattleGame {
       const finishingTarget = this.woodFirePrototype ? this.burningBranchTarget(targets) : null;
       targets.forEach(e => {
         e.lastHit = p.attackId;
-        let damage = this.stats.attack * [1, 1, 1.12, 1.34][p.combo] * (1 + (this.stats.affixes.attack || 0) / 100)
+        let damage = (this.stats.attack + (this.slashBonus??0)) * [1, 1, 1.12, 1.34][p.combo] * (1 + (this.stats.affixes.attack || 0) / 100)
           * (this.journey?1+(this.lab.training?.sword||0)*.03:1);
         const crit = Math.random() < this.stats.crit;
         if (crit) damage *= 1.75;
         const slashDamage = damage * (p.counterAttack ? 1.35 : 1) * (p.nextSlashBuff ? 1.35 : 1);
+        if(this.cultivation&&p.momentumAttackId!==p.attackId){
+          p.momentumAttackId=p.attackId;
+          globalThis.DaoBladeSword.gainMomentum(this);
+        }
         this.hitEnemy(e, slashDamage, crit, false, "slash", null, e === finishingTarget);
         p.nextSlashBuff = 0;
         p.qi = Math.min(this.stats.qiMax, p.qi + 3 + (this.stats.secondary === "water" ? 1 : 0));
@@ -1665,6 +1693,7 @@ class BattleGame {
       if (shot.owner === "player") {
         for (const enemy of this.enemies) {
           if (!enemy.dead && !shot.hitIds.has(enemy) && this.overlap(shot.x, shot.y, shot.w, shot.h, enemy.x, enemy.y, enemy.w, enemy.h)) {
+            if(this.cultivation&&shot.hitIds.size===0)globalThis.DaoBladeSword.gainMomentum(this);
             shot.hitIds.add(enemy);
             this.hitEnemy(enemy, shot.damage, false, false, "qi");
             if (this.stats.primary === "fire") {
@@ -1703,7 +1732,7 @@ class BattleGame {
   hitEnemy(enemy, damage, crit = false, dot = false, kind = "skill", skillElement = null, finishBurningBranch = false) {
     if (this.finished || enemy.dead) return;
     const p = this.player;
-    if (!dot) {
+    if (!dot&&!this.cultivation) {
       if (this.stats.primary === "fire") {
         enemy.burn = Math.max(enemy.burn, kind === "qi" ? 3.2 : 2.4);
         if (kind === "slash" && p.combo === 3) {
@@ -1751,7 +1780,7 @@ class BattleGame {
       if ((this.stats.affixes.seed || 0) && Math.random() < .16) damage += this.stats.affixes.seed;
       if (kind === "slash" && p.flameBuff > 0) { enemy.burn = Math.max(enemy.burn, 2.5); p.flameBuff = 0; }
     }
-    if(this.journey&&!dot&&kind==="slash"&&this.lab.minds.includes("zhen"))enemy.x=clamp(enemy.x+p.face*(enemy.kind==="boss"?1+this.journeyMindLevel("zhen"):6+4*this.journeyMindLevel("zhen")),40,this.worldWidth-80);
+    if(this.journey&&!dot&&kind==="slash"&&(this.lab.minds.includes("zhen")||this.cultivation&&this.lab.palace==="zhen"))enemy.x=clamp(enemy.x+p.face*(enemy.kind==="boss"?1+(this.cultivation?1:this.journeyMindLevel("zhen")):6+4*(this.cultivation?1:this.journeyMindLevel("zhen"))),40,this.worldWidth-80);
     const branchFinished = finishBurningBranch && this.burningBranches?.delete(enemy.id);
     if (branchFinished) {
       this.burningBranchAttackId = p.attackId;
@@ -2077,7 +2106,7 @@ class BattleGame {
     const route=$("#route-readout");if(route){route.hidden=!this.journey;route.textContent=this.journey?this.journeyRouteReadout():"";}
     const markedTarget=this.nearestEnemy();
     if (this.lab) $("#skill-hud").textContent = `${this.lab.skill.enabled ? "Q " + (this.lab.skill.focus ? "聚焰" : "离火留痕") + (this.lab.skill.burst ? " · E引爆" : this.lab.skill.cycle ? " · E回火" : "") : "核心未连接 · 技能停用"} · Q ${this.player.skillCooldowns[0].toFixed(1)}s${(this.lab.skill.burst||this.lab.skill.cycle)?" / E "+this.player.skillCooldowns[1].toFixed(1)+"s":""} · 护盾${Math.ceil(this.player.shield)} · 近敌火痕 ${markedTarget?.labMarks || 0}/3 · 直伤${Math.round(this.labMetrics.direct)} / 灼烧${this.labMetrics.burn} / 引爆${this.labMetrics.burst}`;
-    if(this.journey)$("#skill-hud").textContent=this.lab.skills.map((s,i)=>s?`${keyLabel(controls[i?"dao2":"dao"])} ${s.name}(${s.element}) ${this.player.skillCooldowns[i].toFixed(1)}s`:`${keyLabel(controls[i?"dao2":"dao"])}停用`).join(" · ")+` · 心法${this.lab.minds.join("/")||"无"} · 护盾${Math.ceil(this.player.shield)}`;
+    if(this.journey)$("#skill-hud").textContent=this.lab.skills.map((s,i)=>s?`${globalThis.DaoBladeKeyLabel(i)} ${s.name}(${s.element}) ${i===3?this.player.swordMomentum+"/100":this.player.skillCooldowns[i].toFixed(1)+"s"}`:`${globalThis.DaoBladeKeyLabel(i)}停用`).join(" · ")+` · 心法${this.lab.minds.join("/")||"无"} · 护盾${Math.ceil(this.player.shield)}`;
   }
 
   draw() {

@@ -22,6 +22,9 @@ def init_directory(db):
 def register_old(owner):
     db = get_db()
     storage = f"user:{owner}"
+    archived = db.execute("SELECT 1 FROM app_meta WHERE key=?", ("cultivation_retired:" + storage,)).fetchone()
+    if archived:
+        return
     exists = db.execute("SELECT 1 FROM journey_saves WHERE slot=?", (storage,)).fetchone()
     if exists or journey.unification_required(storage):
         db.execute("INSERT OR IGNORE INTO save_directory(id,owner,position,name,storage) VALUES(?,?,1,?,?)",
@@ -98,6 +101,10 @@ def edit(owner, save_id, method, payload):
                     raise ValueError("请准确输入待删除的存档名称")
                 if journey.unification_required(storage):
                     raise ValueError("请先完成旧档合并再删除")
+                if storage.startswith("user:") and "cultivation_v2" in state:
+                    # 保留源表，用标记防止用户已删除的新版主档重新注册。
+                    db.execute("INSERT OR IGNORE INTO app_meta(key,value) VALUES(?,?)",
+                               ("cultivation_retired:" + storage, "1"))
                 for table in ("journey_saves", "journey_results", "journey_unifications"):
                     db.execute(f"DELETE FROM {table} WHERE slot=?", (storage,))
                 db.execute("DELETE FROM save_directory WHERE id=?", (save_id,))

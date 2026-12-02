@@ -2,8 +2,31 @@
 (function(root){
   const fetch=(...args)=>root.DaoBladeSaves?root.DaoBladeSaves.fetch(...args):root.fetch(...args);
   const $=id=>document.getElementById(id), escape=value=>String(value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-  let draft=null;
-  const buildOf=s=>JSON.parse(JSON.stringify({nodes:s.nodes,loadout:s.loadout}));
+  let draft=null, goldPreset=null;
+  const cultivationClient=Boolean(document.querySelector?.("#cultivation-editor"));
+  const clone=value=>JSON.parse(JSON.stringify(value));
+  const gold=build=>build.primary==="metal"&&build.secondary==="fire";
+  const slotsOf=build=>({slots:build.slots.slice(),enhancement:build.enhancement});
+  const emptySlots=()=>({slots:[null,null,null,null],enhancement:null});
+  const buildOf=s=>{
+    if(!s.cultivation_v2)return clone({nodes:s.nodes,loadout:s.loadout});
+    const build=clone(s.cultivation_v2);
+    if(!gold(build))Object.assign(build,emptySlots());
+    return {cultivation_v2:build};
+  };
+  function resetDraft(s){
+    goldPreset=s.cultivation_v2?slotsOf(s.cultivation_v2):null;
+    draft=buildOf(s);
+  }
+  function requestBuild(build){
+    if(!build)return {};
+    if(!build.cultivation_v2)return buildOf(build);
+    const {primary,secondary,sockets,palace,enhancement,slots}=build.cultivation_v2;
+    return {cultivation_v2:{primary,secondary,sockets,palace,enhancement,slots}};
+  }
+  function canStart(){
+    return cultivationClient ? data?.state.cultivation_v2?.confirmed===true : data?.compiled.skills.some(Boolean);
+  }
   const dirty=()=>!!(data&&draft&&JSON.stringify(draft)!==JSON.stringify(buildOf(data.state)));
   let data=null,config=null,csrf="",owner=null,selected="li",busy=false,blocked=false,migrationRequired=false,epoch=0,importPreview=null;
   const palace=p=>config.palaces.find(x=>x.id===p);
@@ -28,13 +51,17 @@
   function notifyHome(){
     const snapshot=data?{state:data.state,compiled:data.trial_compiled||data.compiled,guide:data.guide,revision:data.revision,config,
       realm:$("journey-realm").value,route:$("journey-map").value,
-      busy,blocked,migrationRequired,dirty:dirty(),mapScenes}:null;
+      busy,blocked,migrationRequired,dirty:dirty(),mapScenes,cultivationClient,cultivationReady:canStart()}:null;
     root.DaoBladeJourneyHome?.update(snapshot);
     root.DaoBladeVillage?.update(snapshot);
     root.DaoBladeVillageProgress?.update(snapshot);
-    root.DaoBladeBagua?.update(snapshot?{...snapshot,draft}:null);
     root.DaoBladeShanhe?.update(snapshot);
-    root.DaoBladeSwordUI?.update(snapshot?{...snapshot,draft}:null);
+    if(cultivationClient) {
+      root.DaoBladeCultivationUI?.update(snapshot?{...snapshot,draft,savedCompiled:data.compiled,error:$("journey-error").textContent}:null);
+    } else {
+      root.DaoBladeBagua?.update(snapshot?{...snapshot,draft}:null);
+      root.DaoBladeSwordUI?.update(snapshot?{...snapshot,draft}:null);
+    }
   }
   function entrySummary(){
     if(!data||!config)return null;
@@ -47,7 +74,21 @@
   function mindDescription(id,level=1){
     return ({qian:`基础攻击+${1+level}`,dui:`回气+${.5+.5*level}/秒`,xun:`速度+${8+4*level}`,li:`技能直击+${1+level}`,kan:`技能冷却×${(.95-.05*level).toFixed(2)}`,gen:`防御+${1+level}`,kun:`生命+${10+5*level}`,zhen:`基础劈砍击退${6+4*level}，首领${1+level}`})[id];
   }
+  function renderCultivation(){
+    const s=data.state,active=s.active_trial;
+    const editLocked=busy||blocked||migrationRequired||!!active;
+    $("journey-goal").textContent=s.rank===1?"已达筑基，剑槽容量 10。":
+      "筑基需要 24 修为 · 当前 "+s.progress.spirit+"。";
+    $("journey-route").textContent=active?("当前挑战 · "+(active.checkpoint?"从剑碑恢复":"从入口恢复")):"";
+    $("journey-break").textContent=s.rank===1?"已达筑基":"筑基突破 · 24修为";
+    $("journey-break").disabled=editLocked||dirty()||!canStart()||s.rank!==0||s.progress.spirit<24;
+    $("journey-start").disabled=editLocked||dirty()||!canStart();
+    for(const id of ["journey-resume","journey-abandon"])$(id).disabled=busy||blocked||migrationRequired||!active;
+    if(active){$("journey-realm").value=active.realm_id;$("journey-map").value=active.map_id;}
+    describeMap();
+  }
   function render(){
+    if(cultivationClient&&data){renderCultivation();return;}
     if(!data){
       for(const id of ['journey-equip','journey-clear','journey-save','journey-start','journey-break','journey-resume','journey-abandon','journey-discard','journey-next'])$(id).disabled=true;
       $("journey-reload").disabled=busy;notifyHome();return;
@@ -89,25 +130,26 @@
     $("journey-import-status").textContent=migrationRequired?"进入唯一征程前，请预览并确认合档；当前挑战会清除。":"单一征程已就绪。";
 
   }
-  function reset(){epoch++;data=null;draft=null;config=null;owner=null;csrf='';busy=false;blocked=false;migrationRequired=false;selected='li';importPreview=null;if($("journey-import-dialog").open)$("journey-import-dialog").close();for(const id of ['journey-equip','journey-clear','journey-save','journey-start','journey-break','journey-resume','journey-abandon','journey-discard','journey-reload','journey-import-preview'])$(id).disabled=true;$("journey-error").textContent='';$("journey-route").textContent='';$("journey-map-description").textContent='';$("journey-import-status").textContent='';$("journey-status").textContent='账号已变化，请重新进入读取';$("journey-next").disabled=true;for(const id of ['journey-palaces','journey-nodes','journey-loadout','journey-compiled','journey-owned','journey-goal','journey-draft'])$(id).textContent='';notifyHome();}
+  function reset(){epoch++;data=null;draft=null;goldPreset=null;config=null;owner=null;csrf='';busy=false;blocked=false;migrationRequired=false;selected='li';importPreview=null;if($("journey-import-dialog").open)$("journey-import-dialog").close();for(const id of ['journey-equip','journey-clear','journey-save','journey-start','journey-break','journey-resume','journey-abandon','journey-discard','journey-reload','journey-import-preview'])$(id).disabled=true;$("journey-error").textContent='';$("journey-route").textContent='';$("journey-map-description").textContent='';$("journey-import-status").textContent='';$("journey-status").textContent='账号已变化，请重新进入读取';$("journey-next").disabled=true;for(const id of ['journey-palaces','journey-nodes','journey-loadout','journey-compiled','journey-owned','journey-goal','journey-draft'])$(id).textContent='';notifyHome();}
   async function load(){
     if(busy)return;if(dirty()){$("journey-error").textContent="未保存草稿已保留，请先保存全部改动，或放弃草稿后再重读服务存档";render();return;}const generation=epoch;busy=true;render();
     try{
-      const [auth,res]=await Promise.all([fetch('/api/auth/me'),fetch('/api/journey')]);const [me,payload]=await Promise.all([auth.json(),res.json()]);
+      const [auth,res]=await Promise.all([fetch('/api/auth/me'),fetch(cultivationClient?'/api/journey?cultivation=1':'/api/journey')]);const [me,payload]=await Promise.all([auth.json(),res.json()]);
       if(generation!==epoch)return;
       if(!auth.ok||!res.ok|| (me.user?.id??null)!==payload.owner_id)throw Error('读取失败或账号已变化');
-      data=payload;draft=buildOf(payload.state);config=payload.config;csrf=me.csrf_token;owner=payload.owner_id;blocked=false;migrationRequired=!!payload.migration_required;$("journey-error").textContent='';
+      data=payload;resetDraft(payload.state);config=payload.config;csrf=me.csrf_token;owner=payload.owner_id;blocked=false;migrationRequired=cultivationClient?Boolean(payload.cultivation_migration?.required):!!payload.migration_required;$("journey-error").textContent='';
     }catch(e){if(generation===epoch){blocked=true;$("journey-error").textContent=e.message;}}
     finally{if(generation===epoch){busy=false;render();}}
   }
   async function action(action,extra={}){
-    if(busy||blocked||!data||migrationRequired)throw Error(migrationRequired?'请先确认单档合并':'征程未同步，请重新读取');
-    if(dirty()&&action!=='build')throw Error('请先保存或放弃未保存改动，再进行挑战操作');
+    if(busy||blocked||!data)throw Error(busy?'档案正在同步，请稍候':'征程未同步，请重新读取');
+    if(migrationRequired&&action!=="migrate_cultivation")throw Error('请先升级此档的本命剑培养');
+    if(dirty()&&!["build","cultivate"].includes(action))throw Error('请先保存或放弃未保存改动，再进行挑战操作');
     const generation=epoch;busy=true;render();
     try{
-      const res=await fetch('/api/journey',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify({action,...extra,revision:data.revision,owner_id:owner})});
+      const res=await fetch('/api/journey',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify({action,...extra,...(cultivationClient?{cultivation:1}:{}),revision:data.revision,owner_id:owner})});
       const payload=await res.json();if(generation!==epoch)throw Error('账号已变化');
-      if(!res.ok)throw Error(payload.error||'保存失败');if(action==='build')root.DaoBladeSkillGuide?.saved(data,payload);data=payload;draft=buildOf(payload.state);$("journey-error").textContent='';return payload;
+      if(!res.ok)throw Error(payload.error||'保存失败');if(action==='build')root.DaoBladeSkillGuide?.saved(data,payload);data=payload;resetDraft(payload.state);if(action==="migrate_cultivation")migrationRequired=false;$("journey-error").textContent='';return payload;
     }catch(e){if(generation===epoch){blocked=true;$("journey-error").textContent=e.message+'；重读后核对，不自动覆盖';}throw e;}
     finally{if(generation===epoch){busy=false;render();}}
   }
@@ -115,7 +157,7 @@
   async function previewBuild(build,practice=false,recipeId=null){
     if(!data||busy||blocked||migrationRequired||data.state.active_trial)throw Error('当前无法预览改装');
     const generation=epoch,revision=data.revision;
-    const res=await fetch(practice?'/api/journey/practice-preview':'/api/journey/build-preview',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify({...build,revision,owner_id:owner,...(recipeId?{recipe_id:recipeId}:{})})});
+    const res=await fetch(practice?'/api/journey/practice-preview':'/api/journey/build-preview',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify({...requestBuild(build),revision,owner_id:owner,...(recipeId?{recipe_id:recipeId}:{})})});
     const payload=await res.json();if(generation!==epoch||revision!==data?.revision)throw Error('账号或档案已变化，预览已失效');
     if(!res.ok)throw Error(payload.error||'暂时无法预览');return payload;
   }
@@ -123,8 +165,8 @@
   async function startMap(realm,route){
     if(!data||!config?.realms.includes(realm)||!config.maps.some(map=>map.id===route))throw Error('路线无效，请重新打开山河图');
     if(data.state.active_trial)throw Error('当前挑战尚未结束，请先恢复或放弃');
-    if(dirty())throw Error('八宫构筑尚未保存，请到师父处保存或放弃草稿');
-    if(!data.compiled.skills.some(Boolean))throw Error('尚未设置有效的主动技能，请先调整八宫');
+    if(dirty())throw Error(cultivationClient?'本命剑构筑尚未保存，请先保存或放弃草稿':'八宫构筑尚未保存，请到师父处保存或放弃草稿');
+    if(!canStart())throw Error(cultivationClient?'请先确认本命剑主副属性并保存':'尚未设置有效的主动技能，请先调整八宫');
     await action('start',{realm_id:realm,map_id:route,breakthrough:false});launch();
   }
   async function resumeTrial(){const generation=epoch;await load();if(generation!==epoch)throw Error('账号已变化');if(blocked)throw Error('重读失败');launch();}
@@ -152,8 +194,31 @@
     if(id)next.loadout[kind]=next.loadout[kind].map((value,i)=>value===id&&i!==index?null:value);
     next.loadout[kind][index]=id;draft=next;render();return true;
   }
+  function editCultivation(change){
+    if(!draft?.cultivation_v2||busy||blocked||migrationRequired||data.state.active_trial)throw Error("当前无法调整本命剑");
+    const build=clone(draft.cultivation_v2);
+    if("primary" in change||"secondary" in change){
+      if(gold(build))goldPreset=slotsOf(build);
+      if("primary" in change)build.primary=change.primary;
+      if("secondary" in change)build.secondary=change.secondary;
+      Object.assign(build,gold(build)?clone(goldPreset||emptySlots()):emptySlots());
+    }else if("bead" in change){
+      if(build.sockets.includes(change.bead))build.sockets=build.sockets.filter(id=>id!==change.bead);
+      else if(build.sockets.length<config.ranks[data.state.rank].capacity)build.sockets.push(change.bead);
+      else throw Error("剑槽已满，请先取下灵珠");
+    }else if("palace" in change)build.palace=change.palace;
+    else if("enhancement" in change)build.enhancement=change.enhancement;
+    else if("slot" in change){
+      const previous=change.skill?build.slots.indexOf(change.skill):-1;
+      if(previous>=0&&previous!==change.slot)build.slots[previous]=build.slots[change.slot];
+      build.slots[change.slot]=change.skill;
+    }
+    draft={cultivation_v2:build};
+    render();
+  }
   function focusPalace(id){
     if(!config?.palaces?.some(p=>p.id===id))return false;
+    if(cultivationClient){root.DaoBladeCultivationUI?.focusPalace(id);return true;}
     selected=id;render();
     root.DaoBladeBagua?.openTab('board');root.DaoBladeBagua?.selectPalace(id);
     if(!root.DaoBladeBagua){const target=$("journey-palaces"),details=target?.closest?.('details');if(details)details.open=true;root.requestAnimationFrame?.(()=>{target?.scrollIntoView?.({block:'start'});target?.querySelector?.(`[data-palace="${id}"]`)?.focus?.({preventScroll:true});});}
@@ -161,6 +226,10 @@
   }
   async function previewImport(){
     if(!data||busy||blocked||dirty()||!migrationRequired)throw Error('请先同步构筑并确认当前需要合档');
+    if(cultivationClient){
+      root.DaoBladeCultivationUI?.showMigration(data.cultivation_migration);
+      return;
+    }
     const generation=epoch;
     const res=await fetch('/api/journey/unify-preview');const payload=await res.json();
     if(generation!==epoch)throw Error('账号已变化');
@@ -190,10 +259,19 @@
   const run=fn=>()=>{const generation=epoch;return Promise.resolve().then(fn).catch(e=>{if(generation===epoch)$("journey-error").textContent=e.message;});};
   $("journey-realm").onchange=describeMap;$("journey-map").onchange=describeMap;
   $("journey-next").onclick=()=>{if(!data||busy||blocked||data.state.active_trial)return;$("journey-realm").value=recommendation();$("journey-map").value='ridge';describeMap();};
-  const saveDraft=run(()=>action('build',buildOf(draft)));
+  const save=()=>action(draft?.cultivation_v2?'cultivate':'build',requestBuild(draft));
+  const saveDraft=run(save);
+  function discardDraft(){
+    if(!data||busy||data.state.active_trial)return;
+    resetDraft(data.state);if(!blocked)$("journey-error").textContent='';render();
+  }
+  function confirmCultivationMigration(){
+    if(!data?.cultivation_migration?.required)throw Error("迁移预览已失效，请重读");
+    return action("migrate_cultivation",{revisions:data.cultivation_migration.revisions});
+  }
   $("journey-equip").onclick=saveDraft;$("journey-save").onclick=saveDraft;
   $("journey-clear").onclick=()=>{if(!data||busy||blocked||data.state.active_trial)return;draft={nodes:Object.fromEntries(Object.keys(data.state.nodes).map(k=>[k,null])),loadout:{active:[null,null],passive:[null,null]}};render();};
-  $("journey-discard").onclick=()=>{if(!data||busy||data.state.active_trial)return;draft=buildOf(data.state);if(!blocked)$("journey-error").textContent='';render();};
+  $("journey-discard").onclick=discardDraft;
   root.addEventListener?.('beforeunload',event=>{if(dirty()){event.preventDefault();event.returnValue='';}});
   $("journey-reload").onclick=run(load);$("journey-start").onclick=run(()=>startTrial());$("journey-break").onclick=run(()=>startTrial(true));
   $("journey-resume").onclick=run(resumeTrial);$("journey-abandon").onclick=run(abandonTrial);
@@ -201,5 +279,5 @@
   $("journey-import-confirm").onclick=run(confirmImport);
   $("journey-import-cancel").onclick=()=>$("journey-import-dialog").close();
   $("journey-import-dialog").onclose=()=>{importPreview=null;$("journey-import-error").textContent='';};
-  root.DaoBladeJourneyUI={load,reset,entrySummary,saveDraft:()=>action('build',buildOf(draft)),previewBuild,trialAction:action,previewUnify:previewImport,resumeTrial,abandonTrial,restartTrial,selectMap,focusPalace,editNode,assignSlot,startMap,startSelected:()=>startTrial(false),mapScenes};
+  root.DaoBladeJourneyUI={load,reset,entrySummary,saveDraft:save,discardDraft,editCultivation,confirmCultivationMigration,previewBuild,trialAction:action,previewUnify:previewImport,resumeTrial,abandonTrial,restartTrial,selectMap,focusPalace,editNode,assignSlot,startMap,startSelected:()=>startTrial(false),mapScenes};
 })(globalThis);

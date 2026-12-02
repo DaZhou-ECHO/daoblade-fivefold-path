@@ -6,7 +6,7 @@ const vm = require("node:vm");
 
 function gameContext(touchButtons = [], savedFeedback = null, randomSeed = null, worldArt = false) {
   const canvas = { width: 960, height: 540, getContext: () => ({ imageSmoothingEnabled: false }) };
-  const element = () => ({ textContent: "", innerHTML: "", style: {}, classList: { add() {}, remove() {}, toggle() {} } });
+  const element = () => ({ textContent: "", innerHTML: "", style: {}, showModal() {}, classList: { add() {}, remove() {}, toggle() {} } });
   const document = { querySelector: selector => selector === "#game-canvas" ? canvas : element(), querySelectorAll: selector => selector === '[data-touch]' ? touchButtons : [], addEventListener() {}, removeEventListener() {} };
   const listeners = new Map();
   const storage = new Map();

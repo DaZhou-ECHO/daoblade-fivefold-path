@@ -21,7 +21,7 @@ def test_ordered_recipe_requires_two_connected_cores(recipe):
 
 
 def test_practice_is_read_only_and_revision_scoped(tmp_path):
-    app = create_app({'TESTING': True, 'SECRET_KEY': '049-test', 'DATABASE': str(tmp_path/'049.sqlite')})
+    app = create_app({'TESTING': True, 'SECRET_KEY': '049-test', 'CULTIVATION_LEGACY_DIAGNOSTICS': True, 'DATABASE': str(tmp_path/'049.sqlite')})
     c = app.test_client()
     current = c.get('/api/journey?save_id=guest').get_json()
     build = deepcopy(current['state'])
@@ -47,7 +47,7 @@ def test_practice_is_read_only_and_revision_scoped(tmp_path):
 
 
 def test_new_trial_and_legacy_versions(tmp_path):
-    app = create_app({'TESTING': True, 'SECRET_KEY': '049-test', 'DATABASE': str(tmp_path/'049.sqlite')})
+    app = create_app({'TESTING': True, 'SECRET_KEY': '049-test', 'CULTIVATION_LEGACY_DIAGNOSTICS': True, 'DATABASE': str(tmp_path/'049.sqlite')})
     c = app.test_client()
     res = c.post('/api/journey', json={'save_id': 'guest', 'owner_id': None, 'revision': 0,
                  'action': 'start', 'realm_id': 'fire', 'map_id': 'ridge'})

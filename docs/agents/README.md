@@ -6,6 +6,7 @@
 
 | 任务ID | 任务目标 | 状态 | 当前接续Agent | 分支/基线 | 最新交接链接 | 依赖或阻塞 |
 |---|---|---|---|---|---|---|
+| 071-sword-cultivation | 本命剑培养与金火四槽技能 | 待验收 | agent-20261202-1215-manual | work/071-sword-cultivation / 5aba351 | [交接](071-sword-cultivation/agents/agent-20261202-1215-manual/HANDOFF.md) | 调度已停；迁移、开局至离境与新旧档 Chrome 通过，真人待验 |
 | 070-wood-fire-prototype | 木主火副隔离演武八阶段原型 | 待验收 | agent-20261201-1322-continue | work/070-wood-fire-prototype / 5afeb90 | [交接](070-wood-fire-prototype/agents/agent-20261201-1322-continue/HANDOFF.md) | 木火完整链路与 Chrome 通过，真人及性能待验 |
 | 069-li-q-readability | 离火 Q 单招可读性与战果对照 | 待验收 | agent-20261126-1032-li | work/069-li-q-readability / 43f482e | [交接](069-li-q-readability/agents/agent-20261126-1032-li/HANDOFF.md) | 战果与 Chrome 通过，三人盲测待验 |
 | 068-chrome-presentation | 桌面 Chrome 合成与呈现采样 | 已完成 | agent-20261125-2020-trace | work/068-chrome-presentation / 8db828b | [交接](068-chrome-presentation/agents/agent-20261125-2020-trace/HANDOFF.md) | 桌面呈现门槛通过，实体手机与真人待验，未上传 |

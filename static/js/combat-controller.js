@@ -16,17 +16,19 @@
       return {status:"buffered",reason:"slash_"+phase(p)};
     if(action==="slash"&&p.slashCooldown>0)return {status:"buffered",reason:"cooldown"};
     if(action==="dash"&&p.dashCooldown>0)return {status:"buffered",reason:"cooldown"};
-    if(action==="qi"&&p.qi<20)return {status:"rejected",reason:"resource"};
+    if(action==="qi"&&p.qi<(p.swordQiCost??20))return {status:"rejected",reason:"resource"};
     if(action==="qi"&&p.qiCooldown>0)return {status:"buffered",reason:"cooldown"};
     return {status:"accepted",reason:"ready"};
   }
-  const order=["dash","block","dao2","dao","qi","slash"];
+  const skillActions=["dao","dao2","dao3","ultimate"];
+  const order=["dash","block",...skillActions.slice().reverse(),"qi","slash"];
+  const isSkill=action=>skillActions.includes(action);
   function enqueue(g,action){
     if(["down","left","right"].includes(action))return;
     if(action==="jump"){g.player.jumpBuffer=config.jumpBuffer;g.player.jumpReleased=!g.keys.has("jump");return;}
     const state=permit(g.player,action);
     if(state.reason==="dead")return state;
-    const key=action.startsWith("dao")?"skill":action;
+    const key=isSkill(action)?"skill":action;
     g.intents[key]={action,time:g.elapsed,remaining:action==="slash"?.2:.18,ordinary:action==="block"&&state.status!=="accepted"};
     if(g.combatVersion===3&&action==="dao2"&&g.swordWindow)g.intents[key].remaining=Math.max(.18,g.player.qiCast+.03);
     if(action!=="block"){g.player.guardRecovery=false;g.guardInput=0;if(g.intents.block?.time<g.elapsed-1e-8)delete g.intents.block;}
@@ -41,18 +43,19 @@
       }else if(v.remaining < -1e-8){delete g.intents[key];continue;}
     }
     for(const action of order){
-      const key=action.startsWith("dao")?"skill":action, request=g.intents[key];
+      const key=isSkill(action)?"skill":action, request=g.intents[key];
       if(!request||request.action!==action)continue;
       const result=permit(p,action);g.lastActionResult={action,...result};
       if(result.status==="rejected"){delete g.intents[key];continue;}
       if(result.status!=="accepted"){if(action==="block")request.ordinary=true;continue;}
-      if(action.startsWith("dao")){
-        const slot=action==="dao2"?1:0, skill=g.lab?.skills?.[slot];
-        if(!skill||p.qi<skill.cost){delete g.intents[key];g.lastActionResult={action,status:"rejected",reason:"resource_or_disabled"};continue;}
+      if(isSkill(action)){
+        const slot=skillActions.indexOf(action), skill=g.lab?.skills?.[slot];
+        const insufficient=slot===3 ? p.swordMomentum<100 : p.qi<skill?.cost;
+        if(!skill||insufficient){delete g.intents[key];g.lastActionResult={action,status:"rejected",reason:"resource_or_disabled"};continue;}
         if(p.skillCooldowns[slot]>0)continue;
       }
       delete g.intents[key];
-      if(g.combatVersion===3&&action.startsWith("dao"))g.swordIntentAt=request.time;
+      if(g.combatVersion===3&&isSkill(action))g.swordIntentAt=request.time;
       if(p.slash>0){p.slash=0;p.queuedSlash=0;g.emitBattleEvent("action_cancelled",{action_id:"slash",phase:"recovery"});}
       if(g.combatVersion===3&&["block","dash","slash"].includes(action))root.DaoBladeSword.cancel(g);
       if(action==="block"){g.beginBlock(request.ordinary);delete g.intents.slash;delete g.intents.skill;return;}
@@ -63,7 +66,7 @@
       if(action==="slash")g.beginSlash();
       else if(action==="dash")g.dash();
       else if(action==="qi")g.swordQi();
-      else g.daoSkill(action==="dao2"?1:0);
+      else g.daoSkill(skillActions.indexOf(action));
       return;
     }
   }
@@ -97,7 +100,7 @@
     if(!s||s.collision!=="oneway")return false;
     p.dropPlatform=s.id;p.onGround=false;p.coyote=0;p.jumpBuffer=0;p.vy=60;p.y+=2;return true;
   }
-  const api=freeze({config,phase,permit,enqueue,consume,releaseJump,physics,drop,rects});
+  const api=freeze({config,skillActions,phase,permit,enqueue,consume,releaseJump,physics,drop,rects});
   root.DaoBladeController=api;
   if(typeof module!=="undefined"&&module.exports)module.exports=api;
 })(typeof globalThis!=="undefined"?globalThis:window);

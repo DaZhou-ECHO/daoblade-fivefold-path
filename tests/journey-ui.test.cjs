@@ -1,5 +1,5 @@
 const test=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs'),path=require('node:path');
-function harness(){
+function harness(cultivation=false){
   const fixture=JSON.parse(fs.readFileSync(path.join(__dirname,'helpers/journey-ui.json'),'utf8'));
   const nodes=new Map(),controls=[{disabled:false},{disabled:false}],calls=[],listeners={};let release=null,delay=false,delayRead=false,failRead=false,fail=false;
   const node=id=>{
@@ -17,8 +17,13 @@ function harness(){
     }return nodes.get(id);
   };
   let saved=JSON.parse(JSON.stringify(fixture));saved.state.progress.spirit=24;
+  if(cultivation){
+    saved.state.cultivation_v2={primary:'metal',secondary:'fire',sockets:['li.core'],palace:'gen',
+      victories:3,enhancement:'long',slots:['metal_thrust','fire_brand','retreat_slash','sword_ultimate'],confirmed:true};
+    saved.compiled.skills=[null,null,null,null];
+  }
   function payload(){return JSON.parse(JSON.stringify(saved));}
-  const context=vm.createContext({document:{getElementById:node,querySelectorAll:()=>[...controls,...node('journey-nodes').querySelectorAll(),...node('journey-loadout').querySelectorAll()]},console,
+  const context=vm.createContext({document:{getElementById:node,querySelector:selector=>cultivation&&selector==='#cultivation-editor'?node('cultivation-editor'):null,querySelectorAll:()=>[...controls,...node('journey-nodes').querySelectorAll(),...node('journey-loadout').querySelectorAll()]},console,
     addEventListener:(name,callback)=>listeners[name]=callback,
     DaoBladeStartJourney:(trial,compiled)=>calls.push({launch:trial,compiled}),
     fetch:async(url,options)=>{
@@ -34,6 +39,12 @@ function harness(){
       if(delay){delay=false;await new Promise(r=>release=r);}
       if(fail){fail=false;return{ok:false,json:async()=>({error:'版本冲突'})};}
       if(body.action==='build'&&body.nodes){saved.state.nodes=body.nodes;saved.state.loadout=body.loadout;}
+      if(body.action==='cultivate'){
+        const preset=saved.state.cultivation_v2;
+        const build=body.cultivation_v2;
+        saved.state.cultivation_v2={...preset,...build,
+          ...(build.primary==='metal'&&build.secondary==='fire'?{}:{enhancement:preset.enhancement,slots:preset.slots})};
+      }
       if(body.action==='start')saved.state.active_trial={id:'unit-'+(saved.revision+1),realm_id:body.realm_id,map_id:body.map_id,breakthrough:body.breakthrough,checkpoint:null,claimed_altars:[],compiled:saved.compiled};
       if(['settle','abandon'].includes(body.action))saved.state.active_trial=null;
       saved.revision++;saved.trial_compiled=saved.state.active_trial?.compiled||null;
@@ -162,4 +173,26 @@ test('044 图形阵盘草稿沿用容量、互斥和出战栏事务',async()=>{
   const build=h.calls.find(call=>call.action==='build');
   assert.equal(build.nodes['li.edge'],null);assert.equal(build.nodes['li.flow'],'li.flow');
   assert.deepEqual(build.loadout.active,[null,'li']);
+});
+
+test('071 待完成组合隐藏装配、允许基础出战，换回金火恢复独立四槽',async()=>{
+  const h=harness(true);
+  await h.api.load();
+  h.api.editCultivation({slot:0,skill:'fire_brand'});
+  h.api.editCultivation({primary:'fire'});
+  h.api.editCultivation({primary:'metal'});
+  await h.api.saveDraft();
+  assert.deepEqual(h.calls.at(-1).cultivation_v2.slots,['fire_brand','metal_thrust','retreat_slash','sword_ultimate']);
+  h.api.editCultivation({secondary:'metal'});
+  await h.api.saveDraft();
+  assert.deepEqual(h.calls.at(-1).cultivation_v2,{primary:'metal',secondary:'metal',sockets:['li.core'],
+    palace:'gen',enhancement:null,slots:[null,null,null,null]});
+  await h.api.startMap('fire','ridge');
+  assert.equal(h.calls.find(c=>c.action==='start').cultivation,1);
+  assert.equal(h.calls.filter(c=>c.launch).length,1);
+  await h.api.abandonTrial();
+  h.api.editCultivation({secondary:'fire'});
+  await h.api.saveDraft();
+  assert.equal(h.calls.at(-1).cultivation_v2.enhancement,'long');
+  assert.deepEqual(h.calls.at(-1).cultivation_v2.slots,['fire_brand','metal_thrust','retreat_slash','sword_ultimate']);
 });

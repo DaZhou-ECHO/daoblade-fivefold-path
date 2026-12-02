@@ -55,14 +55,64 @@
   const canvas=document.querySelector('.canvas-wrap');canvas.append(battleHud);canvas.append($('skill-hud'));
   const bossHud=document.createElement('aside');bossHud.className='scene-boss';bossHud.hidden=true;bossHud.innerHTML='<strong></strong><meter min="0"></meter>';canvas.append(bossHud);
   $('pause-overlay').querySelector('div').append(button('战况与目标',()=>{build.querySelector('h2').textContent='战况与路线';build.querySelector('div').textContent=[$('objective-text').textContent,$('enemy-readout').textContent,$('route-readout').textContent].join('。\n');build.showModal();}));
-  function home(data){homeData=data;if(!data){card.textContent='角色读取中';villageSkills.textContent='';return;}const s=data.state,c=data.compiled;card.innerHTML=`<span>本命剑修</span><strong>${esc(data.config.ranks[s.rank].name)}</strong><small>修为 ${s.progress.spirit} · 查看角色</small>`;villageSkills.innerHTML='';c.skills.forEach((skill,i)=>villageSkills.append(button(`${root.DaoBladeKeyLabel(i)} · ${skill?.name||'未配置'}`,()=>{go('journey');document.querySelector(`[data-bagua-slot="active:${i}"]`)?.click();})));const minds=document.createElement('small');minds.textContent='心法 '+(c.minds.map(id=>data.config.palaces.find(p=>p.id===id)?.name||id).join('／')||'未配置');villageSkills.append(minds);}
-  function battle(game){if(!game.journey)return;const p=game.player;for(const [key,value,max] of [['hp',p.hp,game.stats.hpMax],['qi',p.qi,game.stats.qiMax]]){$('scene-'+key).textContent=Math.ceil(Math.max(0,value))+' / '+max;const m=$('scene-'+key+'-meter');m.max=max;m.value=Math.max(0,value);} $('scene-shield').textContent=p.shield>0?'护盾 '+Math.ceil(p.shield):p.guardBreak>0?'破防中':'';
-    const boss=game.enemies.find(e=>e.kind==='boss'&&!e.dead&&Math.abs(e.x-p.x)<760);bossHud.hidden=!boss;
-    if(boss){bossHud.querySelector('strong').textContent=boss.name;const meter=bossHud.querySelector('meter');meter.max=boss.maxHp;meter.value=Math.max(0,boss.hp);}
-    const skills=game.lab.skills;
-    // updateHUD writes the legacy text afterwards; this microtask presents the same live values.
-    queueMicrotask(()=>{if(!document.querySelector('#panel-game.active'))return;$('skill-hud').innerHTML=skills.map((s,i)=>{const cd=p.skillCooldowns[i],status=!s?'停用':cd>0?cd.toFixed(1)+'s':p.qi<s.cost?'剑意不足':'可用';return `<span class="scene-skill ${status==='可用'?'ready':'unready'}" style="--cool:${s?Math.min(100,cd/s.cooldown*100):0}%"><b>${esc(root.DaoBladeKeyLabel(i))}</b><strong>${esc(s?.name||'未配置')}</strong><small>${status}</small></span>`;}).join('')+`<small>心法 ${esc(game.lab.minds.map(id=>homeData?.config.palaces.find(p=>p.id===id)?.name||id).join('／')||'无')}</small>`;skills.forEach((s,i)=>{const b=document.querySelector(`[data-touch="${i?'dao2':'dao'}"]`);if(b)b.textContent=(s?.name||'停用')+(p.skillCooldowns[i]>0?' '+p.skillCooldowns[i].toFixed(1):'');});});}
-  root.DaoBladeScene={home,battle,palaceSelected(){document.body.classList.add('board-detail-open');},boardMode(value){document.body.classList.toggle('board-screen',value&&!!$('panel-journey').classList.contains('active'));if(value){$('village-window-title').textContent='八宫构筑';$('village-window-close').textContent='返回村落 · Esc';}},controlsChanged(){home(homeData);root.DaoBladeBagua?.openTab(document.body.classList.contains('board-screen')?'board':'training');}};
+  const touchSkills=["dao","dao2","dao3","ultimate"];
+  const palaceName=(compiled,config)=>config?.palaces.find(p=>p.id===compiled.palace)?.name||compiled.palace||"无";
+  const elementName={metal:"金",wood:"木",water:"水",fire:"火",earth:"土"};
+
+  function home(data){
+    homeData=data;
+    if(!data){card.textContent="角色读取中";villageSkills.textContent="";return;}
+    const s=data.state,c=data.compiled;
+    card.innerHTML=`<span>本命剑修</span><strong>${esc(data.config.ranks[s.rank].name)}</strong><small>修为 ${s.progress.spirit} · 查看角色</small>`;
+    villageSkills.innerHTML="";
+    c.skills.forEach((skill,i)=>villageSkills.append(button(`${root.DaoBladeKeyLabel(i)} · ${skill?.name||"未配置"}`,()=>{
+      go("journey");
+      if(c.cultivation_version===1){
+        const slot=document.querySelector(`[data-cultivation-slot="${i}"]`);
+        slot?.scrollIntoView({block:"nearest"});slot?.focus();
+      }else document.querySelector(`[data-bagua-slot="active:${i}"]`)?.click();
+    })));
+    const minds=document.createElement("small");
+    minds.textContent=c.cultivation_version===1
+      ? `${elementName[c.element_pair?.[0]]||"未定"}主${elementName[c.element_pair?.[1]]||"未定"}副 · ${palaceName(c,data.config)}宫`
+      : "心法 "+(c.minds.map(id=>data.config.palaces.find(p=>p.id===id)?.name||id).join("／")||"未配置");
+    villageSkills.append(minds);
+  }
+  function battle(game){
+    const p=game.player,skills=game.lab?.skills;
+    touchSkills.slice(2).forEach(action=>{
+      const touch=document.querySelector(`[data-touch="${action}"]`);
+      if(touch)touch.hidden=!game.cultivation;
+    });
+    if(!game.journey)return;
+    for(const [key,value,max] of [["hp",p.hp,game.stats.hpMax],["qi",p.qi,game.stats.qiMax]]){
+      $("scene-"+key).textContent=Math.ceil(Math.max(0,value))+" / "+max;
+      const meter=$("scene-"+key+"-meter");meter.max=max;meter.value=Math.max(0,value);
+    }
+    $("scene-shield").textContent=p.shield>0?"护盾 "+Math.ceil(p.shield):p.guardBreak>0?"破防中":"";
+    const boss=game.enemies.find(e=>e.kind==="boss"&&!e.dead&&Math.abs(e.x-p.x)<760);
+    bossHud.hidden=!boss;
+    if(boss){bossHud.querySelector("strong").textContent=boss.name;const meter=bossHud.querySelector("meter");meter.max=boss.maxHp;meter.value=Math.max(0,boss.hp);}
+    queueMicrotask(()=>{
+      if(!document.querySelector("#panel-game.active"))return;
+      const locked=game.cultivation && (game.lab.element_pair?.[0]!=="metal"||game.lab.element_pair?.[1]!=="fire");
+      $("skill-hud").innerHTML=skills.map((skill,i)=>{
+        const cooldown=p.skillCooldowns[i]||0,ultimate=i===3;
+        const status=!skill?(locked?"待完成":"未装备")
+          : ultimate?`剑势 ${p.swordMomentum}/100`
+            : cooldown>0?`${cooldown.toFixed(1)}s · ${skill.cost}剑意`:`${skill.cost}剑意`;
+        const ready=skill&&(ultimate?p.swordMomentum>=100:cooldown===0&&p.qi>=skill.cost);
+        const progress=skill?(ultimate?100-p.swordMomentum:Math.min(100,cooldown/skill.cooldown*100)):0;
+        return `<span class="scene-skill ${ready?"ready":"unready"}" style="--cool:${progress}%"><b>${esc(root.DaoBladeKeyLabel(i))}</b><strong>${esc(skill?.name||(ultimate?"终极":"基础招式"))}</strong><small>${esc(status)}</small></span>`;
+      }).join("")+`<small>${game.cultivation?esc("修行 "+palaceName(game.lab,homeData?.config)+"宫"):esc("心法 "+(game.lab.minds.map(id=>homeData?.config.palaces.find(p=>p.id===id)?.name||id).join("／")||"无"))}</small>`;
+      skills.forEach((skill,i)=>{
+        const touch=document.querySelector(`[data-touch="${touchSkills[i]}"]`);
+        if(touch)touch.textContent=(skill?.name||(locked?"待完成":"未装备"))
+          +(i===3&&skill?` ${p.swordMomentum}/100`:p.skillCooldowns[i]>0?" "+p.skillCooldowns[i].toFixed(1)+"s":game.cultivation&&skill?" "+skill.cost+"气":"");
+      });
+    });
+  }
+  root.DaoBladeScene={home,battle,palaceSelected(){document.body.classList.add("board-detail-open");},boardMode(value){document.body.classList.toggle("board-screen",value&&!!$("panel-journey").classList.contains("active"));if(value){$("village-window-title").textContent="本命剑培养";$("village-window-close").textContent="返回村落 · Esc";}},controlsChanged(){home(homeData);root.DaoBladeBagua?.openTab(document.body.classList.contains("board-screen")?"board":"training");}};
   document.addEventListener('keydown',event=>{if(event.code!=='Escape'||document.querySelector('dialog[open]')||document.body.classList.contains('village-window-open')||!$('panel-sanctuary').classList.contains('active'))return;event.preventDefault();openSettings();});
   document.addEventListener('keydown',event=>{if(event.code!=='Escape'||document.querySelector('dialog[open]')||!document.body.classList.contains('board-screen')||innerWidth>700)return;if(inspector.classList.contains('scene-guide-open'))inspector.classList.remove('scene-guide-open');else if(document.body.classList.contains('board-detail-open')&&!document.querySelector('.bagua-confirm')&&!document.querySelector('#bagua-slot-chooser'))document.body.classList.remove('board-detail-open');else return;event.preventDefault();event.stopImmediatePropagation();},true);
 })(globalThis);
