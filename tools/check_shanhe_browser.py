@@ -563,6 +563,8 @@ try:
         node = os.environ.get('SCENE_CDP_NODE', 'node')
         result = subprocess.run([node, '--experimental-websocket', str(ROOT/'tools/shanhe-cdp.cjs'), port,
             f'http://127.0.0.1:{server.server_port}/_048-smoke?screen={screen}'+('&baseline=1' if os.environ.get('DAOBLADE_PERF_BASELINE')=='1' else '')+('&compositorTrace=1' if TRACE_PERFORMANCE else '')+os.environ.get('DAOBLADE_PREVIEW_QUERY',''), width, height, str(shot), os.environ.get('DAOBLADE_DPR','1')], capture_output=True, timeout=120)
+        # Chrome metrics include localized labels, including on Windows CI.
+        sys.stdout.reconfigure(encoding='utf-8')
         print(result.stdout.decode('utf-8', errors='replace'))
         if result.stderr:
             print(result.stderr.decode('utf-8', errors='replace'))
