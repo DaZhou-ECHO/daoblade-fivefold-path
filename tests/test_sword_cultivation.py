@@ -200,3 +200,94 @@ def test_migration_validation_failure_rolls_back_trial_receipt(app, client, monk
             "SELECT 1 FROM journey_results WHERE slot=? AND trial_id=?", ("local", trial_id)
         ).fetchone()
         assert receipt is None
+
+def test_formal_cultivation_replay_does_not_overwrite_a_newer_trial(app, client):
+    app.config["LEGACY_DIAGNOSTICS"] = False
+    other_window = app.test_client()
+    guest = {"save_id": "guest"}
+    endpoint = "/api/journey?save_id=guest"
+    fresh = client.get(endpoint).get_json()
+    equipped = ["metal_thrust", "fire_brand", None, None]
+    saved = post(client, fresh, "cultivate", **guest, cultivation_v2=draft(
+        fresh["state"], slots=equipped,
+    ))
+    cached = other_window.get(endpoint).get_json()
+    started = post(client, saved, "start", **guest, realm_id="fire", map_id="ridge")
+    trial = started["state"]["active_trial"]
+    frozen = trial["compiled"]
+    assert trial["layout_revision"] == "d07"
+    assert frozen["element_pair"] == cultivation.METAL_FIRE
+    assert [skill["id"] if skill else None for skill in frozen["skills"]] == equipped
+
+    change = {
+        **guest, "owner_id": None, "action": "cultivate",
+        "cultivation_v2": draft(cached["state"], palace="kun", sockets=["qian.core"]),
+    }
+    stale = other_window.post("/api/journey", json={**change, "revision": cached["revision"]})
+    assert stale.status_code == 409
+    locked = other_window.post("/api/journey", json={**change, "revision": started["revision"]})
+    assert locked.status_code == 400
+    assert "冻结" in locked.get_json()["error"]
+    unchanged = other_window.get(endpoint).get_json()
+    assert unchanged["revision"] == started["revision"]
+    assert unchanged["state"] == started["state"]
+    assert unchanged["trial_compiled"] == frozen
+
+    layout = journey.trial_layout(trial)
+    checkpoint = post(client, started, "checkpoint", **guest, trial_id=trial["id"],
+                      defeated_ids=layout["checkpoint"]["cleared_ids"])
+    assert checkpoint["state"]["active_trial"]["compiled"] == frozen
+    victory = {
+        **guest, "trial_id": trial["id"], "win": True,
+        "defeated_ids": layout["required_ids"], "exit_id": layout["exit"]["id"],
+    }
+    settled = post(client, checkpoint, "settle", **victory)
+    receipt = settled["receipt"]
+    assert receipt["outcome"] == "victory" and receipt["cultivation_victories"] == 1
+    assert settled["state"]["progress"]["victories"] == 1
+    assert settled["state"]["progress"]["route_clears"]["fire:ridge"] == 1
+    assert settled["compiled"]["skill_unlocks"]["retreat_slash"]
+    assert {award["id"]: award["amount"] for award in receipt["xp_awards"]} == {
+        "qian.core": 20, "li.core": 20,
+    }
+    assert {drop["id"] for drop in receipt["drops"]} == {"li.core", "li.trace", "li.mind"}
+
+    pending = post(client, settled, "cultivate", **guest, cultivation_v2=draft(
+        settled["state"], primary="fire", secondary="metal", palace="kun",
+        sockets=["qian.core"], slots=[None] * 4,
+    ))
+    newer = post(client, pending, "start", **guest, realm_id="fire", map_id="ridge")
+    next_trial = newer["state"]["active_trial"]
+    assert next_trial["id"] != trial["id"]
+    assert next_trial["compiled"]["element_pair"] == ["fire", "metal"]
+    assert next_trial["compiled"]["skills"] == [None] * 4
+
+    replay = post(other_window, checkpoint, "settle", **victory)
+    assert replay["replayed"] and replay["receipt"] == receipt
+    assert replay["revision"] == newer["revision"]
+    assert replay["state"] == newer["state"]
+    assert replay["trial_compiled"] == next_trial["compiled"]
+
+    conflicting_replay = other_window.post("/api/journey", json={
+        **victory, "action": "settle", "owner_id": None,
+        "revision": checkpoint["revision"], "win": False,
+    })
+    assert conflicting_replay.status_code == 400
+    assert "不能改写结果" in conflicting_replay.get_json()["error"]
+
+    with app.app_context():
+        db = get_db()
+        saved_row = db.execute(
+            "SELECT state_json, revision FROM journey_saves WHERE slot=?", ("local",),
+        ).fetchone()
+        assert saved_row["revision"] == newer["revision"]
+        raw_state = json.loads(saved_row["state_json"])
+        assert raw_state["active_trial"] == next_trial
+        assert raw_state["beads"] == settled["state"]["beads"]
+        assert raw_state["progress"]["victories"] == settled["state"]["progress"]["victories"]
+        assert raw_state[cultivation.KEY]["victories"] == 1
+        result_rows = db.execute(
+            "SELECT trial_id, receipt_json FROM journey_results WHERE slot=?", ("local",),
+        ).fetchall()
+        assert len(result_rows) == 1 and result_rows[0]["trial_id"] == trial["id"]
+        assert json.loads(result_rows[0]["receipt_json"]) == receipt

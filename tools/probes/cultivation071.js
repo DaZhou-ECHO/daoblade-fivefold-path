@@ -1,4 +1,5 @@
 async function checkCultivation071(older) {
+  const touch = new URLSearchParams(location.search).get('screen') === 'cultivation-touch';
   const $ = id => document.getElementById(id);
   const check = (ok, label) => { if (!ok) throw new Error(label); };
   const until = async (predicate, label) => {
@@ -19,6 +20,24 @@ async function checkCultivation071(older) {
     check(result.ok, data.error);
     return data;
   };
+  function verifyTreeLayout() {
+    const tree = $('cultivation-tree');
+    const cards = [...tree.children];
+    const bounds = tree.getBoundingClientRect();
+    const columns = innerWidth <= 760 ? 1 : 2;
+    const rows = cards.map(card => card.getBoundingClientRect());
+    check(cards.length === 4 && getComputedStyle(tree).display === 'grid'
+      && rows.every(rect => rect.width >= bounds.width / columns - 12
+        && rect.height > 40 && rect.left >= bounds.left - 1 && rect.right <= bounds.right + 1
+        && rect.top >= bounds.top - 1 && rect.bottom <= bounds.bottom + 1),
+    'skill cards overflow or collapse at ' + innerWidth + 'px');
+    for (let index = 1; index < rows.length; index += 1) {
+      const rect = rows[index], previous = rows[index - 1];
+      check(index % columns === 0 ? rect.top >= previous.bottom - 1 : rect.left >= previous.right - 1,
+        'skill cards overlap at ' + innerWidth + 'px');
+    }
+    check(cards.every(card => card.scrollWidth <= card.clientWidth + 2), 'skill content overflow');
+  }
   const change = (element, value) => {
     element.value = value;
     check(element.value === value, 'missing option ' + value);
@@ -34,7 +53,7 @@ async function checkCultivation071(older) {
       const body = JSON.parse(options.body);
       const data = await response.clone().json();
       proof.posts.push([body.action || String(url), response.status, data.error || null,
-        body.cultivation_v2 && [body.cultivation_v2.primary, body.cultivation_v2.secondary]]);
+        body.cultivation_v2 && [body.cultivation_v2.primary, body.cultivation_v2.secondary], data.receipt]);
     }
     return response;
   };
@@ -74,6 +93,7 @@ async function checkCultivation071(older) {
     const locked = await read();
     check(locked.compiled.skills.every(skill => skill === null), 'pending pair compiled active skills');
     check($('panel-journey').textContent.includes('待完成'), 'missing pending label');
+    verifyTreeLayout();
     proof.observed.push('fire/metal saved with locked tree');
     await until(() => !$('cultivation-primary').disabled, 'pending pair acknowledgement');
     change($('cultivation-primary'), 'metal');
@@ -109,6 +129,136 @@ async function checkCultivation071(older) {
     await choose(1, 'fire_brand');
     await click('cultivation-save');
     await until(async () => (await read()).compiled.skills[0]?.id === 'metal_thrust', 'slot not equipped');
+    if (!older && !touch) {
+      proof.routes = [];
+      const skillButton = id => document.querySelector('[data-cultivation-skill="' + id + '"]');
+      async function verifyMilestone(victories) {
+        const data = await read();
+        const {compiled, state} = data;
+        check(state.cultivation_v2.victories === Math.min(3, victories)
+          && state.progress.route_clears['fire:ridge'] === victories && !state.active_trial,
+        'persisted route and cultivation victories ' + victories);
+        const retreatAvailable = victories >= 1, ultimateAvailable = victories >= 3;
+        check(compiled.skill_unlocks.retreat_slash === retreatAvailable
+          && compiled.skill_unlocks.sword_ultimate === ultimateAvailable, 'compiled milestone ' + victories);
+        await until(() => skillButton('retreat_slash')?.disabled === !retreatAvailable
+          && skillButton('sword_ultimate')?.disabled === !ultimateAvailable
+          && $('cultivation-enhancements').hidden === (victories < 2), 'rendered milestone ' + victories);
+        return data;
+      }
+      const openBoard = async () => {
+        journey.click();
+        await until(() => $('cultivation-editor').getClientRects().length && !$('cultivation-primary').disabled,
+          'sword board was not ready');
+      };
+
+      await verifyMilestone(0);
+      for (let run = 1; run <= 4; run += 1) {
+        document.querySelector('.village-hud [data-go=atlas]').click();
+        const region = await until(() => document.querySelector('[data-realm=fire]'), 'fire region');
+        region.click();
+        const route = await until(() => {
+          const item = document.querySelector('[data-enter-route=ridge]');
+          return item && !item.disabled && item;
+        }, 'fire ridge entry');
+        route.click();
+        const game = await until(() => activeGame?.journey && !activeGame.labPending && activeGame, 'formal game not launched');
+        const expected = ['metal_thrust', 'fire_brand', run >= 2 ? 'retreat_slash' : null,
+          run >= 4 ? 'sword_ultimate' : null];
+        check(game.level.layout_revision === 'd07' && expected.every((id, i) => (game.lab.skills[i]?.id ?? null) === id),
+          'frozen D07 build ' + run);
+        const progress = { run, trial: game.labTrial.id, expected };
+        proof.routes.push(progress);
+        await clearCultivationRoute071(game, until, check, progress);
+        const settlement = proof.posts.filter(([action, status, , , receipt]) => action === 'settle'
+          && status === 200 && receipt?.trial_id === progress.trial);
+        check(settlement.length === 1 && settlement[0][4].outcome === 'victory'
+          && settlement[0][4].cultivation_victories === Math.min(run, 3), 'actual settlement ' + run);
+        progress.receipt = settlement[0][4].cultivation_victories;
+        if (run === 4) check(progress.ultimateSpent && progress.hits.journey_sword_ultimate > 0,
+          'ultimate did not land and consume earned momentum in the real route');
+        await click('return-sanctuary');
+        await openBoard();
+        const {compiled} = await verifyMilestone(run);
+        if (run === 1) {
+          check(compiled.skills[1].burn_duration === 3, 'burn upgraded too early');
+          await choose(2, 'retreat_slash');
+        }
+        if (run === 2) {
+          check(compiled.skills[1].burn_duration === 4, 'second win did not upgrade burn');
+          document.querySelector('[data-cultivation-enhancement=light]').click();
+        }
+        if (run === 3) await choose(3, 'sword_ultimate');
+        if (run < 4) {
+          await click('cultivation-save');
+          await until(async () => {
+            const {compiled} = await read();
+            return run === 1 ? compiled.skills[2]?.id === 'retreat_slash' :
+              run === 2 ? compiled.skills[0].cost === 10 && compiled.skills[0].range === 300 :
+                compiled.skills[3]?.id === 'sword_ultimate';
+          }, 'milestone loadout persisted ' + run);
+        }
+      }
+      check(proof.routes.some(result => result.retreat.farthest >= 30), 'meaningful retreat never observed');
+      proof.observed.push('four actual D07 route victories with one server settlement per trial');
+      proof.observed.push('retreat, enhancement and ultimate unlocked in sequence; ultimate spent earned momentum in combat');
+      const initial = (await read()).compiled;
+      const skills = JSON.stringify(initial.skills);
+      const socket = async (id, verb) => {
+        const bead = document.querySelector('[data-cultivation-bead="' + id + '"]');
+        check(bead && !bead.disabled && bead.textContent === verb, verb + ' ' + id);
+        bead.click();
+      };
+      const flameText = () => Array.from($('cultivation-sets').children)
+        .find(item => item.textContent.includes('焰纹'))?.textContent || '';
+      const saveAndRead = async predicate => {
+        await click('cultivation-save');
+        const saved = await until(async () => {
+          const data = await read();
+          return predicate(data.compiled) && data.compiled;
+        }, 'cultivation change not persisted');
+        await until(() => !$('cultivation-primary').disabled, 'cultivation save acknowledgement');
+        check(JSON.stringify(saved.skills) === skills, 'equipment or palace changed the skill tree');
+        return saved;
+      };
+      $('cultivation-inventory').closest('details').open = true;
+      await socket('li.trace', '镶嵌');
+      await until(() => /焰纹 2\/3.*未生效/.test(flameText()), 'two-piece preview should stay inactive');
+      await socket('li.mind', '镶嵌');
+      await until(() => /焰纹 3\/3.*已生效/.test(flameText()), 'three-piece preview should activate');
+      const three = await saveAndRead(build => build.set_progress.find(set => set.id === 'flame').active);
+      const mindBonus = three.bead_catalog['li.mind'].stats.max_qi;
+      await socket('li.mind', '取下');
+      await until(() => /焰纹 2\/3.*未生效/.test(flameText()), 'remove one bead should deactivate set');
+      const two = await saveAndRead(build => !build.set_progress.find(set => set.id === 'flame').active);
+      check(three.bead_stats.max_qi - two.bead_stats.max_qi === 8 + mindBonus, 'wrong three-piece bonus');
+      $('cultivation-palace-section').open = true;
+      const heaven = document.querySelector('[data-cultivation-palace=qian]');
+      check(heaven && !heaven.disabled, 'heaven palace unavailable');
+      heaven.click();
+      const palace = await saveAndRead(build => build.palace === 'qian');
+      check(palace.palace_stats.slash_damage === 2 && !('defense' in palace.palace_stats)
+        && JSON.stringify(palace.bead_stats) === JSON.stringify(two.bead_stats), 'palace did not replace only its passive');
+      const goldSlots = palace.skills.map(skill => skill.id);
+      change($('cultivation-secondary'), 'wood');
+      await click('cultivation-save');
+      await until(async () => {
+        const {compiled} = await read();
+        return compiled.element_pair.join('/') === 'metal/wood' && compiled.skills.every(skill => skill === null);
+      }, 'pending pair stayed active or failed to save');
+      await until(() => !$('cultivation-secondary').disabled, 'pending pair acknowledgement');
+      change($('cultivation-secondary'), 'fire');
+      await saveAndRead(build => build.element_pair.join('/') === 'metal/fire');
+      proof.saved = { goldSlots, palace: palace.palace, flameCount: 2, extraSetQi: 8 };
+      proof.observed.push('real drops activated and then removed the three-piece bonus; one palace passive; gold preset restored');
+      verifyTreeLayout();
+      $('cultivation-tree-label').scrollIntoView({block: 'start'});
+      proof.observed.push('four non-overlapping skill cards in both locked and active trees at ' + innerWidth + 'px');
+      check($('runtime-error').hidden, 'runtime error during progression');
+      delete proof.posts;
+      document.title = 'PASS_048';
+      return;
+    }
     // Complete deterministic settlement fixtures. The regular level route is not cleared by this probe.
     const maps = await (await fetch('/static/data/journey-maps-v2.json')).json();
     for (let victories = 1; victories <= 3; victories += 1) {
@@ -132,6 +282,37 @@ async function checkCultivation071(older) {
     check($('panel-game')?.classList.contains('active') || !$('game-canvas').hidden, 'battle view unavailable');
     proof.observed.push('formal battle launched with frozen four-slot loadout');
     const [target] = game.enemies;
+    if (touch) {
+      game.updateFireEnemy = () => {}; // Keep the test target stationary and non-attacking.
+      target.x = game.player.x + 68;
+      target.hp = target.maxHp = 1000;
+      const events = {hits: [], touches: []};
+      window.__cultivationTouch071 = {game, target, events};
+      const unsubscribe = game.events.subscribe(event => {
+        if (event.type === 'enemy_hit') events.hits.push({action:event.action_id, target:event.target_id});
+      });
+      function recordTouch(event) {
+        if (event.isTrusted && event.pointerType === 'touch') {
+          events.touches.push({type:event.type, action:event.target.closest('[data-touch]')?.dataset.touch ?? null,
+            id:event.pointerId});
+        }
+      }
+      const types = ['pointerdown', 'pointerup', 'pointercancel'];
+      types.forEach(type => window.addEventListener(type, recordTouch));
+      try {
+        document.title = 'READY_TOUCH_071';
+        proof.touch = await until(() => window.__cultivationTouch071Result, 'CDP touch sequence');
+        check(!proof.touch.error, proof.touch.error);
+        check($('runtime-error').hidden, 'runtime error during touch sequence');
+      } finally {
+        types.forEach(type => window.removeEventListener(type, recordTouch));
+        unsubscribe();
+      }
+      delete proof.posts;
+      document.title = 'PASS_048';
+      return;
+    }
+
     for (const enemy of game.enemies) enemy.attackCd = 100;
     target.hp = 500;
     const events = [];

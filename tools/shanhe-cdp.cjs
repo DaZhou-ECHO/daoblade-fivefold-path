@@ -35,7 +35,7 @@ async function connect(debuggerUrl){
   : null;
  const traceMode = screen === 'performance' && pageURL.searchParams.get('compositorTrace') === '1';
  let compositor;
- const touchMode = screen === 'touch';
+ const touchMode = ['touch', 'cultivation-touch'].includes(screen);
  if (['assets', 'asset-recovery', 'world-scope'].includes(screen)) {
   await call('Network.enable');
   await call('Network.setCacheDisabled',{cacheDisabled:true});
@@ -98,6 +98,12 @@ async function connect(debuggerUrl){
    const probe=require('./probes/touch061.cjs');
    const result=await probe({call,evaluate,key,pause}).catch(error=>({error:error.message}));
    await evaluate('window.__touch061Result='+JSON.stringify(result));
+  }
+  if(title==='READY_TOUCH_071'&&!touchSent){
+   touchSent=true;
+   const probe=require('./probes/cultivation071-touch.cjs');
+   const result=await probe({call,evaluate,key,pause}).catch(error=>({error:error.message}));
+   await evaluate('window.__cultivationTouch071Result='+JSON.stringify(result));
   }
   if(title==='READY_058'&&!nativeSent){nativeSent=true;await nativeSequence();}
   if(title==='READY_DEFEAT_058'&&!defeatSent){

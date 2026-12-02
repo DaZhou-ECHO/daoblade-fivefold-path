@@ -16,7 +16,7 @@ module.exports = async function touch061({call, evaluate, key, pause}) {
     }
     throw Error(message + ': ' + JSON.stringify(await state()));
   }
-  const layout = await evaluate(`Array.from(document.querySelectorAll('[data-touch]'), button => {
+  const layout = await evaluate(`Array.from(document.querySelectorAll('[data-touch]:not([hidden])'), button => {
     const rect = button.getBoundingClientRect();
     const x = rect.left + rect.width / 2, y = rect.top + rect.height / 2;
     return { action: button.dataset.touch, x, y, width: rect.width, height: rect.height,
@@ -24,7 +24,8 @@ module.exports = async function touch061({call, evaluate, key, pause}) {
         && rect.right <= innerWidth + 0.5 && rect.bottom <= innerHeight + 0.5,
       target: document.elementFromPoint(x,y)?.closest('[data-touch]') === button };
   })`);
-  assert(layout.length === 11, 'all 11 battle controls exist');
+  const expectedControls = await evaluate('__touchGame.cultivation ? 13 : 11');
+  assert(layout.length === expectedControls, 'visible control count must match the battle rules');
   for (const button of layout) {
     assert(button.visible && button.target && button.width >= 44 && button.height >= 44,
       'unreachable or undersized control: ' + JSON.stringify(button));

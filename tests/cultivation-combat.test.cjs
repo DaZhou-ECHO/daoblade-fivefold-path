@@ -86,6 +86,90 @@ test("retreat without a target stops at platform lip", () => {
   assert.equal(g.player.swordMomentum,0);
 });
 
+for (const direction of [
+  {name: "right", face: 1, reverse: "KeyA"},
+  {name: "left", face: -1, reverse: "KeyD"},
+]) {
+  test(`retreat slash keeps its ${direction.name}-facing strike when the opposite key is held`, () => {
+    const {g, target} = make();
+    const p = g.player;
+    const step = () => g.update(1 / 120);
+    const groundY = p.y + p.h;
+    p.face = direction.face;
+    const front = target(p.x + direction.face * 54);
+    const rear = target(p.x - direction.face * 54);
+    const landed = hits(g, "journey_retreat_slash");
+    let releaseX;
+    g.events.subscribe(event => {
+      if (event.type === "enemy_hit" && event.action_id === "journey_retreat_slash") releaseX = p.x;
+    });
+
+    g.keyDown({code: "KeyR", preventDefault() {}});
+    g.keyUp({code: "KeyR"});
+    step();
+    assert.equal(g.swordCast?.face, direction.face);
+    assert.equal(p.qi, 86);
+    assert.equal(p.skillCooldowns[2], 4);
+    assert.equal(landed.length, 0);
+    assert.equal(p.swordMomentum, 0);
+
+    g.keyDown({code: direction.reverse, preventDefault() {}});
+    for (let frame = 0; frame < 20 && g.swordCast; frame += 1) {
+      assert.equal(p.face, direction.face);
+      step();
+    }
+    assert.equal(g.swordCast, null);
+    assert.equal(p.face, direction.face);
+    assert.ok(Math.abs(p.x - releaseX + direction.face * 72) < 1e-6);
+    assert.equal(p.y + p.h, groundY);
+    assert.equal(p.onGround, true);
+    assert.equal(g.swordEffects[0]?.face, direction.face);
+    assert.deepEqual(landed.map(event => event.target_id), [front.id]);
+    assert.equal(front.hp, 9986);
+    assert.equal(rear.hp, 10000);
+    assert.equal(p.swordMomentum, 10);
+
+    step();
+    assert.equal(p.face, -direction.face);
+    g.keyUp({code: direction.reverse});
+    advance(g, 30);
+    assert.equal(landed.length, 1);
+    assert.equal(p.qi, 86);
+    assert.equal(p.swordMomentum, 10);
+  });
+}
+
+test("damage before retreat slash release leaves only ordinary hit knockback", () => {
+  const {g, target} = make();
+  const {g: damageOnly, target: controlTarget} = make();
+  const front = target(410);
+  const control = controlTarget(410);
+  const landed = hits(g, "journey_retreat_slash");
+  cast(g, "dao3", 1);
+  advance(damageOnly, 1);
+  assert.ok(g.swordCast?.remaining > 0);
+  const hp = g.player.hp;
+  g.damagePlayer(12, front.x, front.id, "slash");
+  damageOnly.damagePlayer(12, control.x, control.id, "slash");
+  assert.ok(g.player.hp < hp && g.player.hurt > 0);
+  advance(g, 9);
+  advance(damageOnly, 9);
+  assert.equal(g.swordCast, null);
+  assert.equal(g.swordEffects.length, 0);
+  assert.equal(g.player.x, damageOnly.player.x);
+  assert.equal(g.player.y, damageOnly.player.y);
+  assert.equal(g.player.hp, damageOnly.player.hp);
+  assert.equal(front.hp, front.maxHp);
+  assert.equal(landed.length, 0);
+  assert.equal(g.player.swordMomentum, 0);
+  assert.equal(g.player.qi, 86);
+  assert.ok(g.player.skillCooldowns[2] > 0 && g.player.skillCooldowns[2] < 4);
+
+  advance(g, 20);
+  assert.equal(landed.length, 0);
+  assert.equal(g.player.swordMomentum, 0);
+});
+
 test("ultimate waits for full charge, checks direction, and harms each enemy once", () => {
   const {g,target}=make();
   g.player.face=-1;

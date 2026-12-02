@@ -6,6 +6,11 @@ instance/*.db
 instance/*.sqlite3
 instance/*.key
 .env
+.env.*
+!.env.example
+/instance/*.db-*
+/instance/*.sqlite3-*
+/codex-write-test.txt
 /.pytest-tmp*/
 /work/
 

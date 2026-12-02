@@ -114,7 +114,7 @@
     if (!supported) {
       notes.textContent = "待完成 · 可以保存此组合并使用基础操作出战，四个专属槽暂不可用。";
       $("cultivation-tree").innerHTML = ["基础技能一","基础技能二","基础技能三","终极技能"].map(label =>
-        '<li class="cultivation-node locked"><strong>' + label + '</strong><small>待完成</small></li>'
+        '<li class="cultivation-skill-card locked"><strong>' + label + '</strong><small>待完成</small></li>'
       ).join("");
       $("cultivation-enhancements").hidden = true;
       return;
@@ -126,7 +126,7 @@
     $("cultivation-tree").innerHTML = skills.map(skill => {
       const ready = wins >= skill.required_wins;
       const equipped = draft.slots.indexOf(skill.id);
-      return '<li class="cultivation-node' + (ready ? "" : " locked") + '"><span class="cultivation-element" data-element="' +
+      return '<li class="cultivation-skill-card' + (ready ? "" : " locked") + '"><span class="cultivation-element" data-element="' +
         esc(skill.element) + '">' + esc(config().elements[skill.element]) + '</span><div><strong>' + esc(skill.name) +
         '</strong><p>' + esc(skill.description) + '</p><small>' + (ready ?
           equipped < 0 ? "可装配" : "已配入 " + slotName(equipped) : "需金火胜利 " + skill.required_wins + " 次") +
