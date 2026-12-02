@@ -68,6 +68,36 @@ window.addEventListener('load',async()=>{
   await until(()=>[...document.querySelectorAll('#save-selection button')].some(b=>b.textContent==='进入征程'),'created slot');
   clickText($('#save-selection .save-card'),'进入征程');
   await until(()=>$('#entry-screen').hidden,'entered selected save');await idle();
+  async function configureStarterBuild(){
+   if($('#cultivation-editor')){
+    phase='confirm sword cultivation';
+    for(const [index, id] of ['metal_thrust','fire_brand'].entries()){
+     const selector = '[data-cultivation-slot="' + index + '"]';
+     await until(()=>$(selector)&&!$(selector).disabled,'basic slot '+index);
+     const select = $(selector);
+     select.value = id;
+     check(select.value === id,'available starter skill '+id);
+     select.dispatchEvent(new Event('change', {bubbles:true}));
+    }
+    await until(()=>!$('#cultivation-save').disabled,'cultivation confirmation ready');
+    $('#cultivation-save').click();
+    await idle();
+    const response = await DaoBladeSaves.fetch('/api/journey?cultivation=1');
+    const saved = await response.json();
+    check(response.ok&&saved.state.cultivation_v2?.confirmed
+     &&saved.compiled.skills.slice(0,2).map(skill=>skill?.id).join(',')==='metal_thrust,fire_brand',
+     'starter build saved through sword board');
+    proof.cultivation = saved.compiled.skills.slice(0,2).map(skill=>skill.id);
+   }
+  }
+  if(['art-audit','threat-labels','weak-network','world-scope','assets','asset-recovery'].includes(assetsScreen)){
+   phase='prepare starter build for '+assetsScreen;
+   $('.village-hud [data-go=journey]').click();
+   await idle();
+   await configureStarterBuild();
+   $('#village-window-close').click();
+   await idle();
+  }
   if(assetsScreen==='art-audit'||assetsScreen==='threat-labels'){
    phase='066 '+assetsScreen;
    if(assetsScreen==='art-audit')await DaoBladeArtAudit066(assetsHelper);
@@ -111,26 +141,7 @@ window.addEventListener('load',async()=>{
   phase='board';$('.village-hud [data-go=journey]').click();await idle();await pause(200);
   check(document.body.classList.contains('board-screen'),'independent sword board');
   check($('#panel-journey').getBoundingClientRect().width>=innerWidth-2,'board full width');
-  if($('#cultivation-editor')){
-   phase='confirm sword cultivation';
-   for(const [index, id] of ['metal_thrust','fire_brand'].entries()){
-    const selector = '[data-cultivation-slot="' + index + '"]';
-    await until(()=>$(selector)&&!$(selector).disabled,'basic slot '+index);
-    const select = $(selector);
-    select.value = id;
-    check(select.value === id,'available starter skill '+id);
-    select.dispatchEvent(new Event('change', {bubbles:true}));
-   }
-   await until(()=>!$('#cultivation-save').disabled,'cultivation confirmation ready');
-   $('#cultivation-save').click();
-   await idle();
-   const response = await DaoBladeSaves.fetch('/api/journey?cultivation=1');
-   const saved = await response.json();
-   check(response.ok&&saved.state.cultivation_v2?.confirmed
-    &&saved.compiled.skills.slice(0,2).map(skill=>skill?.id).join(',')==='metal_thrust,fire_brand',
-    'starter build saved through sword board');
-   proof.cultivation = saved.compiled.skills.slice(0,2).map(skill=>skill.id);
-  }
+  await configureStarterBuild();
   $('#village-window-close').click();
   phase='bounty';$('#village-journal').click();$('[data-quest-tab=bounty]').click();
   await until(()=>$('[data-action=bounty_accept]')&&!$('[data-action=bounty_accept]').disabled,'bounty enabled');
@@ -239,6 +250,7 @@ window.addEventListener('load',async()=>{
   if(screen==='fallback')await DaoBladeFallback059({$,check,until,pause,idle,proof});
   if(screen==='audio')await DaoBladeAudio059({$,check,until,pause,idle,proof});
   if(screen==='recovery'){
+   phase='059 checkpoint and settlement recovery';
    const reloading=await DaoBladeRecovery059({$,check,until,pause,idle,clickText,proof},false);if(reloading)return;
   }
   if(screen==='combat'){

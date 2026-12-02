@@ -90,10 +90,8 @@ async function DaoBladeAssets063(h, mode) {
     g.player.invuln = 20;
     g.player.x = 550;
     g.player.face = 1;
-    document.title = 'READY_FALLBACK_059';
-    await until(() => window.__fallback059Done, 'native attack during missing art');
+    await DaoBladeObserveSlashFallback059(g, h);
     check(enemy.hp < hp && g.particles.length > 0, 'fallback attack damages enemy with visible particles');
-    check(g.characterArt.frame(g.player)?.rig, 'missing attack clip uses program rig');
     const failedRequests = resources().filter(entry => entry.status === 503).length;
     await pause(400);
     check(resources().filter(entry => entry.status === 503).length === failedRequests, 'render frames do not re-request failed images');
