@@ -131,6 +131,93 @@ async function checkCultivation071(older) {
     await click('cultivation-save');
     await until(async () => (await read()).compiled.skills[0]?.id === 'metal_thrust', 'slot not equipped');
     if (!older && !touch) {
+      const beforeDemo = await read();
+      const first = document.querySelector('[data-cultivation-skill="metal_thrust"]');
+      first.click();
+      const dialog = $('cultivation-skill-dialog');
+      check(dialog.open, 'slot selection opened');
+      const secondSlot = dialog.querySelector('input[value="1"]');
+      secondSlot.click();
+      check($('cultivation-slot-change').textContent.includes('互换'), 'slot exchange preview');
+      await click('cultivation-skill-confirm');
+      check(document.querySelector('[data-cultivation-slot="1"]').value === 'metal_thrust'
+        && document.querySelector('[data-cultivation-slot="0"]').value === 'fire_brand', 'slots exchanged in draft');
+      await click('cultivation-discard');
+      check(document.querySelector('[data-cultivation-slot="0"]').value === 'metal_thrust', 'discard restores saved slots');
+
+      const demonstrations = [
+        ['metal_thrust', 0, 2],
+        ['fire_brand', 1, 2],
+        ['retreat_slash', 2, 1],
+        ['sword_ultimate', 3, 4],
+      ];
+      const phaseProof = {};
+      const desktop = innerWidth >= 900;
+      const practiceCanvas = $('cultivation-practice-canvas');
+      const paintPlayer = DaoBladeCharacterArt.renderer.drawState;
+      window.__cultivation075Shots = [];
+      DaoBladeCharacterArt.renderer.drawState = function(ctx, state, ...args) {
+        const drawn = paintPlayer.call(this, ctx, state, ...args);
+        if (drawn && ctx.canvas === practiceCanvas && state.skill_id && state.skill_phase) {
+          phaseProof[state.skill_id]?.add(state.skill_phase);
+        }
+        return drawn;
+      };
+      await DaoBladeCharacterArt.renderer.load();
+      const makePractice = window.DaoBladeCreateSwordPractice;
+      window.DaoBladeCreateSwordPractice = (...args) => {
+        const game = makePractice(...args);
+        const skillId = args[3]?.demoSkill;
+        if (desktop && skillId && !window.__cultivation075Shots.some(item => item.name === skillId)) {
+          const draw = game.draw.bind(game);
+          game.draw = () => {
+            draw();
+            const effect = game.swordEffects?.find(item => item.skillId === skillId);
+            if (effect?.elapsed >= .1) {
+              window.__cultivation075Shots.push({name:skillId, png:practiceCanvas.toDataURL('image/png')});
+              game.draw = draw;
+            }
+          };
+        }
+        return game;
+      };
+      for (const [id, slot, targets] of demonstrations) {
+        phaseProof[id] = new Set();
+        const card = document.querySelector('[data-cultivation-demo="' + id + '"]');
+        check(!card.disabled, 'missing demo ' + id);
+        card.click();
+        await until(() => $('cultivation-practice-dialog').open, 'open demo ' + id);
+        const cast = document.querySelector('[data-practice-slot="' + slot + '"]');
+        check(cast, 'demo button ' + id);
+        if (slot >= 2) check($('cultivation-practice-title').textContent.includes('未习得'), 'locked demo labels ' + id);
+        cast.click();
+        await until(() => $('cultivation-practice-result').textContent.includes('直击 ' + targets + ' 个目标'),
+          'normal hit result ' + id + ': ' + $('cultivation-practice-result').textContent);
+        if (desktop) await until(() => window.__cultivation075Shots.some(item => item.name === id), 'capture release ' + id);
+        if (id === 'fire_brand') {
+          await until(() => $('cultivation-practice-result').textContent.includes('灼烧累计'), 'real burn tick');
+        }
+        if (id === 'sword_ultimate') {
+          await until(() => $('cultivation-practice-status').textContent.includes('剑势 0/100'), 'spent demo momentum');
+          await click('cultivation-practice-reset');
+          const turn = [...$('cultivation-practice-controls').children].find(node => node.textContent === '转身');
+          turn.click();
+          cast.click();
+          await until(() => $('cultivation-practice-result').textContent.includes('直击 0 个目标'), 'turn and miss');
+        }
+        await until(() => ['windup', 'release', 'recovery'].every(phase => phaseProof[id].has(phase)),
+          'character drew three cast stages ' + id);
+        await click('cultivation-practice-close');
+      }
+      DaoBladeCharacterArt.renderer.drawState = paintPlayer;
+      window.DaoBladeCreateSwordPractice = makePractice;
+      if (desktop) check(window.__cultivation075Shots.length === 4, 'missing live effect frames');
+      proof.castPhases = Object.fromEntries(Object.entries(phaseProof).map(([id, phases]) => [id, [...phases]]));
+      const afterDemo = await read();
+      check(afterDemo.revision === beforeDemo.revision
+        && JSON.stringify(afterDemo.state) === JSON.stringify(beforeDemo.state), 'demo and discarded swap leave save unchanged');
+      proof.observed.push('draft slot exchange and four live skill previews, including burn and reversed ultimate miss');
+
       // Make the browser's production enemy and combat rolls reproducible in the isolated check.
       let seed = 20261202;
       proof.seed = seed;

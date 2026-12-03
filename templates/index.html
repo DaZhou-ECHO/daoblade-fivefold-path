@@ -155,7 +155,8 @@
               <div id="cultivation-slots" class="cultivation-slots"></div>
             </section>
             <section class="cultivation-block" aria-labelledby="cultivation-tree-label">
-              <h3 id="cultivation-tree-label">剑诀成长</h3><p id="cultivation-tree-note"></p>
+              <h3 id="cultivation-tree-label">金火剑诀</h3><p id="cultivation-tree-note"></p>
+              <ol id="cultivation-milestones" class="cultivation-milestones" aria-label="剑诀成长节点"></ol>
               <ol id="cultivation-tree" class="cultivation-tree"></ol>
               <div id="cultivation-enhancements" hidden><h4>贯锋剑强化 · 二选一</h4><button class="pixel-button small" type="button" data-cultivation-enhancement="long">长锋 · 射程 330</button><button class="pixel-button small" type="button" data-cultivation-enhancement="light">轻锋 · 消耗 10 剑意</button><p>离火引的灼烧同时延长到 4 秒。</p></div>
             </section>
@@ -164,8 +165,8 @@
             <nav class="cultivation-actions" aria-label="其他修行"><button type="button" class="pixel-button" data-bagua-tab="training">师门修习</button><button type="button" class="pixel-button" data-bagua-tab="breakthrough">筑基心劫</button></nav>
           </div>
 
-          <dialog id="cultivation-skill-dialog" class="pixel-dialog" aria-labelledby="cultivation-choose-copy"><h3 id="cultivation-choose-copy"></h3><div id="cultivation-choose-slots" class="cultivation-choose-slots"></div><div class="cultivation-actions"><button id="cultivation-skill-confirm" type="button" class="pixel-button primary">配入草稿</button><button id="cultivation-skill-cancel" type="button" class="pixel-button">返回</button></div></dialog>
-          <dialog id="cultivation-practice-dialog" class="pixel-dialog cultivation-practice" aria-labelledby="cultivation-practice-title"><div class="cultivation-head"><h3 id="cultivation-practice-title">本命剑试招</h3><button id="cultivation-practice-close" type="button" class="pixel-button small">收剑 · Esc</button></div><canvas id="cultivation-practice-canvas" width="960" height="540" tabindex="0" aria-label="试招练习场"></canvas><p id="cultivation-practice-status"></p><p>点击画面后使用当前绑定的战斗按键。试招不会推进存档。</p></dialog>
+          <dialog id="cultivation-skill-dialog" class="pixel-dialog" aria-labelledby="cultivation-choose-copy"><h3 id="cultivation-choose-copy"></h3><p id="cultivation-choose-detail"></p><div id="cultivation-choose-slots" class="cultivation-choose-slots"></div><p id="cultivation-slot-change" aria-live="polite"></p><div class="cultivation-actions"><button id="cultivation-skill-confirm" type="button" class="pixel-button primary">配入草稿</button><button id="cultivation-skill-cancel" type="button" class="pixel-button">返回</button></div></dialog>
+          <dialog id="cultivation-practice-dialog" class="pixel-dialog cultivation-practice" aria-labelledby="cultivation-practice-title"><div class="cultivation-head"><h3 id="cultivation-practice-title">本命剑试招</h3><button id="cultivation-practice-close" type="button" class="pixel-button small">收剑 · Esc</button></div><canvas id="cultivation-practice-canvas" width="960" height="540" tabindex="0" aria-label="试招练习场"></canvas><p id="cultivation-practice-detail"></p><div id="cultivation-practice-controls" class="cultivation-actions"></div><p id="cultivation-practice-status"></p><p id="cultivation-practice-result" role="status"></p></dialog>
         </section>
         <div id="cultivation-previous-board" hidden>
 

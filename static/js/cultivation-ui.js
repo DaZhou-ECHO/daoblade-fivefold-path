@@ -19,7 +19,9 @@
     .map(([key,value]) => statNames[key] + " " + ((value > 0 || !signed) ? "+" : "") + Number(value.toFixed(2)));
   let snapshot = null, preview = null, previewToken = 0, previewTimer = null, previewDraft = "";
   let practice = null, practiceFrame = 0, practiceToken = 0, practiceReturn = null;
-  let selectedSkill = null, selectedSlot = null;
+  let selectedSkill = null;
+  const demoSlots = {metal_thrust:0, fire_brand:1, retreat_slash:2, sword_ultimate:3};
+  const actionBySlot = root.DaoBladeController.skillActions;
   const api = () => root.DaoBladeJourneyUI;
   const live = () => snapshot?.draft?.cultivation_v2;
   const config = () => snapshot?.config?.cultivation_v2;
@@ -109,8 +111,35 @@
         '[data-cultivation-slot="' + select.dataset.cultivationSlot + '"]');
     });
   }
+  function skillDetails(skill, draft, base = false) {
+    const ranked = !base && draft.victories >= 2;
+    const reach = ranked && skill.id === "metal_thrust" && draft.enhancement === "long" ? 330 : skill.range;
+    const cost = ranked && skill.id === "metal_thrust" && draft.enhancement === "light" ? 10 : skill.cost;
+    const burn = skill.burn_duration && (ranked ? 4 : skill.burn_duration);
+    return [skill.type === "ultimate" ? "100 剑势" : cost + " 剑意",
+      "射程 " + reach + " · 基础伤害 " + skill.damage,
+      skill.cooldown ? "冷却 " + skill.cooldown + " 秒" : "",
+      skill.max_targets < 99 ? "最多 " + skill.max_targets + " 个目标" : "",
+      burn ? "灼烧 " + burn + " 秒" : "",
+      skill.retreat_distance ? "后撤最多 " + skill.retreat_distance : ""].filter(Boolean).join(" · ");
+  }
+
+  function showSlotChange(skill, slots) {
+    const current = slots.indexOf(skill.id);
+    const destination = Number($("cultivation-choose-slots").querySelector("input:checked")?.value);
+    const displaced = slots[destination];
+    $("cultivation-slot-change").textContent =
+      current === destination ? skill.name + "已在 " + keyLabel(destination) + " 槽" :
+      current >= 0 && displaced ? keyLabel(current) + " 与 " + keyLabel(destination) + " 互换：" +
+        skill.name + " → " + keyLabel(destination) + "，" + skillName(displaced) + " → " + keyLabel(current) :
+      skill.name + " → " + keyLabel(destination) +
+        (displaced ? "，" + skillName(displaced) + "卸下" : current >= 0 ? "，原槽留空" : "");
+  }
+
   function renderTree(draft, skills, supported, canEdit) {
     const notes = $("cultivation-tree-note");
+    const milestones = $("cultivation-milestones");
+    milestones.hidden = !supported;
     if (!supported) {
       notes.textContent = "待完成 · 可以保存此组合并使用基础操作出战，四个专属槽暂不可用。";
       $("cultivation-tree").innerHTML = ["基础技能一","基础技能二","基础技能三","终极技能"].map(label =>
@@ -120,6 +149,10 @@
       return;
     }
     const wins = draft.victories;
+    milestones.innerHTML = [["入门","贯锋剑、离火引"],["一胜","掠锋退斩"],
+      ["二胜","贯锋剑强化、离火引进阶"],["三胜","万剑归宗"]].map(([step,label], i) =>
+      '<li class="' + (wins >= i ? 'reached' : '') + '"><strong>' + step +
+      '</strong><span>' + label + '</span><small>' + (wins >= i ? '已达成' : '未达成') + '</small></li>').join("");
     notes.textContent = wins < 1 ? "下一步：金主火副完成首次正式试炼，解锁掠锋退斩。" :
       wins < 2 ? "下一步：第二次胜利解锁贯锋剑选择和离火引强化。" :
       wins < 3 ? "下一步：第三次胜利解锁万剑归宗。" : "金火阶段已全部解锁。";
@@ -128,23 +161,32 @@
       const equipped = draft.slots.indexOf(skill.id);
       return '<li class="cultivation-skill-card' + (ready ? "" : " locked") + '"><span class="cultivation-element" data-element="' +
         esc(skill.element) + '">' + esc(config().elements[skill.element]) + '</span><div><strong>' + esc(skill.name) +
-        '</strong><p>' + esc(skill.description) + '</p><small>' + (ready ?
-          equipped < 0 ? "可装配" : "已配入 " + slotName(equipped) : "需金火胜利 " + skill.required_wins + " 次") +
-        '</small></div><button type="button" class="pixel-button small" data-cultivation-skill="' + esc(skill.id) + '"' +
-        (!ready || !canEdit ? " disabled" : "") + '>' + (ready ? "选择槽位" : "未解锁") + '</button></li>';
+        '</strong><p>' + esc(skill.description) + '</p><small>' + esc(skillDetails(skill,draft)) + '</small><small class="cultivation-slot-state">' + (ready ?
+          equipped < 0 ? "可装配" : esc(keyLabel(equipped)) + " 槽 · " + (draft.slots[equipped] === snapshot.state.cultivation_v2?.slots[equipped] ? "已保存" : "草稿") :
+          "需金火胜利 " + skill.required_wins + " 次") +
+        '</small></div><div class="cultivation-card-actions"><button type="button" class="pixel-button small" data-cultivation-demo="' + esc(skill.id) + '"' +
+        (!canEdit ? " disabled" : "") + '>' + (ready ? "试招" : "预演") +
+        '</button><button type="button" class="pixel-button small" data-cultivation-skill="' + esc(skill.id) + '"' +
+        (!ready || !canEdit ? " disabled" : "") + '>' + (ready ? "选择槽位" : "未解锁") + '</button></div></li>';
     }).join("");
+    $("cultivation-tree").querySelectorAll("[data-cultivation-demo]").forEach(button => {
+      button.onclick = run(() => tryPractice(skills.find(skill => skill.id === button.dataset.cultivationDemo)));
+    });
     $("cultivation-tree").querySelectorAll("[data-cultivation-skill]").forEach(button => {
       button.onclick = () => {
         const skill = skills.find(item => item.id === button.dataset.cultivationSkill);
         if (!skill) return;
         selectedSkill = skill;
-        selectedSlot = draft.slots.indexOf(skill.id);
+        let selectedSlot = draft.slots.indexOf(skill.id);
         if (selectedSlot < 0) selectedSlot = skill.type === "ultimate" ? 3 : [0,1,2].find(i => !draft.slots[i]) ?? 0;
         const allowed = skill.type === "ultimate" ? [3] : [0,1,2];
         $("cultivation-choose-copy").textContent = skill.name;
+        $("cultivation-choose-detail").textContent = skillDetails(skill, draft);
         $("cultivation-choose-slots").innerHTML = allowed.map(i => '<label><input type="radio" name="cultivation-choose-slot" value="' +
           i + '"' + (i === selectedSlot ? " checked" : "") + '> ' + esc(keyLabel(i)) + ' · ' +
           slotName(i) + ' · ' + esc(skillName(draft.slots[i])) + '</label>').join("");
+        $("cultivation-choose-slots").onchange = () => showSlotChange(skill, draft.slots);
+        showSlotChange(skill, draft.slots);
         $("cultivation-skill-dialog").showModal();
       };
     });
@@ -245,30 +287,101 @@
     queuePreview();
   }
 
+  function disposePractice() {
+    if (!practice) return;
+    practice.clearInput();
+    practice.disposed = true;
+    practice.endBattleEvents("practice_closed");
+    practice.feedbackLayer?.clear();
+    practice.fx?.clear();
+    practice.enemyArt?.clear();
+    practice = null;
+  }
   function stopPractice(close = true) {
     ++practiceToken;
     cancelAnimationFrame(practiceFrame);
-    if (practice) {
-      practice.clearInput();
-      practice.disposed = true;
-      practice.endBattleEvents("practice_closed");
-      practice.feedbackLayer?.clear();
-      practice.enemyArt?.clear();
-      practice = null;
-    }
+    disposePractice();
     if (close && $("cultivation-practice-dialog").open) $("cultivation-practice-dialog").close();
     if (close) practiceReturn?.focus();
     practiceReturn = null;
   }
-  async function tryPractice() {
+  async function tryPractice(skill = null) {
     const token = ++practiceToken;
     practiceReturn = document.activeElement;
-    const result = await api().previewBuild({cultivation_v2:live()}, true);
+    const draft = live();
+    const unlocked = skill && draft.victories >= skill.required_wins;
+    const equipped = skill ? draft.slots.indexOf(skill.id) : -1;
+    const slot = skill ? (equipped < 0 ? demoSlots[skill.id] : equipped) : -1;
+    const trialDraft = unlocked && equipped < 0
+      ? {...draft, slots:draft.slots.map((value, i) => i === slot ? skill.id : value)} : draft;
+    const {compiled} = await api().previewBuild({cultivation_v2:trialDraft}, true);
     if (token !== practiceToken || !$("panel-journey").classList.contains("active")) return;
     const canvas = $("cultivation-practice-canvas");
-    practice = root.DaoBladeCreateSwordPractice(result.compiled, canvas);
-    $("cultivation-practice-dialog").showModal();
-    canvas.focus();
+    const dialog = $("cultivation-practice-dialog");
+    const controls = $("cultivation-practice-controls");
+    const message = $("cultivation-practice-result");
+    if (skill) {
+      // 已学招式使用服务端编译结果。对未学招式，只在这个练习实例借用基础数据。
+      const stats = unlocked ? compiled.skills[slot] : {...skill};
+      compiled.skills = [null,null,null,null];
+      compiled.skills[slot] = stats;
+    }
+    $("cultivation-practice-title").textContent = skill ? skill.name + (unlocked ? " · 试招" : " · 未习得预演") : "当前构筑 · 试招";
+    $("cultivation-practice-detail").textContent = skill
+      ? skillDetails(skill, draft, !unlocked) + "。可移动、转身后再出招。试招不计入存档。"
+      : "点击画面后使用战斗按键，或点击下方招式。试招不计入存档。";
+    let strike = null;
+    function reset() {
+      disposePractice();
+      practice = root.DaoBladeCreateSwordPractice(compiled, canvas, "pounce", {demoSkill:skill?.id});
+      strike = null;
+      message.textContent = "选择招式开始。";
+      practice.events?.subscribe(event => {
+        if (event.type === "skill_released") {
+          strike = {name:skillName(event.action_id), id:event.action_id, targets:new Set(), damage:0, burn:0};
+        } else if (strike && event.type === "enemy_hit") {
+          if (event.action_id === "journey_" + strike.id) {
+            strike.targets.add(event.target_id);
+            strike.damage += event.amount;
+          } else if (strike.id === "fire_brand" && event.action_id === "lab_burn") {
+            strike.burn += event.amount;
+          }
+        } else return;
+        if (strike) message.textContent = strike.name + " · 释放｜直击 " + strike.targets.size +
+          " 个目标 · 伤害 " + Math.round(strike.damage) + (strike.burn ? " · 灼烧累计 " + Math.round(strike.burn) : "");
+      });
+      practice.draw();
+      canvas.focus();
+    }
+    controls.replaceChildren();
+    function control(text, handler) {
+      const button = document.createElement("button");
+      button.className = "pixel-button small";
+      button.type = "button";
+      button.textContent = text;
+      button.onclick = handler;
+      controls.append(button);
+      return button;
+    }
+    compiled.skills.forEach((entry, i) => {
+      if (entry) control(keyLabel(i) + " · " + entry.name, () => {
+        canvas.focus();
+        const p = practice?.player;
+        if (!p) return;
+        if (p.skillCooldowns[i] > 0 || (i === 3 ? p.swordMomentum < 100 : p.qi < entry.cost)) {
+          message.textContent = p.skillCooldowns[i] > 0 ? "招式冷却中。" : i === 3 ? "剑势未满。可重置后重演。" : "剑意不足。";
+          return;
+        }
+        practice.performAction(actionBySlot[i]);
+      }).dataset.practiceSlot = i;
+    });
+    control("重置木桩和资源", reset).id = "cultivation-practice-reset";
+    if (skill) control("转身", () => {
+      if (practice && !practice.swordCast && !practice.player.qiCast) practice.player.face *= -1;
+      canvas.focus();
+    });
+    dialog.showModal();
+    reset();
     let last = performance.now();
     const tick = now => {
       if (token !== practiceToken || !practice) return;
@@ -309,9 +422,11 @@
     }
   };
   $("cultivation-migration-cancel").onclick = () => $("cultivation-migration-dialog").close();
-  $("cultivation-practice").onclick = run(tryPractice);
+  $("cultivation-practice").onclick = run(() => tryPractice());
   $("cultivation-practice-close").onclick = () => stopPractice();
-  $("cultivation-practice-dialog").addEventListener("close", () => stopPractice());
+  $("cultivation-practice-dialog").addEventListener("close", () => {
+    if (!$("cultivation-practice-dialog").open && practice) stopPractice();
+  });
   $("cultivation-practice-canvas").addEventListener("keydown", event => {
     if (event.code === "Escape") return;
     event.stopPropagation();

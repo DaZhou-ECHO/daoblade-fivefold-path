@@ -73,7 +73,28 @@
     return keys.at(-1)[1];
   }
 
+  // 固定脚底，利用身体重心和同一握剑点的角度表现不同发力方式。
+  const castPoses = {
+    metal_thrust: {lean:[-.22,.29], blade:[1.2,Math.PI / 2]},
+    retreat_slash: {lean:[.17,-.30], blade:[-.72,2.65]},
+    sword_ultimate: {lean:[-.12,.19], blade:[0,Math.PI / 2]},
+  };
+  function cultivationPose(state, base) {
+    const pose = castPoses[state.skill_id];
+    if (!pose || !state.skill_phase) return null;
+    const pair = (name, resting) => {
+      const [gather, strike] = pose[name];
+      const points = state.skill_phase === "windup" ? [resting, gather]
+        : state.skill_phase === "release" ? [strike, strike] : [strike, resting];
+      return keyframe(state.skill_progress, [[0, points[0]], [1, points[1]]]);
+    };
+    return { ...base, action:"qi", imageKey:"idle", index:0, rig:true,
+      lean:pair("lean", 0), weaponAngle:pair("blade", base.weaponAngle) };
+  }
+
   function combatPose(state, action, base) {
+    const skill = cultivationPose(state, base);
+    if (skill) return skill;
     let lean = 0, angle = base.weaponAngle;
     if (action === "slash") {
       const progress = state.progress;

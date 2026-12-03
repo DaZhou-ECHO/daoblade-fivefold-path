@@ -683,6 +683,16 @@ globalThis.DaoBladeCreateSwordPractice = (compiled,canvas,target="pounce",option
   g.altars=[];g.hazards=[];g.player.x=350;g.player.y=410;
   g.enemies=target==="boss"?[g.enemy("boss","抗性木偶",500,99999,"boss")]:[g.enemy("melee","扑击木偶",470,99999,"charger")];
   if(target==="surround")g.enemies.push(g.enemy("melee","背后木偶",240,99999,"skirmisher"));
+  if (options.demoSkill && g.cultivation) {
+    // 固定木桩只用于试招，命中、灼烧、碰撞与后撤仍走正式战斗。
+    const positions = {metal_thrust:[442,554,630,758], fire_brand:[437,495,603],
+      retreat_slash:[411,564], sword_ultimate:[434,493,550,611,676,746]}[options.demoSkill];
+    if (positions) {
+      g.skillDemo = true;
+      g.enemies = positions.map(x => g.enemy("dummy","试招木桩",x,99999));
+      if (options.demoSkill === "sword_ultimate") g.player.swordMomentum = 100;
+    }
+  }
   return g;
 };
 
@@ -2113,7 +2123,11 @@ class BattleGame {
 
     const ctx = this.ctx;
     const rect=this.canvas.getBoundingClientRect?.();
-    const view=globalThis.DaoBladeViewport?.calculate(rect?.width||960,rect?.height||540,this.cameraX,this.worldWidth,globalThis.devicePixelRatio||1);
+    const viewWidth = this.skillDemo ? 720 : 960;
+    const cameraX = this.skillDemo ? this.player.x + this.player.w / 2 - viewWidth * .3 : this.cameraX;
+    const view = globalThis.DaoBladeViewport?.calculate(rect?.width || 960, rect?.height || 540,
+      cameraX, this.worldWidth, globalThis.devicePixelRatio || 1, viewWidth);
+    if (view && this.skillDemo) view.y = view.h * .85 - this.floorY;
     if(view){
       const w=Math.round(view.width*view.pixels),h=Math.round(view.height*view.pixels);
       if(this.canvas.width!==w||this.canvas.height!==h){this.canvas.width=w;this.canvas.height=h;}
@@ -2276,7 +2290,7 @@ class BattleGame {
 
   drawPlayer(ctx, p) {
     const skillView = this.combatVersion === 3 && p === this.player
-      ? globalThis.DaoBladeSword?.liAction?.(this) : null;
+      ? (globalThis.DaoBladeSword?.cultivationAction?.(this) ?? globalThis.DaoBladeSword?.liAction?.(this)) : null;
     const actionState = globalThis.DaoBladeActions?.createActionState(p, skillView);
     if(feedback.particles!==false)this.fx?.drawAction(ctx,actionState,this.stats.primary);
     if (actionState && this.characterArt?.drawState(ctx, actionState, elementColor(this.stats.primary), this.lab?.cosmetic||"plain", {trails:feedback.particles!==false})) {
