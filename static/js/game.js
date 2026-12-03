@@ -760,10 +760,8 @@ class BattleGame {
     if(![1,2,3].includes(this.combatVersion))throw new Error("未知战斗版本，请保留存档");
     if(this.journey&&!this.swordPractice&&![[1,1],[2,2],[2,3]].some(([map,combat])=>map===(this.labTrial.map_version??1)&&combat===this.combatVersion))throw new Error("地图/战斗版本不匹配，请保留存档");
     this.combatV2=this.combatVersion>=2;
-    const goldFire = this.lab?.element_pair?.[0] === "metal" && this.lab.element_pair[1] === "fire";
-    this.goldAction = this.combatVersion === 3 && this.cultivation && goldFire &&
-      this.lab.action_profile === "gold_fire_v1";
-    this.qingfeng=this.goldAction && this.lab.normal_sword_profile===CONTROLLER.qingfeng.id;
+    this.goldAction = CONTROLLER.usesGoldAction(this.lab, this.combatVersion);
+    this.qingfeng = CONTROLLER.usesQingfeng(this.lab, this.combatVersion);
     this.intents={};this.lastActionResult=null;this.regenDelay=0;this.guardNotice="";
     this.openedShortcuts=new Set(this.labTrial?.opened_shortcuts||[]);
     this.breakthrough=this.journey&&Boolean(this.labTrial?.breakthrough);

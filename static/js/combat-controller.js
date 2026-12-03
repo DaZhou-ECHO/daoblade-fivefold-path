@@ -22,6 +22,16 @@
   const EPS = 1e-8;
   const isDash = action => action === "dash" || action === "dash_back";
 
+  function usesGoldAction(compiled, combatVersion) {
+    return combatVersion === 3 && Boolean(compiled?.campaign) && compiled.cultivation_version === 1 &&
+      compiled.element_pair?.[0] === "metal" && compiled.element_pair[1] === "fire" &&
+      compiled.action_profile === "gold_fire_v1";
+  }
+
+  function usesQingfeng(compiled, combatVersion) {
+    return usesGoldAction(compiled, combatVersion) && compiled.normal_sword_profile === qingfeng.id;
+  }
+
   function formFor(p) {
     return qingfeng.forms[p.qingfengStrike?.stage-1] || null;
   }
@@ -247,7 +257,7 @@
     if(!s||s.collision!=="oneway")return false;
     p.dropPlatform=s.id;p.onGround=false;p.coyote=0;p.jumpBuffer=0;p.vy=60;p.y+=2;return true;
   }
-  const api=freeze({config,gold,qingfeng,formFor,swordRegions,swordContacts,clearQingfengChain,advanceDashCharges,firstContact,applyGoldBurn,skillActions,phase,permit,enqueue,consume,releaseJump,physics,drop,rects});
+  const api=freeze({config,gold,qingfeng,usesGoldAction,usesQingfeng,formFor,swordRegions,swordContacts,clearQingfengChain,advanceDashCharges,firstContact,applyGoldBurn,skillActions,phase,permit,enqueue,consume,releaseJump,physics,drop,rects});
   root.DaoBladeController=api;
   if(typeof module!=="undefined"&&module.exports)module.exports=api;
 })(typeof globalThis!=="undefined"?globalThis:window);

@@ -21,7 +21,9 @@
   let practice = null, practiceFrame = 0, practiceToken = 0, practiceReturn = null;
   let selectedSkill = null;
   const demoSlots = {metal_thrust:0, fire_brand:1, retreat_slash:2, sword_ultimate:3};
-  const actionBySlot = root.DaoBladeController.skillActions;
+  const controller = root.DaoBladeController;
+  const actionBySlot = controller.skillActions;
+  const normalSwordLabel = qingfeng => qingfeng ? "青锋四式" : "旧式三连";
   const api = () => root.DaoBladeJourneyUI;
   const live = () => snapshot?.draft?.cultivation_v2;
   const config = () => snapshot?.config?.cultivation_v2;
@@ -304,9 +306,16 @@
     $("cultivation-pair-label").textContent = label + (supported ? "" : " · 待完成");
     $("cultivation-save").disabled = !canEdit || (!next.dirty && draft.confirmed);
     $("cultivation-save").textContent = draft.confirmed ? "保存构筑" : "确认主副属性";
-    $("cultivation-status").textContent = next.state.active_trial ? "试炼进行中 · 本局构筑已冻结" :
+    const trial = next.state.active_trial;
+    $("cultivation-status").textContent = trial ? "试炼进行中 · 本局构筑已冻结" :
       next.busy ? "正在与存档同步" : next.dirty ? "草稿未保存 · 请在出战前保存" :
       !draft.confirmed ? "选好主副属性和招式，再确认保存。" : "已保存";
+    const compiled = trial ? trial.compiled : next.savedCompiled;
+    const combatVersion = trial ? trial.combat_version ?? 1 : compiled?.combat_version;
+    const normalSword = $("cultivation-normal-sword");
+    normalSword.hidden = !trial && !next.state.cultivation_v2.confirmed;
+    normalSword.textContent = (trial ? "本局普攻 · " : "已保存构筑普攻 · ") +
+      normalSwordLabel(controller.usesQingfeng(compiled, combatVersion));
     $("cultivation-practice").disabled = !canEdit || !supported || !draft.slots.some(Boolean);
     renderSlots(draft, c.skills, supported, canEdit);
     renderTree(draft, c.skills, supported, canEdit);
@@ -359,11 +368,8 @@
       ? skillDetails(skill, draft, !unlocked) + "。可移动、转身后再出招。试招不计入存档。"
       : "点击画面后使用战斗按键，或点击下方招式。试招不计入存档。";
     const thrustDemo = skill?.id === "metal_thrust";
-    const goldDemo=!skill && compiled.action_profile==="gold_fire_v1";
     let thrustGroup="near", retreatWall=false, strike=null;
     let qingfengLayout="near", qingfengGuide=false;
-    if(goldDemo) $("cultivation-practice-detail").textContent +=
-      " 青锋四式 · 连按 J。前三式收势可格挡或闪避。第三式后留意敌招，再决定是否接重击。";
     const groupButtons = new Map();
     if (thrustDemo) $("cultivation-practice-detail").textContent +=
       " 木桩标示与角色中心的距离，最多贯穿前方两桩。转身后选择桩组可镜像重摆。";
@@ -371,8 +377,7 @@
       const thrustFacing = practice?.player.face;
       disposePractice();
       practice = root.DaoBladeCreateSwordPractice(compiled, canvas, "pounce",
-        {demoSkill:skill?.id, thrustGroup, thrustFacing, retreatWall,
-          ...(goldDemo && {qingfeng:true,qingfengLayout,qingfengGuide})});
+        {demoSkill:skill?.id, thrustGroup, thrustFacing, retreatWall, qingfengLayout, qingfengGuide});
       strike = null;
       message.textContent = "选择招式开始。";
       practice.events?.subscribe(event => {
@@ -387,7 +392,7 @@
           }
           return;
         }
-        if (goldDemo && event.type==="skill_detail") {
+        if (!skill && practice.goldAction && event.type==="skill_detail") {
           const label={started:"闪避已受理，余",completed:"闪避位移 ",vulnerable:"金纹易伤 ",ignited:"灼烧 ",
             vulnerability_used:"普攻消耗易伤 ",back_follow:"后闪接剑气，耗剑意 ",tap:"剑气，耗剑意 ",charged:"蓄力剑气，耗剑意 "}[event.outcome];
           if(label){
@@ -425,6 +430,8 @@
       canvas.focus();
     }
     controls.replaceChildren();
+    dialog.showModal();
+    reset();
     function control(text, handler) {
       const button = document.createElement("button");
       button.className = "pixel-button small";
@@ -465,7 +472,7 @@
         reset();
       }).dataset.retreatTerrain = "";
     }
-    if(goldDemo){
+    if (!skill && practice.goldAction) {
       for(const [label,action] of [["前闪","dash"],["后闪","dash_back"],["普攻","slash"]]){
         control(label,()=>{canvas.focus();practice?.performAction(action);});
       }
@@ -482,6 +489,14 @@
       wave.addEventListener("keyup",event=>{
         if(["Space","Enter"].includes(event.code)){event.preventDefault();practice?.releaseSwordInput();}
       });
+    }
+    if (!skill) {
+      const hint = practice.qingfeng
+        ? " · 在地面按节奏点按普攻。前三式收势可格挡或闪避。"
+        : " · 按节奏点按普攻可接三连。";
+      $("cultivation-practice-detail").textContent += " 演武普攻 · " + normalSwordLabel(practice.qingfeng) + hint;
+    }
+    if (!skill && practice.qingfeng) {
       const layout=document.createElement("select");
       layout.setAttribute("aria-label","青锋四式靶位");
       for(const [id,label] of [["near","近身双桩"],["far","远距桩"],["high","高桩"],["wall","隔墙桩"]]){
@@ -515,8 +530,6 @@
       if (practice && !practice.swordCast && !practice.player.qiCast) practice.player.face *= -1;
       canvas.focus();
     });
-    dialog.showModal();
-    reset();
     let last = performance.now();
     const tick = now => {
       if (token !== practiceToken || !practice) return;
