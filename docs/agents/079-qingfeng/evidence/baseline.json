@@ -1,0 +1,116 @@
+{
+  "commit": "42bcf5d",
+  "viewport": [
+    1366,
+    768
+  ],
+  "observed": [
+    "fresh v2",
+    "fire/metal saved with locked tree",
+    "metal/fire saved via UI",
+    "draft slot exchange and four live skill previews, including burn and reversed ultimate miss",
+    "enhancement: compare range/cost and Q slot; select without write; save long; discard and restore; fit 1366px",
+    "four actual D07 route victories with one server settlement per trial",
+    "retreat, enhancement and ultimate unlocked in sequence; ultimate spent earned momentum in combat",
+    "real drops activated and then removed the three-piece bonus; one palace passive; gold preset restored",
+    "four non-overlapping skill cards in both locked and active trees at 1366px"
+  ],
+  "three_cut_inputs_and_events": [
+    {
+      "action_id": "dash_back",
+      "outcome": "started",
+      "amount": 2,
+      "combo": 0,
+      "time": 0.008333333333333333
+    },
+    {
+      "action_id": "dash_back",
+      "outcome": "completed",
+      "amount": 113.99999999999972,
+      "combo": 0,
+      "time": 0.15
+    },
+    {
+      "action_id": "gold_qi",
+      "outcome": "back_follow",
+      "amount": 20,
+      "combo": 0,
+      "time": 0.15833333333333333
+    },
+    {
+      "action_id": "gold_qi",
+      "outcome": "vulnerable",
+      "amount": 3,
+      "combo": 0,
+      "time": 0.3583333333333336
+    },
+    {
+      "action_id": "dash_front",
+      "outcome": "started",
+      "amount": 1,
+      "combo": 0,
+      "time": 0.416666666666667
+    },
+    {
+      "action_id": "dash_front",
+      "outcome": "completed",
+      "amount": 113.99999999999977,
+      "combo": 0,
+      "time": 0.5650000000000004
+    },
+    {
+      "action_id": "slash",
+      "outcome": "front_follow",
+      "amount": 0,
+      "combo": 1,
+      "time": 0.5733333333333337
+    },
+    {
+      "action_id": "slash",
+      "outcome": "vulnerability_used",
+      "amount": 0.2,
+      "combo": 0,
+      "time": 0.6300000000000002
+    },
+    {
+      "action_id": "slash",
+      "outcome": null,
+      "amount": 0,
+      "combo": 2,
+      "time": 0.9523333333333323
+    },
+    {
+      "action_id": "slash",
+      "outcome": null,
+      "amount": 0,
+      "combo": 3,
+      "time": 1.3263333333333307
+    },
+    {
+      "action_id": "gold_qi",
+      "outcome": "charged",
+      "amount": 28,
+      "combo": 0,
+      "time": 2.6863333333333252
+    },
+    {
+      "action_id": "gold_qi",
+      "outcome": "vulnerable",
+      "amount": 3,
+      "combo": 0,
+      "time": 2.6863333333333252
+    },
+    {
+      "action_id": "gold_qi",
+      "outcome": "ignited",
+      "amount": 2,
+      "combo": 0,
+      "time": 2.6863333333333252
+    }
+  ],
+  "persisted": {
+    "victories": 3,
+    "route_clears": 4,
+    "receipts": 4
+  }
+}
