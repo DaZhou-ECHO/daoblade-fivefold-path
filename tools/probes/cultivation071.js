@@ -137,7 +137,7 @@ async function checkCultivation071(older) {
       check(beforeDemo.compiled.action_profile==="gold_fire_v1", "gold action profile is available");
       await DaoBladeCharacterArt.renderer.load();
       const goldCanvas=document.createElement("canvas");
-      const gold=DaoBladeCreateSwordPractice(beforeDemo.compiled,goldCanvas);
+      const gold=DaoBladeCreateSwordPractice(beforeDemo.compiled,goldCanvas,"pounce",{qingfeng:false});
       const events=[];
       gold.events.subscribe(event=>events.push(event));
       gold.stats.crit=0;
@@ -173,6 +173,7 @@ async function checkCultivation071(older) {
       proof.goldAction=events.filter(event=>event.type==="skill_detail"||event.type==="slash_started").map(
         ({action_id,outcome,amount,combo,time})=>({action_id,outcome,amount,combo,time}));
       gold.destroy();
+      proof.qingfeng=await checkQingfeng079(beforeDemo.compiled,check,until,click);
       const first = document.querySelector('[data-cultivation-skill="metal_thrust"]');
       first.click();
       const dialog = $('cultivation-skill-dialog');
@@ -395,6 +396,8 @@ async function checkCultivation071(older) {
         check(game.level.layout_revision === 'd07' && expected.every((id, i) => (game.lab.skills[i]?.id ?? null) === id),
           'frozen D07 build ' + run);
         const progress = { run, trial: game.labTrial.id, expected };
+        check(game.qingfeng && game.lab.normal_sword_profile==="qingfeng_v1","formal qingfeng profile frozen");
+        if(run<=3)progress.qingfeng=await verifyQingfengFormal079(game,["guard","dodge","finisher"][run-1],check);
         proof.routes.push(progress);
         await clearCultivationRoute071(game, until, check, progress);
         const settlement = proof.posts.filter(([action, status, , , receipt]) => action === 'settle'

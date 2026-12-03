@@ -9,6 +9,7 @@ module.exports = async function cultivationTouch071({call, evaluate, key, pause}
       cast:game.swordCast?.skill.id ?? null, cooling:p.qiCast, last:game.lastActionResult,
       pending:Object.keys(game.intents), hits:events.hits, touches:events.touches,
       goldAction:game.goldAction, charges:p.dashCharges, dash:p.dash, dashKind:p.dashKind, face:p.face,
+      qingfeng:game.qingfeng, stage:p.qingfengStrike?.stage, phase:DaoBladeController.phase(p), attackId:p.attackId,
       ultimateLabel:document.querySelector('[data-touch="ultimate"]').textContent};
   })()`);
   async function waitFor(predicate, label) {
@@ -110,6 +111,21 @@ module.exports = async function cultivationTouch071({call, evaluate, key, pause}
     await send('touchEnd');
     await waitFor(s=>clean(s)&&s.dash===0,'front touch ends and clears');
   }
+  const qingfeng=(await read()).qingfeng;
+  if(qingfeng){
+    const slash=point("slash",6), before=await read();
+    for(let stage=1;stage<=4;stage++){
+      await send("touchStart",slash);
+      await waitFor(s=>s.stage===stage && s.attackId===before.attackId+stage,"touch enters sword stage "+stage);
+      if(stage===1)
+        await waitFor(s=>s.stage===1 && s.phase==="recovery" && s.attackId===before.attackId+1,
+          "holding the first touch does not auto-repeat");
+      await send("touchEnd");
+      if(stage<4)await waitFor(s=>s.stage===stage && s.phase==="recovery" || s.stage===undefined,
+        "wait for touch link "+stage);
+    }
+    await waitFor(s=>clean(s) && s.stage===undefined,"touch finisher fully returns");
+  }
   await send('touchStart', right);
   await waitFor(s => s.pointers.includes('right'), 'held movement before returning to village');
   const returned = await evaluate(`(() => {
@@ -126,7 +142,7 @@ module.exports = async function cultivationTouch071({call, evaluate, key, pause}
   const resumed = await evaluate(`(() => {
     const {game} = window.__cultivationTouch071;
     return Boolean(!window.__cultivationTouch071ResumeError && activeGame?.journey
-      && activeGame !== game && activeGame.labTrial.id === game.labTrial.id
+      && activeGame !== game && activeGame.labTrial.id === game.labTrial.id && activeGame.qingfeng === game.qingfeng
       && activeGame.keys.size === 0 && activeGame.touchPointers.size === 0);
   })()`);
   assert(resumed, 'restored trial inherits no previous touch input');
@@ -135,5 +151,6 @@ module.exports = async function cultivationTouch071({call, evaluate, key, pause}
     viewport:await evaluate('[innerWidth, innerHeight, devicePixelRatio]'),
     chrome:await evaluate('navigator.userAgent'),
     passed:['movement-plus-third', 'independent-release', 'ultimate-gate-and-hit', 'touchcancel', 'pause-resume', 'return-and-restore',
-      ...(goldTouch ? ['front-and-back-dash-touch'] : [])]};
+      ...(goldTouch ? ['front-and-back-dash-touch'] : []),
+      ...(qingfeng ? ['four-sword-stages-touch'] : [])]};
 };

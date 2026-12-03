@@ -42,7 +42,7 @@ def check(output, older, viewport=(1366, 768), touch=False):
                 db.execute("UPDATE journey_saves SET state_json=? WHERE slot='local'",
                            (json.dumps(state),))
                 db.commit()
-        probes = ("cultivation071-route.js", "cultivation071.js")
+        probes = ("cultivation071-route.js", "qingfeng079.js", "cultivation071.js")
         probe = "\n".join(
             (ROOT / "tools/probes" / name).read_text(encoding="utf-8")
             for name in probes

@@ -10,7 +10,73 @@
   const gold = freeze({ dashDuration:.15, dashSpeed:760, dashSafe:.09, dashCharges:3, dashRecovery:5,
     prebuffer:.09, followWindow:.18, qiRange:360, qiScale:.2, vulnerability:3, vulnerabilityBonus:.2,
     burnDuration:2, finisherScale:1.55 });
+  const qingfeng = freeze({
+    id:"qingfeng_v1", buffer:.045, linger:.130,
+    forms:[
+      {id:"zhaoxi", name:"照隙", windup:.045, active:.065, recovery:.110, range:86, bands:[[29,43]], targets:1, multiplier:1, push:48},
+      {id:"huilan", name:"回澜", windup:.050, active:.080, recovery:.110, range:68, bands:[[15,54]], targets:2, multiplier:1.12, push:48},
+      {id:"qifeng", name:"起锋", windup:.075, active:.095, recovery:.140, range:80, bands:[[15,43],[30,63]], targets:2, multiplier:1.22, push:48},
+      {id:"luoyue", name:"淬锋落岳", windup:.150, active:.100, recovery:.185, range:104, bands:[[35,68],[12,50]], targets:2, multiplier:1.55, push:105, finisher:true},
+    ],
+  });
+  const EPS = 1e-8;
   const isDash = action => action === "dash" || action === "dash_back";
+
+  function formFor(p) {
+    return qingfeng.forms[p.qingfengStrike?.stage-1] || null;
+  }
+
+  function clearQingfengChain(g) {
+    g.qingfengChain=null;
+    if (g.intents.slash?.qingfengLink) delete g.intents.slash;
+  }
+
+  function swordRegions(p, platforms, form=formFor(p)) {
+    if (!form) return [];
+    const strike=p.qingfengStrike;
+    const face=strike.facing, origin=p.x+(face>0 ? p.w : 0), foot=p.y+p.h;
+    const elapsed=p.slashDuration-p.slash;
+    const second=form.bands.length>1 && elapsed>=form.windup+form.active/2-EPS;
+    const [low,high]=form.bands[second?1:0];
+    const top=foot-high, bottom=foot-low;
+    const walls=[];
+    for (const wall of platforms) {
+      if (wall.collision!=="solid" || wall.y>=bottom || wall.y+wall.h<=top) continue;
+      const far=face>0 ? wall.x+wall.w-origin : origin-wall.x;
+      const near=face>0 ? wall.x-origin : origin-wall.x-wall.w;
+      if (far<=EPS || near>form.range) continue;
+      walls.push({reach:Math.max(0,near), top:Math.max(wall.y,top), bottom:Math.min(wall.y+wall.h,bottom)});
+    }
+    // An obstacle clips only the portion of the blade's height that it occupies.
+    const edges=[...new Set([top,bottom,...walls.flatMap(wall=>[wall.top,wall.bottom])])].sort((a,b)=>a-b);
+    return edges.slice(1).map((end,i)=>{
+      const start=edges[i];
+      const blockers=walls.filter(wall=>wall.top<end && wall.bottom>start);
+      return {origin, face, top:start, bottom:end, reach:Math.min(form.range,...blockers.map(wall=>wall.reach)),
+        blocked:blockers.length>0};
+    });
+  }
+
+  function swordContacts(p, platforms, enemies) {
+    const form=formFor(p), strike=p.qingfengStrike;
+    if (!form || strike.hits.size>=form.targets) return [];
+    const regions=swordRegions(p,platforms,form);
+    const {origin,face}=regions[0];
+    const contacts=[];
+    for (const enemy of enemies) {
+      if (enemy.dead || strike.hits.has(enemy.id)) continue;
+      const far=face>0 ? enemy.x+enemy.w-origin : origin-enemy.x;
+      if (far<=0) continue;
+      const distance=Math.max(0,face>0 ? enemy.x-origin : origin-enemy.x-enemy.w);
+      const region=regions.find(band=>enemy.y<band.bottom && enemy.y+enemy.h>band.top &&
+        (band.blocked ? distance<band.reach-EPS : distance<=band.reach+EPS));
+      if (region) contacts.push({enemy,distance,position:[
+        origin+face*distance,(Math.max(enemy.y,region.top)+Math.min(enemy.y+enemy.h,region.bottom))/2,
+      ]});
+    }
+    return contacts.sort((a,b)=>a.distance-b.distance || (String(a.enemy.id)<String(b.enemy.id)?-1:Number(a.enemy.id!==b.enemy.id)))
+      .slice(0,form.targets-strike.hits.size);
+  }
 
   function advanceDashCharges(p, dt) {
     if (p.dashCharges >= gold.dashCharges) return;
@@ -47,7 +113,16 @@
     enemy.labBurn = Math.max(enemy.labBurn || 0, duration);
   }
 
-  function phase(p){const n=1-p.slash/(p.slashDuration||.28);return p.slash<=0?"none":n<=config.windup?"windup":n<config.activeEnd?"active":"recovery";}
+  function phase(p){
+    if (p.slash<=0) return "none";
+    const form=formFor(p);
+    if (form) {
+      const elapsed=p.slashDuration-p.slash;
+      return elapsed<form.windup-EPS ? "windup" : elapsed<form.windup+form.active-EPS ? "active" : "recovery";
+    }
+    const n=1-p.slash/(p.slashDuration||.28);
+    return n<=config.windup?"windup":n<config.activeEnd?"active":"recovery";
+  }
   function permit(p,action){
     if(p.hp<=0)return {status:"rejected",reason:"dead"};
     if(action==="dash_back"&&!p.goldAction)return {status:"rejected",reason:"disabled"};
@@ -56,7 +131,9 @@
       return {status:"rejected",reason:"dash_window"};
     if(p.hurt>0||p.guardBreak>0)return {status:"buffered",reason:"hurt"};
     if(p.dash>0||p.qiCast>0)return {status:"buffered",reason:"committed"};
-    if(p.slash>0 && !((action==="block"||isDash(action))&&p.combo!==3&&phase(p)==="recovery"))
+    const form=formFor(p);
+    const canDefend=(action==="block"||isDash(action)) && (form ? !form.finisher : p.combo!==3);
+    if(p.slash>0 && !(canDefend&&phase(p)==="recovery"))
       return {status:"buffered",reason:"slash_"+phase(p)};
     if(action==="slash"&&p.slashCooldown>0)return {status:"buffered",reason:"cooldown"};
     if(isDash(action)&&p.dashCooldown>0)return {status:"buffered",reason:"cooldown"};
@@ -73,7 +150,22 @@
     const state=permit(g.player,action);
     if(state.reason==="dead" || (state.status==="rejected" && (g.goldAction || action==="dash_back")))return state;
     const key=isSkill(action)?"skill":isDash(action)?"dash":action;
-    g.intents[key]={action,time:g.elapsed,remaining:action==="slash"?.2:.18,ordinary:action==="block"&&state.status!=="accepted"};
+    let remaining=action==="slash"?.2:.18;
+    let qingfengLink=null;
+    if(action==="slash" && g.qingfeng && g.player.onGround && !g.keys.has("down")) {
+      const p=g.player, form=formFor(p), chain=g.qingfengChain;
+      if(p.slash>0 && form) {
+        const opens=form.windup+form.active-qingfeng.buffer;
+        if(form.finisher || !chain || p.slashDuration-p.slash < opens-EPS)
+          return {status:"rejected",reason:"qingfeng_window"};
+      }
+      if (chain && g.elapsed<=chain.until+EPS) {
+        qingfengLink=chain;
+        remaining=Math.max(remaining,chain.until-g.elapsed+EPS);
+      }
+    }
+    g.intents[key]={action,time:g.elapsed,remaining,ordinary:action==="block"&&state.status!=="accepted",
+      ...(qingfengLink && {qingfengLink})};
     if(g.combatVersion===3&&action==="dao2"&&g.swordWindow)g.intents[key].remaining=Math.max(.18,g.player.qiCast+.03);
     if(action!=="block"){g.player.guardRecovery=false;g.guardInput=0;if(g.intents.block?.time<g.elapsed-1e-8)delete g.intents.block;}
     return state;
@@ -89,6 +181,11 @@
     for(const action of order){
       const key=isSkill(action)?"skill":isDash(action)?"dash":action, request=g.intents[key];
       if(!request||request.action!==action)continue;
+      if (request.qingfengLink && (!p.onGround || g.qingfengChain!==request.qingfengLink ||
+           g.elapsed>request.qingfengLink.until+1/120+EPS)) {
+        delete g.intents[key];
+        continue;
+      }
       const result=permit(p,action);g.lastActionResult={action,...result};
       if(result.status==="rejected"){delete g.intents[key];continue;}
       if(result.status!=="accepted"){if(action==="block")request.ordinary=true;continue;}
@@ -101,6 +198,7 @@
       delete g.intents[key];
       if(g.combatVersion===3&&isSkill(action))g.swordIntentAt=request.time;
       if(p.slash>0){p.slash=0;p.queuedSlash=0;g.emitBattleEvent("action_cancelled",{action_id:"slash",phase:"recovery"});}
+      if(g.qingfeng && action!=="slash")clearQingfengChain(g);
       if (g.goldAction && action !== "qi") {
         g.goldQiRequest = null;
         g.goldShot = null;
@@ -112,7 +210,7 @@
       // Only one combat action is accepted per simulation tick. Discard lower-priority
       // simultaneous requests, rather than unexpectedly executing them after a dash.
       g.intents={};
-      if(action==="slash")g.beginSlash();
+      if(action==="slash")g.beginSlash(request.qingfengLink);
       else if(isDash(action))g.dash(action==="dash_back"?"back":"front");
       else if(action==="qi")g.swordQi();
       else g.daoSkill(skillActions.indexOf(action));
@@ -149,7 +247,7 @@
     if(!s||s.collision!=="oneway")return false;
     p.dropPlatform=s.id;p.onGround=false;p.coyote=0;p.jumpBuffer=0;p.vy=60;p.y+=2;return true;
   }
-  const api=freeze({config,gold,advanceDashCharges,firstContact,applyGoldBurn,skillActions,phase,permit,enqueue,consume,releaseJump,physics,drop,rects});
+  const api=freeze({config,gold,qingfeng,formFor,swordRegions,swordContacts,clearQingfengChain,advanceDashCharges,firstContact,applyGoldBurn,skillActions,phase,permit,enqueue,consume,releaseJump,physics,drop,rects});
   root.DaoBladeController=api;
   if(typeof module!=="undefined"&&module.exports)module.exports=api;
 })(typeof globalThis!=="undefined"?globalThis:window);

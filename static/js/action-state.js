@@ -37,10 +37,18 @@
       && ["windup", "release", "recovery"].includes(skillView?.liPhase) ? skillView.liPhase : null;
     const castPhase = action === "qi" && ["windup", "release", "recovery"].includes(skillView?.castPhase)
       ? skillView.castPhase : null;
-    const facing = castPhase ? skillView.castFacing ?? player.face
+    const strike=action==="slash" ? player.qingfengStrike : null;
+    const form=strike ? root.DaoBladeController?.formFor(player) : null;
+    const facing = form ? strike.facing : castPhase ? skillView.castFacing ?? player.face
       : liPhase === "release" ? skillView.liFacing ?? player.face : player.face;
     return Object.freeze({
       version: 1, action_id: action, phase, progress,
+      ...(form && {normal_sword:Object.freeze({
+        stage:strike.stage, id:form.id, finisher:Boolean(form.finisher),
+        from_ready:Boolean(strike.resumedFromReady), returning:strike.linkPose===false,
+        boundaries:Object.freeze([0,form.windup/player.slashDuration,
+          (form.windup+form.active)/player.slashDuration,1]),
+      })}),
       ...(player.goldAction && { gold_action:true,
         action_variant:action === "dash" ? player.dashKind
           : action === "slash" ? player.slashVariant : action === "qi" ? player.qiVariant : null }),

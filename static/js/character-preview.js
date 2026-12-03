@@ -13,6 +13,7 @@
   const facing = document.querySelector("#art-facing");
   const background = document.querySelector("#art-background");
   const anchors = document.querySelector("#art-anchors");
+  const trails = document.querySelector("#art-trails");
   const phaseControl = document.querySelector("#art-phase");
   const colors = { paper: "#ded4b8", metal: "#182335", wood: "#102c24", water: "#10283f", fire: "#3c1e24", earth: "#382e25" };
   const liWindupEnd = .12 / .34, liReleaseEnd = (.12 + .055) / .34;
@@ -81,6 +82,8 @@
     const phase = paused && !["idle", "run"].includes(action.value) ? Math.min(1, elapsed) : elapsed % 1;
     if (!paused) phaseControl.value = String(Math.round(phase * 100));
     const liState = action.value === "li" ? liPreviewState(phase) : null;
+    const qingfeng=/^qingfeng([1-4]|Lunge)/.exec(action.value);
+    const stage=qingfeng && (qingfeng[1]==="Lunge" ? 1 : Number(qingfeng[1]));
     for (const [x, floor, scale] of [[liState ? 205 : 170, 300, 1], [620, 400, 3]]) {
       ctx.fillStyle = "#867450";
       ctx.fillRect(x - 110, floor, 220, 2);
@@ -91,6 +94,12 @@
         slash: remaining * .28, slashDuration: .28, combo: ["counter","goldLunge"].includes(action.value) ? 1 : Number(action.value.at(-1)), counterAttack: action.value === "counter",
         slashVariant:action.value==="goldLunge" ? "front_follow" : null,
       });
+      if (stage) {
+        const form=DaoBladeController.qingfeng.forms[stage-1], duration=form.windup+form.active+form.recovery;
+        Object.assign(player,{goldAction:true,combo:stage,slash:remaining*duration,slashDuration:duration,
+          qingfengStrike:{stage,facing:player.face,linkPose:!action.value.endsWith("Return")},
+          slashVariant:qingfeng[1]==="Lunge"?"front_follow":null});
+      }
       if (["block", "parry"].includes(action.value)) Object.assign(player, { blocking: true, blockFlash: action.value === "parry" ? .2 : 0 });
       if (["jump", "fall"].includes(action.value)) Object.assign(player, {
         onGround: false, vy: action.value === "jump" ? -500 * (1 - phase) : 500 * phase,
@@ -113,11 +122,17 @@
       ctx.translate(x, floor);
       ctx.scale(scale, scale);
       const state = DaoBladeActions.createActionState(player, liState ?? undefined);
-      renderer.drawState(ctx, state);
+      renderer.drawState(ctx,state,"#b6dbe6","plain",{trails:trails.checked});
       displayedFrame = renderer.frameFromState(state);
       if (anchors.checked) {
         ctx.strokeStyle="#83e4c2";ctx.strokeRect(-19,-70,38,70);
         if (liState && scale === 1) drawLiRange(player.face);
+        if (stage && state.phase==="active") {
+          ctx.strokeStyle="#efb956";
+          for (const band of DaoBladeController.swordRegions(player,[])) {
+            ctx.strokeRect(band.face>0?band.origin:band.origin-band.reach,band.top,band.reach,band.bottom-band.top);
+          }
+        }
         const frame = displayedFrame;
         ctx.fillStyle = "#7cffe0"; ctx.fillRect(-1, -1, 3, 3);
         ctx.fillStyle = "#ffce69";
@@ -133,10 +148,10 @@
     }
     const animation = renderer.manifest.clips?.[action.value]||renderer.manifest.animations[action.value];
     const position = animation ? `第 ${(displayedFrame?.index ?? 0) + 1}/${animation.frameCount} 帧` : `动作进度 ${Math.floor(phase * 100)}%`;
-    const stage = liState ? ' · ' + liPhaseLabels[liState.liPhase] : "";
+    const phaseLabel = liState ? " · "+liPhaseLabels[liState.liPhase] : "";
     status.dataset.frameIndex = String(displayedFrame?.index ?? 0);
     status.dataset.skillPhase = liState?.liPhase ?? "";
-    status.textContent = `本地 PNG 已就绪 · ${action.selectedOptions[0].textContent} · ${position}${stage} · 独立本命剑 · ${paused ? "已暂停" : "播放中"}`;
+    status.textContent = `本地 PNG 已就绪 · ${action.selectedOptions[0].textContent} · ${position}${phaseLabel} · 独立本命剑 · ${paused ? "已暂停" : "播放中"}`;
     requestAnimationFrame(tick);
   }
   requestAnimationFrame(tick);

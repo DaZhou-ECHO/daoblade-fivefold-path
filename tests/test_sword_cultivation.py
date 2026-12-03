@@ -29,6 +29,7 @@ def test_every_ordered_pair_can_save_and_only_metal_fire_compiles_skills():
         assert compiled["skill_unlocks"]["metal_thrust"] is ([primary, secondary] == cultivation.METAL_FIRE)
         expected_profile = "gold_fire_v1" if [primary, secondary] == cultivation.METAL_FIRE else None
         assert compiled.get("action_profile") == expected_profile
+        assert compiled.get("normal_sword_profile") == ("qingfeng_v1" if expected_profile else None)
 
 
 def test_sets_and_sockets_do_not_change_paired_skills():
@@ -64,6 +65,7 @@ def test_v2_trial_victories_unlock_four_slots_and_preserve_preset(client):
         trial = post(client, current, "start", realm_id="wood")
         trial_id = trial["state"]["active_trial"]["id"]
         assert trial["trial_compiled"]["action_profile"] == "gold_fire_v1"
+        assert trial["trial_compiled"]["normal_sword_profile"] == "qingfeng_v1"
         values = dict(trial_id=trial_id, win=True, exit_id="exit",
                       defeated_ids=[f"enemy-{number}" for number in range(1, 7)])
         current = post(client, trial, "settle", **values)
@@ -294,3 +296,25 @@ def test_formal_cultivation_replay_does_not_overwrite_a_newer_trial(app, client)
         ).fetchall()
         assert len(result_rows) == 1 and result_rows[0]["trial_id"] == trial["id"]
         assert json.loads(result_rows[0]["receipt_json"]) == receipt
+
+
+def test_078_active_sword_trial_resumes_with_its_frozen_three_cut_profile(app, client):
+    current = client.get("/api/journey?cultivation=1").get_json()
+    current = post(client, current, "cultivate", cultivation_v2=draft(
+        current["state"], slots=["metal_thrust", "fire_brand", None, None],
+    ))
+    trial = post(client, current, "start", realm_id="fire")
+    assert trial["trial_compiled"]["normal_sword_profile"] == "qingfeng_v1"
+    # Restore the same shape an actual 078 save contains, without rewriting it on load.
+    with app.app_context():
+        db = get_db()
+        state, _ = journey.read_journey("local")
+        state["active_trial"]["compiled"].pop("normal_sword_profile")
+        db.execute("UPDATE journey_saves SET state_json=? WHERE slot='local'", (json.dumps(state),))
+        db.commit()
+
+    loaded = client.get("/api/journey?cultivation=1").get_json()
+    assert loaded["state"]["active_trial"]["id"] == trial["state"]["active_trial"]["id"]
+    assert loaded["compiled"]["normal_sword_profile"] == "qingfeng_v1"
+    assert loaded["trial_compiled"]["action_profile"] == "gold_fire_v1"
+    assert "normal_sword_profile" not in loaded["trial_compiled"]

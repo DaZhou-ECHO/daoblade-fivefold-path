@@ -674,7 +674,9 @@ function woodFirePrototypeCompiled(base){
 globalThis.DaoBladeWoodFirePrototypeFixture=WOOD_FIRE_PROTOTYPE_FIXTURE;
 globalThis.DaoBladeCreateSwordPractice = (compiled,canvas,target="pounce",options={}) => {
   const woodFirePrototype=options.woodFirePrototype===true;
-  const labCompiled=woodFirePrototype?woodFirePrototypeCompiled(compiled):compiled;
+  let labCompiled=woodFirePrototype?woodFirePrototypeCompiled(compiled):compiled;
+  if (!woodFirePrototype && options.qingfeng!==undefined) labCompiled={...labCompiled,
+    normal_sword_profile: options.qingfeng?CONTROLLER.qingfeng.id:null};
   const realm = woodFirePrototype && options.realm === "wood" ? "wood" : "fire";
   const g=new BattleGame(realm,{swordPractice:true,practice:true,labCompiled,canvas,woodFirePrototype});
   g.level={...g.level,version:1,shortcuts:[],required_ids:[]};
@@ -688,6 +690,18 @@ globalThis.DaoBladeCreateSwordPractice = (compiled,canvas,target="pounce",option
     g.player.x=options.actionWall?65:360;
     g.enemies=(options.actionWall?[163,224]:[442,511,641]).map(x=>g.enemy("dummy","金火演武桩",x,99999));
     if(options.actionWall)g.platforms.push({id:"gold-wall",x:30,y:380,w:22,h:100,collision:"solid"});
+  }
+  if (g.qingfeng && !options.demoSkill) {
+    const layouts={near:[428,451,540],far:[476,617],high:[450],wall:[476]};
+    const layout=options.qingfengLayout || "near";
+    g.player.x=360;
+    g.enemies=(layouts[layout]||layouts.near).map(x=>g.enemy("dummy","青锋演武桩",x,99999));
+    if(layout==="high"){
+      const target=g.enemies[0];
+      target.y=g.floorY-61;target.h=6;
+    }
+    if(layout==="wall")g.platforms.push({id:"qingfeng-wall",x:437,y:386,w:12,h:94,collision:"solid"});
+    g.qingfengGuide=Boolean(options.qingfengGuide);
   }
   if (options.demoSkill && g.cultivation) {
     // 固定木桩只用于试招，命中、灼烧、碰撞与后撤仍走正式战斗。
@@ -749,6 +763,7 @@ class BattleGame {
     const goldFire = this.lab?.element_pair?.[0] === "metal" && this.lab.element_pair[1] === "fire";
     this.goldAction = this.combatVersion === 3 && this.cultivation && goldFire &&
       this.lab.action_profile === "gold_fire_v1";
+    this.qingfeng=this.goldAction && this.lab.normal_sword_profile===CONTROLLER.qingfeng.id;
     this.intents={};this.lastActionResult=null;this.regenDelay=0;this.guardNotice="";
     this.openedShortcuts=new Set(this.labTrial?.opened_shortcuts||[]);
     this.breakthrough=this.journey&&Boolean(this.labTrial?.breakthrough);
@@ -976,6 +991,8 @@ class BattleGame {
   clearInput() {
     if(this.combatVersion===3)globalThis.DaoBladeSword.cancel(this);
     this.intents={};
+    CONTROLLER.clearQingfengChain(this);
+    if (this.player.qingfengStrike) this.player.qingfengStrike.linkPose=false;
     this.goldFollow=null; this.goldQiRequest=null; this.goldShot=null;
     this.dashGhosts=[]; this.player.dashFollowAllowed=false;
     this.skillInput=null; this.guardInput=0;
@@ -1104,7 +1121,7 @@ class BattleGame {
       * (this.journey ? 1 + (this.lab.training?.sword || 0)*.03 : 1);
   }
 
-  beginSlash() {
+  beginSlash(link=null) {
     const p = this.player;
     const front = this.goldAction && this.goldFollow?.kind === "front" &&
       !this.keys.has("down") && !(p.counterWindow > 0);
@@ -1119,16 +1136,34 @@ class BattleGame {
     p.blocking = false; p.parryArmed = 0;
     p.counterAttack = p.counterWindow > 0;
     p.counterWindow = 0;
-    p.combo = !front && this.elapsed - p.lastSlashAt < .68 ? p.combo % 3 + 1 : 1;
-    p.lastSlashAt = this.elapsed;
-    p.slashDuration = this.combatV2?CONTROLLER.config.slash[p.combo-1].duration:p.combo === 3 ? .36 : .28;
-    p.slash = p.slashDuration;
-    p.slashCooldown = (this.combatV2?CONTROLLER.config.slash[p.combo-1].cooldown:p.combo === 3 ? .47 : .32) * this.stats.cooldown;
+    let form=null;
+    const groundForm=this.qingfeng && p.onGround && !p.counterAttack && !this.keys.has("down");
+    p.qingfengStrike=null;
+    if (groundForm) {
+      p.combo=!front && link && link===this.qingfengChain ? link.stage+1 : 1;
+      form=CONTROLLER.qingfeng.forms[p.combo-1];
+      p.slashDuration=form.windup+form.active+form.recovery;
+      p.slash=p.slashCooldown=p.slashDuration;
+      p.lastSlashAt=-10;
+      p.qingfengStrike={stage:p.combo, facing:p.face, hits:new Set(), linkPose:null,
+        resumedFromReady:p.combo>1 && link.strike.linkPose===false};
+      this.qingfengChain=form.finisher ? null : {
+        stage:p.combo, strike:p.qingfengStrike, until:this.elapsed+p.slashDuration+CONTROLLER.qingfeng.linger,
+      };
+    }else{
+      CONTROLLER.clearQingfengChain(this);
+      p.combo = !front && this.elapsed - p.lastSlashAt < .68 ? p.combo % 3 + 1 : 1;
+      p.lastSlashAt = this.elapsed;
+      p.slashDuration = this.combatV2?CONTROLLER.config.slash[p.combo-1].duration:p.combo === 3 ? .36 : .28;
+      p.slash = p.slashDuration;
+      p.slashCooldown = (this.combatV2?CONTROLLER.config.slash[p.combo-1].cooldown:p.combo === 3 ? .47 : .32) * this.stats.cooldown;
+    }
     p.queuedSlash = 0;
     if(this.combatVersion===3)globalThis.DaoBladeSword.beginStrike(this);
     p.attackId += 1;
-    this.emitBattleEvent("slash_started", { action_id: "slash", attack_id: p.attackId, combo: p.combo, phase: "windup", outcome:p.slashVariant });
-    p.vx += p.face * (p.combo === 3 ? 105 : 48);
+    this.emitBattleEvent("slash_started", { action_id:"slash", attack_id:p.attackId, combo:p.combo,
+      phase:"windup", outcome:p.slashVariant, ...(form && {sword_form:form.id,finisher:Boolean(form.finisher)}) });
+    p.vx += p.face * (form?.push ?? (p.combo === 3 ? 105 : 48));
     this.burst(p.x + p.w / 2 + p.face * 28, p.y + 34, elementColor(this.stats.primary), p.counterAttack ? 14 : 5);
   }
 
@@ -1419,7 +1454,7 @@ class BattleGame {
   advanceBattleFrame(dt) {
     if (document.hidden || this.disposed) return;
     // 实验逐个模拟步处理顿帧，技能在帧内命中后立即冻结余下的步长。
-    const maxStep = this.woodFirePrototype ? 1 / 120 : .034;
+    const maxStep = this.woodFirePrototype || this.qingfeng ? 1 / 120 : .034;
     let remaining = dt;
     while (remaining > 0 && !this.finished && !this.pause && !this.labPending && !this.labError) {
       const step = Math.min(maxStep, remaining);
@@ -1488,6 +1523,15 @@ class BattleGame {
     }else p.dash = Math.max(0, p.dash - dt);
     if(!p.qiCast)p.qiVariant=null;
     p.hurt = Math.max(0, p.hurt - dt);
+    if(this.qingfeng && p.qingfengStrike) {
+      const form=CONTROLLER.formFor(p);
+      if(p.slash<=1e-8) {
+        p.slash=p.slashCooldown=0;
+        p.qingfengStrike=null;
+      }else if(!form.finisher && p.qingfengStrike.linkPose===null && CONTROLLER.phase(p)==="recovery"){
+        p.qingfengStrike.linkPose=Boolean(this.qingfengChain && this.intents.slash?.qingfengLink===this.qingfengChain);
+      }
+    }
     // Only resume a held guard interrupted by damage; never re-arm perfect parry.
     if (p.guardRecovery && p.hurt <= 0) {
       p.guardRecovery = false;
@@ -1539,6 +1583,7 @@ class BattleGame {
     if(this.goldAction && p.dash > 0) this.finishGoldDashStep(p,Math.abs(p.x-xBeforeDash),dt);
     p.coyote = p.onGround ? .11 : wasGrounded && !p.dropPlatform ? .11 : Math.max(0, p.coyote - dt);
     this.tryJump();
+    if(this.qingfeng && !p.onGround && this.qingfengChain) CONTROLLER.clearQingfengChain(this);
     this.hazardTimer = Math.max(0, this.hazardTimer - dt);
     if (p.onGround && Math.abs(p.y + p.h - this.floorY) < 1 && this.hazardTimer === 0 && this.hazards.some(h => p.x + p.w > h.x && p.x < h.x + h.w && DaoBladeLevels.hazardState(h, this.elapsed).phase === "active")) {
       this.hazardTimer = 1;
@@ -1572,12 +1617,22 @@ class BattleGame {
     if (p.slash > 0 && !this.swordStrike) {
       const progress = 1 - p.slash / p.slashDuration;
       const active = this.combatV2?CONTROLLER.phase(p)==="active":progress > .18 && progress < .78;
-      const range = this.combatV2?CONTROLLER.config.slash[p.combo-1].range:(p.combo === 3 ? (this.stats.primary === "metal" ? 132 : 104) : 82) + (this.stats.secondary === "metal" ? 10 : 0); const left = p.face > 0 ? p.x + p.w - 4 : p.x - range + 4;
-      const targets = this.enemies.filter(e => active && !e.dead && e.lastHit !== p.attackId && this.overlap(left, p.y + 4, range, 62, e.x, e.y, e.w, e.h));
-      const finishingTarget = this.woodFirePrototype ? this.burningBranchTarget(targets) : null;
-      targets.forEach(e => {
+      const form=CONTROLLER.formFor(p);
+      let contacts=[];
+      if (active && form) contacts=CONTROLLER.swordContacts(p,this.platforms,this.enemies);
+      else if (active) {
+        const range=this.combatV2?CONTROLLER.config.slash[p.combo-1].range:
+          (p.combo===3?(this.stats.primary==="metal"?132:104):82)+(this.stats.secondary==="metal"?10:0);
+        const left=p.face>0?p.x+p.w-4:p.x-range+4;
+        contacts=this.enemies.filter(e=>!e.dead && e.lastHit!==p.attackId &&
+          this.overlap(left,p.y+4,range,62,e.x,e.y,e.w,e.h)).map(enemy=>({enemy}));
+      }
+      const finishingTarget=this.woodFirePrototype?this.burningBranchTarget(contacts.map(hit=>hit.enemy)):null;
+      contacts.forEach(({enemy:e,position}) => {
         e.lastHit = p.attackId;
-        const multiplier = this.goldAction && p.combo === 3 ? CONTROLLER.gold.finisherScale : [1,1,1.12,1.34][p.combo];
+        if(form) p.qingfengStrike.hits.add(e.id);
+        const multiplier=form?.multiplier ??
+          (this.goldAction && p.combo===3 ? CONTROLLER.gold.finisherScale : [1,1,1.12,1.34][p.combo]);
         let damage = this.slashBaseDamage() * multiplier;
         const crit = Math.random() < this.stats.crit;
         if (crit) damage *= 1.75;
@@ -1586,7 +1641,7 @@ class BattleGame {
           p.momentumAttackId=p.attackId;
           globalThis.DaoBladeSword.gainMomentum(this);
         }
-        this.hitEnemy(e, slashDamage, crit, false, "slash", null, e === finishingTarget);
+        this.hitEnemy(e, slashDamage, crit, false, "slash", form ? "metal" : null, e === finishingTarget, position);
         p.nextSlashBuff = 0;
         p.qi = Math.min(this.stats.qiMax, p.qi + 3 + (this.stats.secondary === "water" ? 1 : 0));
       });
@@ -1897,7 +1952,7 @@ class BattleGame {
     return closest;
   }
 
-  hitEnemy(enemy, damage, crit = false, dot = false, kind = "skill", skillElement = null, finishBurningBranch = false) {
+  hitEnemy(enemy, damage, crit=false, dot=false, kind="skill", skillElement=null, finishBurningBranch=false, contact=null) {
     if (this.finished || enemy.dead) return;
     const p = this.player;
     if (!dot&&!this.cultivation) {
@@ -1949,7 +2004,8 @@ class BattleGame {
       if (kind === "slash" && p.flameBuff > 0) { enemy.burn = Math.max(enemy.burn, 2.5); p.flameBuff = 0; }
     }
     if(this.journey&&!dot&&kind==="slash"&&(this.lab.minds.includes("zhen")||this.cultivation&&this.lab.palace==="zhen"))enemy.x=clamp(enemy.x+p.face*(enemy.kind==="boss"?1+(this.cultivation?1:this.journeyMindLevel("zhen")):6+4*(this.cultivation?1:this.journeyMindLevel("zhen"))),40,this.worldWidth-80);
-    const finisher = this.goldAction && kind==="slash" && p.combo===3;
+    const form=kind==="slash" && contact ? CONTROLLER.formFor(p) : null;
+    const finisher=kind==="slash" && (form ? Boolean(form.finisher) : this.goldAction && p.combo===3);
     const lightWave = kind==="gold_qi";
     const markUsed = this.goldAction && kind==="slash" && !dot && enemy.goldVulnerableUntil > this.elapsed+1e-8;
     if(markUsed){
@@ -1972,10 +2028,12 @@ class BattleGame {
     if(damage>0&&enemy.kind!=="dummy")enemy.engaged=true;
     enemy.hp -= damage;
     if(!lightWave) enemy.hurt = .16;
-    this.burst(enemy.x+enemy.w/2,enemy.y+enemy.h/2,visualMetal?"#fff0bb":crit?"#fff0a5":this.element.color,
+    const impact=contact || [enemy.x+enemy.w/2,enemy.y+enemy.h/2];
+    this.burst(impact[0],impact[1],visualMetal?"#fff0bb":crit?"#fff0a5":this.element.color,
       dot?0:lightWave?3:finisher||crit?12:6);
     this.emitBattleEvent("enemy_hit", { element: skillElement || this.stats.primary, target_id: enemy.id, action_id: kind, attack_id: kind === "slash" ? p.attackId : 0,
-      phase: "impact", position: [enemy.x + enemy.w / 2, enemy.y + enemy.h / 2], amount: damage, critical: crit, periodic: dot, combo: kind === "slash" ? p.combo : 0,
+      phase:"impact",position:impact,amount:damage,critical:crit,periodic:dot,combo:kind==="slash"?p.combo:0,
+      ...(form && {sword_form:form.id,finisher:Boolean(form.finisher)}),
       outcome: branchFinished ? "wood_fire_finish" : finisher ? "gold_finisher" : visualMetal ? "gold_metal" : null });
     if (!dot && !lightWave) { this.hitStop = Math.max(this.hitStop, .026); this.screenShake = Math.max(this.screenShake, .11); }
     if (enemy.hp <= 0) {
@@ -2051,6 +2109,7 @@ class BattleGame {
     p.guardRecovery = Boolean(heldGuard); p.parryArmed = 0;
     if(this.combatV2)this.intents={};
     this.goldFollow=null; this.goldQiRequest=null; this.goldShot=null;
+    CONTROLLER.clearQingfengChain(this); p.qingfengStrike=null;
     p.hurt = Math.max(.2,p.guardBreak||0); p.queuedSlash = 0; p.jumpBuffer = 0; p.slash = 0; p.dash = 0; p.qiCast = 0; p.blocking = false; p.skillGuard = 0; p.skillParry = false;
     this.emitBattleEvent("player_hurt", { source_id: sourceId, target_id: "player", action_id: actionId, element: this.realmKey, phase: "impact", amount });
     if (p.hp <= 0) this.finish(false);
@@ -2387,6 +2446,7 @@ class BattleGame {
       else this.enemyArt?.draw(ctx, this.realmKey, this.enemyArt.states.get(enemy.id));
     });
     if (this.thrustDemoFacing) this.drawThrustPracticeGuide(ctx);
+    if (this.qingfengGuide) this.drawQingfengReach(ctx,true);
     this.projectiles.forEach(shot => this.drawProjectile(ctx, shot));
     this.skillEffects.forEach(effect => {
       ctx.save(); ctx.globalAlpha = clamp(effect.life * 2, 0, 1); ctx.strokeStyle = effect.color; ctx.lineWidth = 5;
@@ -2497,7 +2557,11 @@ class BattleGame {
       ? (globalThis.DaoBladeSword?.cultivationAction?.(this) ?? globalThis.DaoBladeSword?.liAction?.(this)) : null;
     const actionState = globalThis.DaoBladeActions?.createActionState(p, skillView);
     if(feedback.particles!==false&&!this.goldAction)this.fx?.drawAction(ctx,actionState,this.stats.primary);
-    if (actionState && this.characterArt?.drawState(ctx, actionState, elementColor(this.stats.primary), this.lab?.cosmetic||"plain", {trails:feedback.particles!==false,fx:this.fx})) {
+    const trails=feedback.particles!==false;
+    const swordRegions=trails && actionState?.normal_sword && actionState.phase==="active"
+      ? CONTROLLER.swordRegions(p,this.platforms) : null;
+    if (actionState && this.characterArt?.drawState(ctx,actionState,elementColor(this.stats.primary),
+        this.lab?.cosmetic||"plain",{trails,fx:this.fx,swordRegions})) {
       const x = Math.round(p.x), y = Math.round(p.y);
       if (p.shield > 0) {
         ctx.strokeStyle = "#dfad4c"; ctx.lineWidth = 3;
@@ -2518,7 +2582,28 @@ class BattleGame {
         ctx.rotate(angle);
         this.drawPlayerCanvas(ctx, { ...p, x: -p.w / 2, y: -p.h, face: 1, vx: 0 });
       } finally { ctx.restore(); }
-    } else this.drawPlayerCanvas(ctx, p, actionState);
+    } else {
+      this.drawPlayerCanvas(ctx, p, actionState);
+      if(p.qingfengStrike && !this.qingfengGuide)this.drawQingfengReach(ctx,false);
+    }
+  }
+
+  drawQingfengReach(ctx, guide) {
+    const p=this.player, form=CONTROLLER.formFor(p);
+    if(!form || !p.slash) return;
+    const phase=CONTROLLER.phase(p);
+    if(phase==="recovery" || (!guide && phase==="windup" && !form.finisher))return;
+    ctx.save();
+    ctx.strokeStyle=phase==="active"?"#f4de9b":"#ae956c";
+    ctx.fillStyle=phase==="active"?"#fff4d7":"#dcb07c";
+    if(guide)ctx.setLineDash([4,3]);
+    for(const band of CONTROLLER.swordRegions(p,this.platforms,form)){
+      const left=band.face>0?band.origin:band.origin-band.reach;
+      if(guide)ctx.strokeRect(left,band.top,band.reach,band.bottom-band.top);
+      else if(phase==="active")ctx.fillRect(left,Math.round((band.top+band.bottom)/2),band.reach,2);
+      else ctx.fillRect(band.origin-3,band.top,6,2);
+    }
+    ctx.restore();
   }
 
   drawThrustPracticeGuide(ctx) {

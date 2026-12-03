@@ -65,13 +65,14 @@
       if(!e||typeof e.battle_id!=='string'||!Number.isInteger(e.sequence))return;
       if(e.sequence<=(this.seen.get(e.battle_id)||0))return;this.seen.set(e.battle_id,e.sequence);
       if(this.seen.size>16)this.seen.delete(this.seen.keys().next().value);
-      if(this.status!=='ready'||e.periodic||!['enemy_hit','player_parried'].includes(e.type))return;
+      const quench=e.type==="enemy_hit" && e.sword_form==="luoyue" && e.finisher;
+      if((this.status!=="ready"&&!quench)||e.periodic||!["enemy_hit","player_parried"].includes(e.type))return;
       const element = e.outcome === 'wood_fire_finish' ? 'fire'
         : e.outcome==="gold_metal"||e.outcome==="gold_finisher" ? "metal"
         : ['metal','wood','water','fire','earth'].includes(e.element) ? e.element : 'metal';
       const key=(e.type==='player_parried'?'parry':'hit-spark')+'-'+element;
-      if(!this.images[key])return;
-      this.items.push({key,at:this.time,x:e.position[0],y:e.position[1],duration:e.type==='player_parried'?.32:.22});
+      if(!this.images[key]&&!quench)return;
+      this.items.push({key,at:this.time,x:e.position[0],y:e.position[1],duration:e.type==="player_parried"?.32:.22,quench});
       if(this.items.length>48)this.items.shift();
     }
     update(dt){this.time+=Number.isFinite(dt)?Math.max(0,dt):0;this.items=this.items.filter(v=>this.time-v.at<v.duration);}
@@ -88,6 +89,14 @@
       if(typeof ctx.beginPath!=='function')continue;
       const element=v.key.split('-').at(-1),colors={metal:'#eef5ff',wood:'#7bdca2',water:'#93dcff',fire:'#ffb767',earth:'#d4b787'};
       ctx.save();try{ctx.translate(Math.round(v.x),Math.round(v.y));ctx.globalAlpha=Math.max(0,1-t);ctx.fillStyle=colors[element];ctx.strokeStyle=colors[element];ctx.lineWidth=2;
+        if(v.quench){
+          ctx.fillStyle="#fff1b9";ctx.fillRect(-3,-2,7,4);ctx.fillRect(-1,-6,3,12);
+          for(let i=0;i<7;i++){
+            const angle=i*2.4, radius=6+26*t;
+            const x=Math.round(Math.cos(angle)*radius), y=Math.round(Math.sin(angle)*radius-7*t);
+            ctx.fillStyle=i%2?"#f89a54":"#ffcf81";ctx.fillRect(x,y,3+i%3,2);
+          }
+        }
         for(let i=0;i<4;i++){
           const a=i*Math.PI/2+.4,r=8+22*t,x=Math.round(Math.cos(a)*r),y=Math.round(Math.sin(a)*r);
           if(element==='wood'){ctx.fillRect(x,y,5,2);ctx.fillRect(x+1,y-1,2,5);}

@@ -7,7 +7,10 @@
     if(e.periodic || e.action_id==="gold_qi")return {stop:0,shake:0};
     if(e.type==="enemy_hit"&&e.outcome==="gold_finisher")return {stop:.05,shake:2};
     if(e.type==='player_parried')return {stop:.06,shake:2};
-    if(e.type==='enemy_hit')return {stop:e.critical?.05:e.combo===3?.04:.026,shake:e.critical||e.combo===3?2:1};
+    if(e.type==='enemy_hit'){
+      const legacyHeavy=!e.sword_form && e.combo===3;
+      return {stop:e.critical?.05:legacyHeavy?.04:.026,shake:e.critical||legacyHeavy?2:1};
+    }
     return {stop:0,shake:e.type==='player_hurt'?2:0};
   }
   function create() {

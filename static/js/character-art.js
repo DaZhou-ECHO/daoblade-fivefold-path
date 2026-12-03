@@ -198,6 +198,54 @@
     }
   }
 
+  const qingfengPaths={
+    zhaoxi:[[0,-2],[34,-4],[59,0],[29,3],[1,2]],
+    huilan:[[-8,5],[10,-9],[41,-10],[58,-2],[36,4],[8,6]],
+    qifeng:[[-3,15],[9,12],[35,-5],[46,-22],[30,-12],[16,-2]],
+    luoyue:[[-8,-29],[10,-23],[44,-6],[67,9],[43,9],[13,-7]],
+  };
+
+  function drawQingfengTrail(ctx,state,frame,footX,footY,regions) {
+    const sword=state.normal_sword, [ ,start,end]=sword.boundaries;
+    const t=(state.progress-start)/(end-start);
+    if (state.phase!=="active") {
+      const warm=sword.finisher && (state.phase==="windup" && state.progress>=start*.78 ||
+        state.phase==="recovery" && state.progress<end+.12);
+      if (!warm) return;
+      ctx.save();
+      ctx.translate(frame.hand[0]-footX,frame.hand[1]-footY);
+      ctx.rotate(frame.weaponAngle);
+      ctx.fillStyle="#d87942";ctx.fillRect(1,-36,2,12);ctx.fillRect(-3,-42,2,3);
+      ctx.fillStyle="#ffe4a3";ctx.fillRect(0,-39,1,21);
+      ctx.restore();
+      return;
+    }
+
+    ctx.save();
+    const x=frame.hand[0]-footX,y=frame.hand[1]-footY;
+    if(regions?.length) {
+      const [worldX,worldY]=state.anchor.foot;
+      ctx.beginPath();
+      for(const band of regions){
+        const origin=state.facing*(band.origin-worldX), from=Math.min(origin-3,x-10);
+        ctx.rect(from,band.top-worldY,origin+band.reach-from,band.bottom-band.top);
+      }
+      ctx.clip();
+    }
+    ctx.translate(x,y);
+    ctx.globalAlpha*=.85-.27*t;
+    ctx.fillStyle="#dcb879";
+    const points=qingfengPaths[sword.id];
+    if (sword.id==="qifeng" && t<.5)ctx.translate(2,10);
+    if (sword.id==="luoyue" && t>=.5)ctx.translate(0,9);
+    ctx.beginPath();
+    points.forEach(([x1,y1],i)=>i?ctx.lineTo(x1,y1):ctx.moveTo(x1,y1));
+    ctx.closePath();ctx.fill();
+    ctx.strokeStyle="#fff5d8";ctx.lineWidth=sword.finisher?3:2;
+    ctx.beginPath();ctx.moveTo(...points[1]);ctx.lineTo(...points[2]);ctx.lineTo(...points[3]);ctx.stroke();
+    ctx.restore();
+  }
+
   const COSMETICS = Object.freeze({
     plain: { color: "#b6dbe6" }, azure: { color: "#6ee6bd" },
     sunset: { color: "#ff9b75" }, frost: { color: "#91d9ff" },
@@ -225,7 +273,8 @@
   }
 
   // 显示帧只读取真实动作阶段，前摇两姿态共享同一个前摇时段。
-  function phaseBoundaries() {
+  function phaseBoundaries(state) {
+    if (state?.normal_sword) return state.normal_sword.boundaries;
     const config = root.DaoBladeController?.config;
     return [0, config?.windup ?? .18, config?.activeEnd ?? .78, 1];
   }
@@ -234,7 +283,7 @@
     if (clip.phaseFrames) {
       const phase = ["windup", "active", "recovery"].indexOf(state.phase);
       if (phase >= 0) {
-        const boundaries = phaseBoundaries();
+        const boundaries = phaseBoundaries(state);
         const fraction = (state.progress - boundaries[phase]) / (boundaries[phase+1] - boundaries[phase]);
         const count = clip.phaseFrames[phase];
         const start = clip.phaseFrames.slice(0,phase).reduce((a,b)=>a+b,0);
@@ -254,7 +303,10 @@
   // 预览逐帧使用选帧规则的反向映射，而非用fps猜测动作进度。
   function previewTime(action, index, clip) {
     if (clip.phaseFrames) {
-      const boundaries = phaseBoundaries();
+      const match=/^qingfeng([1-4]|Lunge)/.exec(action);
+      const form=match && root.DaoBladeController?.qingfeng.forms[match[1]==="Lunge"?0:Number(match[1])-1];
+      const duration=form && form.windup+form.active+form.recovery;
+      const boundaries=form?[0,form.windup/duration,(form.windup+form.active)/duration,1]:phaseBoundaries();
       let offset = 0;
       for (const [phase, count] of clip.phaseFrames.entries()) {
         if (index < offset + count) {
@@ -340,7 +392,13 @@
         if (action === "dash") styled = state.action_variant === "back" ? "goldDashBack" : "goldDashFront";
         if (action === "qi" && state.action_variant === "back_follow") styled = "goldRecoilQi";
       }
-      const key = styled && this.images['clip:' + styled] ? styled : legacy;
+      const sword=state.normal_sword;
+      let key=styled && this.images['clip:' + styled] ? styled : legacy;
+      if (sword) {
+        const base=state.action_variant==="front_follow"?"qingfengLunge":"qingfeng"+sword.stage;
+        const returning=sword.returning && state.phase==="recovery" ? base+"Return" : base;
+        key=[returning,base,sword.stage===4?"goldSlash3":key,legacy].find(name=>this.images["clip:"+name]);
+      }
       const clip=this.manifest.clips?.[key];
       // 只有带离火阶段的独立施放能选离火帧，其他八宫与派生沿用原姿态。
       if (clip && this.images['clip:' + key] && (!state.sword_pose || (li && clip.frameCount === 4))) {
@@ -348,6 +406,9 @@
           ? (state.skill_phase === "windup" ? Number(state.skill_progress >= .45)
             : state.skill_phase === "release" ? 2 : 3)
           : clipIndex(state, clip);
+        if(sword?.from_ready && state.phase==="windup" && index===0 && this.images["clip:qingfeng1"])
+          return {action,index:0,...this.manifest.clips.qingfeng1.frames[0],imageKey:"clip:qingfeng1",
+            rig:false,rootX:0,rootY:0,rootAngle:0};
         return {action,index,...clip.frames[index],imageKey:'clip:'+key,rig:false,rootX:0,rootY:state.feedback.death_drop,rootAngle:0};
       }
       if (!["idle", "run"].includes(action)) {
@@ -405,7 +466,9 @@
           ctx.drawImage(image, frame.index * 64 + hx, hy, 4, 4,
             hx - footX, hy - footY, 4, 4);
           if(!options.ghost) {
-            if(state.gold_action && frame.action==="slash" && !state.sword_pose && !state.counter){
+            if(state.normal_sword){
+              if(options.trails!==false)drawQingfengTrail(ctx,state,frame,footX,footY,options.swordRegions);
+            }else if(state.gold_action && frame.action==="slash" && !state.sword_pose && !state.counter){
               if(state.phase==="active" && options.trails!==false){
                 const [ ,start,end]=phaseBoundaries();
                 const progress=(state.progress-start)/(end-start);

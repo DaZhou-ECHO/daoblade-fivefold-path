@@ -360,8 +360,10 @@
       : "点击画面后使用战斗按键，或点击下方招式。试招不计入存档。";
     const thrustDemo = skill?.id === "metal_thrust";
     const goldDemo=!skill && compiled.action_profile==="gold_fire_v1";
-    let thrustGroup = "near", retreatWall = false, actionWall=false, strike = null;
-    if(goldDemo) $("cultivation-practice-detail").textContent += " 默认左 Shift 前闪、C 后闪。后闪接 L 挂易伤，前闪接 J。按住 L 蓄力可追加灼烧。";
+    let thrustGroup="near", retreatWall=false, strike=null;
+    let qingfengLayout="near", qingfengGuide=false;
+    if(goldDemo) $("cultivation-practice-detail").textContent +=
+      " 青锋四式 · 连按 J。前三式收势可格挡或闪避。第三式后留意敌招，再决定是否接重击。";
     const groupButtons = new Map();
     if (thrustDemo) $("cultivation-practice-detail").textContent +=
       " 木桩标示与角色中心的距离，最多贯穿前方两桩。转身后选择桩组可镜像重摆。";
@@ -369,10 +371,22 @@
       const thrustFacing = practice?.player.face;
       disposePractice();
       practice = root.DaoBladeCreateSwordPractice(compiled, canvas, "pounce",
-        {demoSkill:skill?.id, thrustGroup, thrustFacing, retreatWall, actionWall});
+        {demoSkill:skill?.id, thrustGroup, thrustFacing, retreatWall,
+          ...(goldDemo && {qingfeng:true,qingfengLayout,qingfengGuide})});
       strike = null;
       message.textContent = "选择招式开始。";
       practice.events?.subscribe(event => {
+        if (event.sword_form && ["slash_started","enemy_hit"].includes(event.type)) {
+          const form=root.DaoBladeController.qingfeng.forms.find(entry=>entry.id===event.sword_form);
+          if (event.type==="slash_started") {
+            strike={id:"qingfeng",name:form.name,targets:new Set(),damage:0};
+            message.textContent=form.name+" · "+(event.finisher?"淬锋蓄势":"起剑");
+          } else if(strike?.id==="qingfeng"){
+            strike.targets.add(event.target_id);strike.damage+=event.amount;
+            message.textContent=strike.name+" · "+strike.targets.size+" 靶 · "+Math.round(strike.damage)+" 伤害";
+          }
+          return;
+        }
         if (goldDemo && event.type==="skill_detail") {
           const label={started:"闪避已受理，余",completed:"闪避位移 ",vulnerable:"金纹易伤 ",ignited:"灼烧 ",
             vulnerability_used:"普攻消耗易伤 ",back_follow:"后闪接剑气，耗剑意 ",tap:"剑气，耗剑意 ",charged:"蓄力剑气，耗剑意 "}[event.outcome];
@@ -468,7 +482,33 @@
       wave.addEventListener("keyup",event=>{
         if(["Space","Enter"].includes(event.code)){event.preventDefault();practice?.releaseSwordInput();}
       });
-      control("切换贴墙／开阔",()=>{actionWall=!actionWall;reset();});
+      const layout=document.createElement("select");
+      layout.setAttribute("aria-label","青锋四式靶位");
+      for(const [id,label] of [["near","近身双桩"],["far","远距桩"],["high","高桩"],["wall","隔墙桩"]]){
+        const option=document.createElement("option");
+        option.value=id;option.textContent=label;layout.append(option);
+      }
+      layout.onchange=()=>{qingfengLayout=layout.value;reset();};
+      controls.append(layout);
+      control("显示剑路",event=>{
+        qingfengGuide=!qingfengGuide;practice.qingfengGuide=qingfengGuide;
+        event.currentTarget.setAttribute("aria-pressed",String(qingfengGuide));
+        canvas.focus();
+      }).setAttribute("aria-pressed","false");
+      const book=document.createElement("details");
+      const summary=document.createElement("summary");
+      summary.textContent="青锋四式剑谱";
+      book.append(summary);
+      for(const [title,note] of [
+        ["照隙","取青萍剑「仙人画图」探锋意象。远距单靶，轻快试探。"],
+        ["回澜","取公开资料中「苍龙探爪」的平斩意象。回身横斩近处双靶。"],
+        ["起锋","取传统撩剑剑路。由低向高，收势可转防守。"],
+        ["淬锋落岳","取《写真青萍剑》「立劈华山」招名意象。蓄势重劈，适合敌人露出空当。"],
+      ]){
+        const row=document.createElement("p"), name=document.createElement("strong");
+        name.textContent=title+"　";row.append(name,note);book.append(row);
+      }
+      controls.append(book);
     }
     control("重置木桩和资源", reset).id = "cultivation-practice-reset";
     if (skill) control("转身", () => {

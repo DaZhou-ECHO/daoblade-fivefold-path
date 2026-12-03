@@ -30,6 +30,7 @@
           position: Object.freeze([number(data.position?.[0]), number(data.position?.[1])]),
           guard_cost: number(data.guard_cost), amount: number(data.amount), critical: Boolean(data.critical), periodic: Boolean(data.periodic),
           combo: number(data.combo), outcome: text(data.outcome),
+          ...(data.sword_form && {sword_form:text(data.sword_form),finisher:Boolean(data.finisher)}),
         });
         history.push(event); if (history.length > 64) history.shift();
         for (const listener of [...listeners]) {
