@@ -42,9 +42,27 @@ SKILLS = {
                            description="剑势满时向前唤出群剑，最多伤及四个目标。", damage=24, cost=0,
                            cooldown=0, range=340, max_targets=4),
 }
+THRUST_ENHANCEMENTS = {
+    "long": {"name": "长锋", "range": 330},
+    "light": {"name": "轻锋", "cost": 10},
+}
+FIRE_BRAND_ADVANCED_DURATION = 4
+
+
+def thrust_stats(enhancement):
+    skill = SKILLS["metal_thrust"]
+    option = THRUST_ENHANCEMENTS.get(enhancement, {})
+    return {stat: option.get(stat, skill[stat]) for stat in ("range", "cost")}
+
+
 CONFIG = {
     "version": VERSION, "elements": ELEMENTS, "sets": SETS,
     "skills": [{"id": key, **skill} for key, skill in SKILLS.items()],
+    "thrust_enhancements": [
+        {"id": key, "name": option["name"], **thrust_stats(key)}
+        for key, option in THRUST_ENHANCEMENTS.items()
+    ],
+    "fire_brand_advanced_duration": FIRE_BRAND_ADVANCED_DURATION,
     "palaces": [{"id": key, "name": name, "description": desc} for key, (name, _, desc) in PALACES.items()],
 }
 EDITABLE = {"primary", "secondary", "sockets", "palace", "enhancement", "slots"}
@@ -99,7 +117,7 @@ def validate(state, capacity):
     ):
         raise ValueError("剑槽容量、珠子归属或重复装配无效")
     enhancement = build["enhancement"]
-    if enhancement not in (None, "long", "light") or (enhancement and wins < 2):
+    if enhancement is not None and (type(enhancement) is not str or enhancement not in THRUST_ENHANCEMENTS or wins < 2):
         raise ValueError("贯锋剑强化尚未解锁")
     slots = build["slots"]
     if not isinstance(slots, list) or len(slots) != 4:
@@ -162,12 +180,9 @@ def compile_build(state, capacity):
             continue
         skill = {"id": key, **SKILLS[key]}
         if key == "metal_thrust":
-            if build["enhancement"] == "long":
-                skill["range"] = 330
-            elif build["enhancement"] == "light":
-                skill["cost"] = 10
+            skill.update(thrust_stats(build["enhancement"]))
         if key == "fire_brand" and build["victories"] >= 2:
-            skill["burn_duration"] = 4
+            skill["burn_duration"] = FIRE_BRAND_ADVANCED_DURATION
         skills.append(skill)
     return {
         "cultivation_version": VERSION, "element_pair": pair, "palace": build["palace"],

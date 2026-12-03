@@ -111,17 +111,48 @@
         '[data-cultivation-slot="' + select.dataset.cultivationSlot + '"]');
     });
   }
+  function thrustOption(enhancement) {
+    return config().thrust_enhancements.find(option => option.id === enhancement);
+  }
   function skillDetails(skill, draft, base = false) {
     const ranked = !base && draft.victories >= 2;
-    const reach = ranked && skill.id === "metal_thrust" && draft.enhancement === "long" ? 330 : skill.range;
-    const cost = ranked && skill.id === "metal_thrust" && draft.enhancement === "light" ? 10 : skill.cost;
-    const burn = skill.burn_duration && (ranked ? 4 : skill.burn_duration);
-    return [skill.type === "ultimate" ? "100 剑势" : cost + " 剑意",
-      "射程 " + reach + " · 基础伤害 " + skill.damage,
+    const stats = ranked && skill.id === "metal_thrust" ? thrustOption(draft.enhancement) ?? skill : skill;
+    const burn = skill.burn_duration && (ranked ? config().fire_brand_advanced_duration : skill.burn_duration);
+    return [skill.type === "ultimate" ? "100 剑势" : stats.cost + " 剑意",
+      "射程 " + stats.range + " · 基础伤害 " + skill.damage,
       skill.cooldown ? "冷却 " + skill.cooldown + " 秒" : "",
       skill.max_targets < 99 ? "最多 " + skill.max_targets + " 个目标" : "",
       burn ? "灼烧 " + burn + " 秒" : "",
       skill.retreat_distance ? "后撤最多 " + skill.retreat_distance : ""].filter(Boolean).join(" · ");
+  }
+
+  function renderEnhancements(draft, skills, canEdit) {
+    const section = $("cultivation-enhancements");
+    section.hidden = draft.victories < 2;
+    if (section.hidden) return;
+    const base = skills.find(skill => skill.id === "metal_thrust");
+    const saved = snapshot.state.cultivation_v2;
+    const slot = draft.slots.indexOf(base.id);
+    const savedSlot = goldFire(saved) ? saved.slots.indexOf(base.id) : -1;
+    const slotText = index => index < 0 ? "未装配" : keyLabel(index) + " 槽";
+    const values = stats => "射程 " + stats.range + " · 消耗 " + stats.cost + " 剑意";
+    const describe = (enhancement, stats, index) =>
+      (thrustOption(enhancement)?.name ?? "未强化") + " · " + values(stats) + " · " + slotText(index);
+    const changed = !goldFire(saved) || draft.enhancement !== saved.enhancement || slot !== savedSlot;
+    const currentStats = thrustOption(draft.enhancement) ?? base;
+    const savedStats = snapshot.savedCompiled?.skills[savedSlot] ?? thrustOption(saved?.enhancement) ?? base;
+    $("cultivation-enhancement-current").textContent =
+      (changed ? "当前草稿" : "当前已保存") + " · " + describe(draft.enhancement, currentStats, slot) +
+      (changed ? "｜已保存 · " + describe(saved?.enhancement, savedStats, savedSlot) : "");
+    $("cultivation-enhancement-burn").textContent = "二胜同时将离火引灼烧延长至 " +
+      config().fire_brand_advanced_duration + " 秒。";
+    section.querySelectorAll("[data-cultivation-enhancement]").forEach(button => {
+      const option = thrustOption(button.dataset.cultivationEnhancement);
+      button.disabled = !canEdit;
+      button.setAttribute("aria-pressed", String(draft.enhancement === option.id));
+      button.innerHTML = "<strong>" + esc(option.name) + "</strong><small>" +
+        esc(values(option) + " · " + slotText(slot)) + "</small>";
+    });
   }
 
   function showSlotChange(skill, slots) {
@@ -190,11 +221,7 @@
         $("cultivation-skill-dialog").showModal();
       };
     });
-    $("cultivation-enhancements").hidden = wins < 2;
-    $("cultivation-enhancements").querySelectorAll("[data-cultivation-enhancement]").forEach(button => {
-      button.disabled = !canEdit || wins < 2;
-      button.setAttribute("aria-pressed", String(draft.enhancement === button.dataset.cultivationEnhancement));
-    });
+    renderEnhancements(draft, skills, canEdit);
   }
   function renderEquipment(draft, canEdit) {
     const capacity = snapshot.config.ranks[snapshot.state.rank].capacity;

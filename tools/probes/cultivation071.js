@@ -281,7 +281,42 @@ async function checkCultivation071(older) {
         }
         if (run === 2) {
           check(compiled.skills[1].burn_duration === 4, 'second win did not upgrade burn');
-          document.querySelector('[data-cultivation-enhancement=light]').click();
+          const panel = $('cultivation-enhancements');
+          const current = $('cultivation-enhancement-current');
+          const long = panel.querySelector('[data-cultivation-enhancement=long]');
+          const light = panel.querySelector('[data-cultivation-enhancement=light]');
+          const before = await read();
+          check(current.textContent.includes('当前已保存 · 未强化 · 射程 300 · 消耗 12 剑意 · Q 槽'),
+            'saved baseline in enhancement panel');
+          check(long.textContent.includes('射程 330 · 消耗 12 剑意 · Q 槽') &&
+            light.textContent.includes('射程 300 · 消耗 10 剑意 · Q 槽'), 'candidate values and affected slot');
+          long.click();
+          check(current.textContent.startsWith('当前草稿 · 长锋') &&
+            long.getAttribute('aria-pressed') === 'true', 'immediate long draft');
+          const draft = await read();
+          check(draft.revision === before.revision && draft.state.cultivation_v2.enhancement === null,
+            'selection leaves persisted build alone');
+          await click('cultivation-save');
+          await until(() => current.textContent.startsWith('当前已保存 · 长锋'), 'saved long state');
+          const savedLong = await read();
+          check(savedLong.compiled.skills[0].range === 330 && savedLong.compiled.skills[0].cost === 12,
+            'saved long compiled values');
+          light.click();
+          check(current.textContent.startsWith('当前草稿 · 轻锋') && current.textContent.includes('已保存 · 长锋'),
+            'compare light draft with saved long');
+          await click('cultivation-discard');
+          check(current.textContent.startsWith('当前已保存 · 长锋') &&
+            light.getAttribute('aria-pressed') === 'false' && (await read()).revision === savedLong.revision,
+            'discard restores saved enhancement without writing');
+          const slot = panel.closest('.cultivation-block');
+          const fits = node => node.scrollWidth <= node.clientWidth + 2;
+          check([panel, current, long, light, slot].every(fits), 'enhancement content overflow at ' + innerWidth);
+          await choose(1, 'metal_thrust');
+          check(long.textContent.includes('E 槽') && current.textContent.includes('草稿 · 长锋') &&
+            current.textContent.endsWith('Q 槽'), 'show moved draft slot alongside saved slot');
+          await click('cultivation-discard');
+          light.click();
+          proof.observed.push('enhancement: compare range/cost and Q slot; select without write; save long; discard and restore; fit ' + innerWidth + 'px');
         }
         if (run === 3) await choose(3, 'sword_ultimate');
         if (run < 4) {
@@ -292,6 +327,8 @@ async function checkCultivation071(older) {
               run === 2 ? compiled.skills[0].cost === 10 && compiled.skills[0].range === 300 :
                 compiled.skills[3]?.id === 'sword_ultimate';
           }, 'milestone loadout persisted ' + run);
+          if (run === 2) await until(() => $('cultivation-enhancement-current').textContent.startsWith('当前已保存 · 轻锋'),
+            'saved light state');
         }
       }
       check(proof.routes.some(result => result.retreat.farthest >= 30), 'meaningful retreat never observed');

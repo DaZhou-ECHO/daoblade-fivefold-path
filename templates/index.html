@@ -158,7 +158,15 @@
               <h3 id="cultivation-tree-label">金火剑诀</h3><p id="cultivation-tree-note"></p>
               <ol id="cultivation-milestones" class="cultivation-milestones" aria-label="剑诀成长节点"></ol>
               <ol id="cultivation-tree" class="cultivation-tree"></ol>
-              <div id="cultivation-enhancements" hidden><h4>贯锋剑强化 · 二选一</h4><button class="pixel-button small" type="button" data-cultivation-enhancement="long">长锋 · 射程 330</button><button class="pixel-button small" type="button" data-cultivation-enhancement="light">轻锋 · 消耗 10 剑意</button><p>离火引的灼烧同时延长到 4 秒。</p></div>
+              <section id="cultivation-enhancements" aria-labelledby="cultivation-enhancements-title" hidden>
+                <h4 id="cultivation-enhancements-title">贯锋剑强化 · 二选一</h4>
+                <p id="cultivation-enhancement-current" role="status"></p>
+                <div class="cultivation-enhancement-options">
+                  <button class="pixel-button small" type="button" data-cultivation-enhancement="long"></button>
+                  <button class="pixel-button small" type="button" data-cultivation-enhancement="light"></button>
+                </div>
+                <p id="cultivation-enhancement-burn"></p>
+              </section>
             </section>
             <details class="cultivation-block"><summary>灵珠 · <span id="cultivation-bead-capacity"></span></summary><p id="cultivation-stat-summary" aria-live="polite"></p><ul id="cultivation-sets" class="cultivation-sets" aria-label="套装进度"></ul><div id="cultivation-inventory" class="cultivation-inventory"></div></details>
             <details class="cultivation-block" id="cultivation-palace-section"><summary>八宫 · <span id="cultivation-palace-summary"></span></summary><p>上南下北，左东右西。八宫同时只生效一宫。</p><div id="cultivation-palaces" class="cultivation-compass" aria-label="后天八卦方位"></div></details>

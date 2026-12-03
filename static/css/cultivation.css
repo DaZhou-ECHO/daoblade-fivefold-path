@@ -24,6 +24,10 @@
 .cultivation-tree .cultivation-skill-card{align-items:start}
 .cultivation-card-actions{display:grid;gap:6px}
 .cultivation-card-actions button{min-height:34px;white-space:nowrap}
+.cultivation-enhancement-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.cultivation-enhancement-options button{min-width:0;min-height:44px;white-space:normal;overflow-wrap:anywhere;text-align:left}
+.cultivation-enhancement-options small{display:block}
+#cultivation-enhancement-current{color:#ffe0a0}
 #cultivation-slot-change,#cultivation-practice-result{color:#ffe0a0;min-height:1.5em}
 #cultivation-practice-controls{gap:8px}
 .cultivation-practice canvas{aspect-ratio:16/9;height:auto;border:1px solid #75917c}
