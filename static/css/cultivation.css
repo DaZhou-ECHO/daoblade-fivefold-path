@@ -10,7 +10,7 @@
 .cultivation-block{min-width:0;margin:0 0 14px;padding:16px;border:1px solid #668e79;background:#123139}
 .cultivation-pair label,.cultivation-slot{display:grid;gap:5px;min-width:0;font-size:.85rem}
 .cultivation-pair select,.cultivation-slot select{background:#163e44;color:#edf4dd;min-height:44px;padding:6px;border:1px solid #819f87}
-.cultivation-editor button[aria-pressed=true]{border-color:#f2cf7d;background:#355952;color:#ffecb9}
+.cultivation-editor button[aria-pressed=true],.cultivation-practice button[aria-pressed=true]{border-color:#f2cf7d;background:#355952;color:#ffecb9}
 .cultivation-slots,.cultivation-tree,.cultivation-inventory{display:grid;gap:9px}
 .cultivation-slots{grid-template-columns:repeat(4,minmax(0,1fr));margin-top:12px}
 .cultivation-slot{padding:8px;border:1px solid #4d7976}.cultivation-slot.ultimate{border-color:#ba924b}

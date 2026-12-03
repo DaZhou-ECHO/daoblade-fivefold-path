@@ -357,10 +357,16 @@
     $("cultivation-practice-detail").textContent = skill
       ? skillDetails(skill, draft, !unlocked) + "。可移动、转身后再出招。试招不计入存档。"
       : "点击画面后使用战斗按键，或点击下方招式。试招不计入存档。";
-    let strike = null;
+    const thrustDemo = skill?.id === "metal_thrust";
+    let thrustGroup = "near", strike = null;
+    const groupButtons = new Map();
+    if (thrustDemo) $("cultivation-practice-detail").textContent +=
+      " 木桩标示与角色中心的距离，最多贯穿前方两桩。转身后选择桩组可镜像重摆。";
     function reset() {
+      const thrustFacing = practice?.player.face;
       disposePractice();
-      practice = root.DaoBladeCreateSwordPractice(compiled, canvas, "pounce", {demoSkill:skill?.id});
+      practice = root.DaoBladeCreateSwordPractice(compiled, canvas, "pounce",
+        {demoSkill:skill?.id, thrustGroup, thrustFacing});
       strike = null;
       message.textContent = "选择招式开始。";
       practice.events?.subscribe(event => {
@@ -375,7 +381,8 @@
           }
         } else return;
         if (strike) message.textContent = strike.name + " · 释放｜直击 " + strike.targets.size +
-          " 个目标 · 伤害 " + Math.round(strike.damage) + (strike.burn ? " · 灼烧累计 " + Math.round(strike.burn) : "");
+          " 个目标 · 伤害 " + Math.round(strike.damage) + (strike.burn ? " · 灼烧累计 " + Math.round(strike.burn) : "") +
+          (thrustDemo ? " · 消耗 " + compiled.skills[slot].cost + " 剑意" : "");
       });
       practice.draw();
       canvas.focus();
@@ -402,6 +409,18 @@
         practice.performAction(actionBySlot[i]);
       }).dataset.practiceSlot = i;
     });
+    if (thrustDemo) {
+      for (const [group, label] of [["near", "近桩组"], ["far", "远桩组"]]) {
+        const button = control(label, () => {
+          thrustGroup = group;
+          for (const [id, item] of groupButtons) item.setAttribute("aria-pressed", String(id === group));
+          reset();
+        });
+        button.dataset.thrustGroup = group;
+        button.setAttribute("aria-pressed", String(group === thrustGroup));
+        groupButtons.set(group, button);
+      }
+    }
     control("重置木桩和资源", reset).id = "cultivation-practice-reset";
     if (skill) control("转身", () => {
       if (practice && !practice.swordCast && !practice.player.qiCast) practice.player.face *= -1;

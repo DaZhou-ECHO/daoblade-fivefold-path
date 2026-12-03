@@ -75,11 +75,28 @@
 
   // 固定脚底，利用身体重心和同一握剑点的角度表现不同发力方式。
   const castPoses = {
-    metal_thrust: {lean:[-.22,.29], blade:[1.2,Math.PI / 2]},
     retreat_slash: {lean:[.17,-.30], blade:[-.72,2.65]},
     sword_ultimate: {lean:[-.12,.19], blade:[0,Math.PI / 2]},
   };
+  function thrustPose(phase, progress, resting) {
+    const t = clamp01(progress);
+    if (phase === "windup") return {lean:-.43 * t, weaponAngle:resting + .38 * t};
+    if (phase === "release") return {lean:.49, weaponAngle:Math.PI / 2};
+    return {lean:keyframe(t, [[0,.49],[.45,-.13],[1,0]]),
+      weaponAngle:keyframe(t, [[0,Math.PI / 2],[.45,.86],[1,resting]])};
+  }
+
+  function thrustGrip(pose, hand = [48,53], foot = [32,90]) {
+    const dx = hand[0] - foot[0], dy = hand[1] - 66;
+    return [dx * Math.cos(pose.lean) - dy * Math.sin(pose.lean),
+      66 - foot[1] + dx * Math.sin(pose.lean) + dy * Math.cos(pose.lean)];
+  }
+
   function cultivationPose(state, base) {
+    if (state.skill_id === "metal_thrust" && state.skill_phase) {
+      return {...base, action:"qi", imageKey:"idle", index:0, rig:true,
+        ...thrustPose(state.skill_phase, state.skill_progress, base.weaponAngle)};
+    }
     const pose = castPoses[state.skill_id];
     if (!pose || !state.skill_phase) return null;
     const pair = (name, resting) => {
@@ -353,7 +370,8 @@
     }
   }
 
-  const api = { Renderer, validManifest, selectAction, clipIndex, previewTime, COSMETICS, DEFEAT_DURATION, renderer: new Renderer() };
+  const api = { Renderer, validManifest, selectAction, clipIndex, previewTime, thrustPose, thrustGrip,
+    COSMETICS, DEFEAT_DURATION, renderer: new Renderer() };
   root.DaoBladeCharacterArt = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof globalThis !== "undefined" ? globalThis : window);

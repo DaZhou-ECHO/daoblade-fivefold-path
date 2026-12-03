@@ -56,6 +56,41 @@ test("new metal skill picks two front targets and earns ten meter once", () => {
   assert.equal(rear.hp,10000);
 });
 
+test("thrust keeps release timing, mirrored range and cost for both enhancements", () => {
+  for (const face of [-1, 1]) {
+    for (const skill of [{...skills[0], range:330}, {...skills[0], cost:10}]) {
+      const {g, target} = make({skills:[skill, ...skills.slice(1)]});
+      const p = g.player;
+      p.x = 460;
+      p.face = face;
+      const at = distance => {
+        const enemy = target(0);
+        enemy.x = p.x + p.w / 2 + face * distance - enemy.w / 2;
+        return enemy;
+      };
+      const rear = at(-45), outside = at(354), middle = at(315), near = at(164);
+      const events = hits(g, "journey_metal_thrust");
+      g.performAction("dao");
+      advance(g, 1);
+      assert.equal(p.qi, 100 - skill.cost);
+      advance(g, 6);
+      assert.equal(events.length, 0);
+      advance(g, 1);
+      const ids = skill.range === 330 ? [near.id, middle.id] : [near.id];
+      assert.deepEqual(events.map(event => event.target_id), ids);
+      assert.equal(rear.hp, 10000);
+      assert.equal(outside.hp, 10000);
+      const trace = g.swordEffects.find(effect => effect.kind === "thrust_trace");
+      assert.equal(trace.face, face);
+      assert.equal(trace.range, skill.range);
+      assert.equal(Math.sign(trace.origin[0] - trace.x), face);
+      advance(g, 24);
+      assert.equal(events.length, ids.length);
+      assert.ok(!g.swordEffects.includes(trace));
+    }
+  }
+});
+
 test("new fire skill burns and ticks without adding extra momentum", () => {
   const {g,target}=make();
   const front=target(460);

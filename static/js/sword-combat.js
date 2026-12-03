@@ -113,8 +113,17 @@
     }
     if (!isUltimate && hitTarget) gainMomentum(g);
     if (skill.id === "retreat_slash") shift(g, -face * (skill.retreat_distance ?? 72), true, true);
-    const kind = skill.id === "fire_brand" ? "li_release" : "cultivation_blades";
-    effect(g, {kind, skillId:skill.id, x, y, face, range:skill.range,
+    let kind = skill.id === "fire_brand" ? "li_release" : "cultivation_blades";
+    let origin;
+    if (skill.id === "metal_thrust") {
+      kind = "thrust_trace";
+      const art = root.DaoBladeCharacterArt;
+      const manifest = g.characterArt?.manifest;
+      const grip = art?.thrustGrip(art.thrustPose("release", 0, 1.15),
+        manifest?.animations.idle.frames[0].hand, manifest?.foot) ?? [20,-28];
+      origin = [Math.round(x) + grip[0] * face, Math.round(p.y + p.h) + grip[1]];
+    }
+    effect(g, {kind, skillId:skill.id, x, y, face, range:skill.range, origin,
       color:elementColor(skill.element), duration:isUltimate ? .44 : .25});
   }
 
@@ -372,13 +381,32 @@
         ctx.fillRect(Math.round(x - 28), Math.round(y + 3), 25, 3);
         pixelBlade(ctx, x, y, row ? 28 : 42, -row * .13 * (1 - travel), row !== 0);
       }
-    } else {
-      const travel = Math.min(1, t * 2.5);
-      const x = 12 + (effect.range - 52) * travel;
-      ctx.fillStyle = "#987959";
-      ctx.fillRect(Math.round(x - 30), 2, 30, 3);
-      pixelBlade(ctx, x, 0, 40, 0);
     }
+    ctx.restore();
+  }
+
+  function drawThrustTrace(ctx, effect) {
+    const t = effect.elapsed / effect.duration;
+    const [x, y] = effect.origin;
+    const reach = (effect.x - x) * effect.face + effect.range;
+    const travel = Math.min(1, t / .55);
+    const tip = reach * (1 - (1 - travel) ** 2);
+    ctx.save();
+    ctx.translate(Math.round(x), Math.round(y));
+    ctx.scale(effect.face, 1);
+    ctx.globalAlpha *= (1 - t) ** 1.4;
+    // 前缘是一段递进的刃口。余轨固定在实际释放的握点，不跟角色移动。
+    ctx.fillStyle = "#9a673e";
+    ctx.fillRect(0, 2, Math.round(tip), 3);
+    for (let i = 0; i < 3; i++) {
+      const start = Math.max(0, Math.round(tip - 88 - i * 26));
+      ctx.fillStyle = i === 0 ? "#fff2b2" : "#d8aa59";
+      ctx.fillRect(start, i * 4 - 4, Math.min(78, Math.round(tip) - start), i === 0 ? 3 : 2);
+    }
+    ctx.fillStyle = "#ffe8a0";
+    ctx.fillRect(Math.max(0, Math.round(tip) - 25), -6, Math.min(22, Math.round(tip)), 11);
+    ctx.fillStyle = "#fffdf0";
+    ctx.fillRect(Math.max(0, Math.round(tip) - 28), -2, Math.min(28, Math.round(tip)), 4);
     ctx.restore();
   }
 
@@ -419,6 +447,10 @@
       ctx.font="12px sans-serif";ctx.fillText(progress>=1?"满蓄 · 松开出剑":"蓄剑",p.x-24,p.y-27);ctx.restore();
     }
     for(const e of g.swordEffects||[]){
+      if (e.kind === "thrust_trace") {
+        drawThrustTrace(ctx, e);
+        continue;
+      }
       if (e.kind === "cultivation_blades") {
         drawCultivationBlades(ctx, e);
         continue;

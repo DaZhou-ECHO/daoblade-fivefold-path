@@ -218,6 +218,87 @@ async function checkCultivation071(older) {
         && JSON.stringify(afterDemo.state) === JSON.stringify(beforeDemo.state), 'demo and discarded swap leave save unchanged');
       proof.observed.push('draft slot exchange and four live skill previews, including burn and reversed ultimate miss');
 
+      proof.thrust = [];
+      async function verifyThrust(enhancement) {
+        let game, landed;
+        const buildBefore = await read();
+        window.DaoBladeCreateSwordPractice = (...args) => {
+          game = makePractice(...args);
+          landed = [];
+          game.events.subscribe(event => {
+            if (event.type === 'enemy_hit' && event.action_id === 'journey_metal_thrust') landed.push(event.target_id);
+          });
+          if (desktop && enhancement === 'long' && args[3]?.thrustGroup === 'far' && args[3].thrustFacing === -1) {
+            const draw = game.draw.bind(game);
+            game.draw = () => {
+              draw();
+              const effect = game.swordEffects.find(item => item.kind === 'thrust_trace');
+              if (!effect || effect.elapsed < .13 || window.__cultivation075Shots.some(item => item.name === 'thrust-long-left')) return;
+              const evidence = document.createElement('canvas');
+              evidence.width = practiceCanvas.width;
+              evidence.height = practiceCanvas.height + 48;
+              const ctx = evidence.getContext('2d');
+              ctx.drawImage(practiceCanvas, 0, 0);
+              ctx.fillStyle = '#14202b';
+              ctx.fillRect(0, practiceCanvas.height, evidence.width, 48);
+              ctx.fillStyle = '#ffe5a6';
+              ctx.font = '18px sans-serif';
+              ctx.fillText('贯锋剑 · 长锋向左｜164、315 命中 · 354 超距 · 后方 86 未命中', 14, evidence.height - 17);
+              window.__cultivation075Shots.push({name:'thrust-long-left', png:evidence.toDataURL('image/png')});
+            };
+          }
+          return game;
+        };
+        const renderer = DaoBladeCharacterArt.renderer;
+        const artStatus = renderer.status;
+        try {
+          document.querySelector('[data-cultivation-demo="metal_thrust"]').click();
+          await until(() => $('cultivation-practice-dialog').open, 'open enhanced thrust');
+          const cast = $('cultivation-practice-controls').querySelector('[data-practice-slot]');
+          const far = $('cultivation-practice-controls').querySelector('[data-thrust-group=far]');
+          const turn = [...$('cultivation-practice-controls').children].find(node => node.textContent === '转身');
+          const cost = enhancement === 'long' ? 12 : 10;
+          const range = enhancement === 'long' ? 330 : 300;
+          async function strike(group, facing, indices) {
+            const qi = game.player.qi;
+            cast.click();
+            await until(() => game.swordEffects.some(effect => effect.kind === 'thrust_trace'), 'live thrust trace');
+            const effect = game.swordEffects.find(item => item.kind === 'thrust_trace');
+            check(effect.face === facing && effect.range === range
+              && (effect.origin[0] - effect.x) * facing > 0, 'release direction, range and hand origin');
+            check(game.player.qi === qi - cost, 'exact isolated thrust expenditure');
+            check(JSON.stringify(landed) === JSON.stringify(indices.map(i => game.enemies[i].id)), 'thrust target order and exclusions');
+            check($('cultivation-practice-result').textContent.includes('直击 ' + indices.length + ' 个目标')
+              && $('cultivation-practice-result').textContent.includes('消耗 ' + cost), 'player-facing thrust result');
+            await until(() => !game.swordEffects.includes(effect) && !game.player.qiCast, 'trace and recovery expire');
+            proof.thrust.push({enhancement, group, facing, cost, range, targets:indices,
+              sprite:renderer.status === 'ready'});
+          }
+          await strike('near', 1, [0,1]);
+          far.click();
+          check(far.getAttribute('aria-pressed') === 'true', 'far group selected');
+          const farTargets = enhancement === 'long' ? [0,1] : [0];
+          await strike('far', 1, farTargets);
+          turn.click();
+          far.click();
+          if (enhancement === 'light') renderer.status = 'failed';
+          await strike('far', -1, farTargets);
+          if (desktop && enhancement === 'long') {
+            check(window.__cultivation075Shots.some(item => item.name === 'thrust-long-left'), 'annotated left thrust captured');
+          }
+          far.click();
+          game.player.x -= 370;
+          await strike('miss', -1, []);
+          await click('cultivation-practice-close');
+          const buildAfter = await read();
+          check(buildBefore.revision === buildAfter.revision &&
+            JSON.stringify(buildBefore.state) === JSON.stringify(buildAfter.state), 'thrust groups leave saved build alone');
+        } finally {
+          renderer.status = artStatus;
+          window.DaoBladeCreateSwordPractice = makePractice;
+        }
+      }
+
       // Make the browser's production enemy and combat rolls reproducible in the isolated check.
       let seed = 20261202;
       proof.seed = seed;
@@ -301,9 +382,11 @@ async function checkCultivation071(older) {
           const savedLong = await read();
           check(savedLong.compiled.skills[0].range === 330 && savedLong.compiled.skills[0].cost === 12,
             'saved long compiled values');
+          await verifyThrust('long');
           light.click();
           check(current.textContent.startsWith('当前草稿 · 轻锋') && current.textContent.includes('已保存 · 长锋'),
             'compare light draft with saved long');
+          await verifyThrust('light');
           await click('cultivation-discard');
           check(current.textContent.startsWith('当前已保存 · 长锋') &&
             light.getAttribute('aria-pressed') === 'false' && (await read()).revision === savedLong.revision,

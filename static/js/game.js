@@ -685,9 +685,22 @@ globalThis.DaoBladeCreateSwordPractice = (compiled,canvas,target="pounce",option
   if(target==="surround")g.enemies.push(g.enemy("melee","背后木偶",240,99999,"skirmisher"));
   if (options.demoSkill && g.cultivation) {
     // 固定木桩只用于试招，命中、灼烧、碰撞与后撤仍走正式战斗。
-    const positions = {metal_thrust:[442,554,630,758], fire_brand:[437,495,603],
+    const positions = {fire_brand:[437,495,603],
       retreat_slash:[411,564], sword_ultimate:[434,493,550,611,676,746]}[options.demoSkill];
-    if (positions) {
+    if (options.demoSkill === "metal_thrust") {
+      const face = options.thrustFacing === -1 ? -1 : 1;
+      const distances = options.thrustGroup === "far" ? [164,315,354,-86] : [92,180,268,-86];
+      g.skillDemo = true;
+      g.thrustDemoFacing = face;
+      g.player.x = 480 - g.player.w / 2;
+      g.player.face = face;
+      g.stats.qiRegen = 0;
+      g.enemies = distances.map(distance => {
+        const dummy = g.enemy("dummy", "试招木桩", 0, 99999);
+        dummy.x = 480 + distance * face - dummy.w / 2;
+        return dummy;
+      });
+    } else if (positions) {
       g.skillDemo = true;
       g.enemies = positions.map(x => g.enemy("dummy","试招木桩",x,99999));
       if (options.demoSkill === "sword_ultimate") g.player.swordMomentum = 100;
@@ -2124,7 +2137,8 @@ class BattleGame {
     const ctx = this.ctx;
     const rect=this.canvas.getBoundingClientRect?.();
     const viewWidth = this.skillDemo ? 720 : 960;
-    const cameraX = this.skillDemo ? this.player.x + this.player.w / 2 - viewWidth * .3 : this.cameraX;
+    const framing = this.thrustDemoFacing === -1 ? .7 : .3;
+    const cameraX = this.skillDemo ? this.player.x + this.player.w / 2 - viewWidth * framing : this.cameraX;
     const view = globalThis.DaoBladeViewport?.calculate(rect?.width || 960, rect?.height || 540,
       cameraX, this.worldWidth, globalThis.devicePixelRatio || 1, viewWidth);
     if (view && this.skillDemo) view.y = view.h * .85 - this.floorY;
@@ -2197,6 +2211,7 @@ class BattleGame {
       if (!enemy.dead) this.drawEnemy(ctx, enemy);
       else this.enemyArt?.draw(ctx, this.realmKey, this.enemyArt.states.get(enemy.id));
     });
+    if (this.thrustDemoFacing) this.drawThrustPracticeGuide(ctx);
     this.projectiles.forEach(shot => this.drawProjectile(ctx, shot));
     this.skillEffects.forEach(effect => {
       ctx.save(); ctx.globalAlpha = clamp(effect.life * 2, 0, 1); ctx.strokeStyle = effect.color; ctx.lineWidth = 5;
@@ -2314,10 +2329,30 @@ class BattleGame {
         ctx.rotate(angle);
         this.drawPlayerCanvas(ctx, { ...p, x: -p.w / 2, y: -p.h, face: 1, vx: 0 });
       } finally { ctx.restore(); }
-    } else this.drawPlayerCanvas(ctx, p);
+    } else this.drawPlayerCanvas(ctx, p, actionState);
   }
 
-  drawPlayerCanvas(ctx, p) {
+  drawThrustPracticeGuide(ctx) {
+    const p = this.player;
+    const center = p.x + p.w / 2;
+    const thrust = this.lab.skills.find(skill => skill?.id === "metal_thrust");
+    const boundary = center + thrust.range * p.face;
+    ctx.save();
+    ctx.font = "16px sans-serif";
+    ctx.textAlign = "center";
+    for (const enemy of this.enemies) {
+      const x = enemy.x + enemy.w / 2;
+      const distance = Math.round((x - center) * p.face);
+      ctx.fillStyle = distance < 0 || distance > thrust.range ? "#b9c1cb" : "#ffe5a6";
+      ctx.fillText(distance < 0 ? "后 " + -distance : String(distance), x, enemy.y - 17);
+    }
+    ctx.fillStyle = "#f2bd61";
+    ctx.fillRect(boundary - 1, this.floorY - 13, 2, 13);
+    ctx.fillText("射程 " + thrust.range, boundary, this.floorY + 19);
+    ctx.restore();
+  }
+
+  drawPlayerCanvas(ctx, p, actionState) {
     const hitFlicker = p.hp > 0 && p.invuln > 0 && Math.floor(p.invuln * 20) % 2;
     const x = Math.round(p.x), y = Math.round(p.y);
     const running = p.onGround && Math.abs(p.vx) > 35;
@@ -2327,7 +2362,10 @@ class BattleGame {
     ctx.fillRect(x - 5, y + p.h - 3, p.w + 14, 6);
     ctx.save();
     if (hitFlicker) ctx.globalAlpha = .38;
-    if (p.face < 0) { ctx.translate(x + p.w, y + bob); ctx.scale(-1, 1); } else ctx.translate(x, y + bob);
+    const thrust = actionState?.skill_id === "metal_thrust" && actionState.skill_phase
+      ? globalThis.DaoBladeCharacterArt?.thrustPose(actionState.skill_phase, actionState.skill_progress, 1.15) : null;
+    const face = thrust ? actionState.facing : p.face;
+    if (face < 0) { ctx.translate(x + p.w, y + bob); ctx.scale(-1, 1); } else ctx.translate(x, y + bob);
 
     // 发带与束发让剪影更接近国风剑客。
     ctx.fillStyle = "#101722"; ctx.fillRect(11, 0, 19, 7); ctx.fillRect(16, -6, 9, 7); ctx.fillRect(7, 5, 25, 8);
@@ -2360,6 +2398,14 @@ class BattleGame {
       }
       if (p.combo === 3 && this.stats.primary === "metal") { ctx.fillStyle = "rgba(231,228,214,.58)"; ctx.fillRect(72, 27, 65, 7); }
       if (p.combo === 3 && this.stats.primary === "earth") { ctx.fillStyle = "rgba(207,152,73,.54)"; ctx.fillRect(44, 57, 90, 10); }
+    } else if (thrust) {
+      const [gripX, gripY] = globalThis.DaoBladeCharacterArt.thrustGrip(thrust);
+      ctx.save();
+      ctx.translate(p.w / 2 + gripX, p.h + gripY - bob);
+      ctx.rotate(thrust.weaponAngle - Math.PI / 2);
+      ctx.fillStyle = "#dfad4c"; ctx.fillRect(-6, -3, 13, 6);
+      ctx.fillStyle = "#fff1cb"; ctx.fillRect(7, -2, 43, 4);
+      ctx.restore();
     } else if (p.qiCast > 0) {
       ctx.fillStyle = "#dfad4c"; ctx.fillRect(27, 30, 11, 6); ctx.fillStyle = "#eaf7ff"; ctx.fillRect(35, 31, 48, 4);
       ctx.strokeStyle = elementColor(this.stats.primary); ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(42, 34, 20 + p.qiCast * 35, 0, Math.PI * 2); ctx.stroke();
