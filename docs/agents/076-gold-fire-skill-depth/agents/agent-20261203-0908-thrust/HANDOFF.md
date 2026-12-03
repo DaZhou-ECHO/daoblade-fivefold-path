@@ -31,8 +31,8 @@
 ## 验证与证据
 
 - b01e09f 的 Node 391 项、pytest 173 项通过。命令与沙箱降级见 [开发记录](DEVLOG.md)。
-- 隔离 Chrome 报告：[旧档](../../../../../work/cultivation-071/run-e3qmpqxz/071-legacy.json)、[桌面新档](../../../../../work/cultivation-071/run-e3qmpqxz/071-fresh.json)、[390px 新档](../../../../../work/cultivation-071/run-e3qmpqxz/071-narrow.json)。新档探针核对动作阶段、强化扣费、目标 ID 顺序、挥空消退、程序回退与 SQLite 结算。
-- [左向长锋实机标注](../../../../../work/cultivation-071/run-e3qmpqxz/076-thrust-long-left.png)。截图与报告留于本地忽略目录，可用同一探针重建。
+- 隔离 Chrome 报告：[旧档](../../../080-qingfeng-archive/evidence/history/thrust/071-legacy.json)、[桌面新档](../../../080-qingfeng-archive/evidence/history/thrust/071-fresh.json)、[390px 新档](../../../080-qingfeng-archive/evidence/history/thrust/071-narrow.json)。新档探针核对动作阶段、强化扣费、目标 ID 顺序、挥空消退、程序回退与 SQLite 结算。
+- [左向长锋实机标注](../../../080-qingfeng-archive/evidence/history/thrust/076-thrust-long-left.png)。截图与报告留于本地忽略目录，可用同一探针重建。
 - 未做真人试玩、触控专测与山河 recovery。
 
 ## 下一位 Agent 的行动顺序

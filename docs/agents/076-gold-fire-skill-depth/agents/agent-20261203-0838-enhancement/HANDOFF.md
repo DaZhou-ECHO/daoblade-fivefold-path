@@ -33,8 +33,8 @@
 - Node：对 git ls-files 'tests/*.test.cjs' 返回的文件执行 node --test，390 项通过。
 - Python：.venv/Scripts/python.exe -m pytest -q -p no:cacheprovider tests --basetemp work/076-round1-pytest，173 项通过。
 - Chrome：设 PYTHONUTF8=1，TEMP 与 TMP 指向仓库 work，在允许 Chrome 启动的权限下运行 .venv/Scripts/python.exe tools/check_cultivation_browser.py。归档基线证据在 work/cultivation-071/run-t1n7tlkt，234a8f4 证据如下。
-- 报告：[旧档](../../../../../work/cultivation-071/run-8xpeu5_1/071-legacy.json)、[桌面新档](../../../../../work/cultivation-071/run-8xpeu5_1/071-fresh.json)、[390px 新档](../../../../../work/cultivation-071/run-8xpeu5_1/071-narrow.json)。证据留于本机 work，Git 未跟踪。
-- 四招释放截图：[贯锋剑](../../../../../work/cultivation-071/run-8xpeu5_1/075-metal_thrust.png)、[离火引](../../../../../work/cultivation-071/run-8xpeu5_1/075-fire_brand.png)、[掠锋退斩](../../../../../work/cultivation-071/run-8xpeu5_1/075-retreat_slash.png)、[万剑归宗](../../../../../work/cultivation-071/run-8xpeu5_1/075-sword_ultimate.png)。
+- 报告：[旧档](../../../080-qingfeng-archive/evidence/history/enhancement/071-legacy.json)、[桌面新档](../../../080-qingfeng-archive/evidence/history/enhancement/071-fresh.json)、[390px 新档](../../../080-qingfeng-archive/evidence/history/enhancement/071-narrow.json)。证据留于本机 work，Git 未跟踪。
+- 四招释放截图：[贯锋剑](../../../080-qingfeng-archive/evidence/history/enhancement/075-metal_thrust.png)、[离火引](../../../080-qingfeng-archive/evidence/history/enhancement/075-fire_brand.png)、[掠锋退斩](../../../080-qingfeng-archive/evidence/history/enhancement/075-retreat_slash.png)、[万剑归宗](../../../080-qingfeng-archive/evidence/history/enhancement/075-sword_ultimate.png)。
 - 当前版本未另跑模拟触控，已验 390px Chrome 布局；075 的历史触控记录见原交接。
 
 ## 下一位 Agent 的行动顺序

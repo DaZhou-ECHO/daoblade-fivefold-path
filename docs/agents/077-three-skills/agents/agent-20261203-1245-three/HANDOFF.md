@@ -33,7 +33,7 @@
 
 - Python：运行 python -m pytest -q --basetemp work/077-final-pytest，173 例通过。Node：全量 395 例通过，三招专项 17 例通过。
 - Chrome：使用 tools/check_cultivation_browser.py。桌面旧档 1 场、桌面新档与窄视口新档各 4 场正式路线结算，覆盖动作三段及解锁。
-- 本机证据在 [Chrome 新档报告](../../../../../work/cultivation-071/run-qql9i_9n/071-fresh.json) 和 [退斩截图](../../../../../work/cultivation-071/run-qql9i_9n/075-retreat_slash.png)。
+- 本机证据在 [Chrome 新档报告](../../../080-qingfeng-archive/evidence/history/three-skills/071-fresh.json) 和 [退斩截图](../../../080-qingfeng-archive/evidence/history/three-skills/075-retreat_slash.png)。
 
 ## 下一位 Agent 的行动顺序
 

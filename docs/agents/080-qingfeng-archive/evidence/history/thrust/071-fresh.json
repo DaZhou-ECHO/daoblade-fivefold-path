@@ -1,0 +1,286 @@
+{
+  "width": 1366,
+  "height": 768,
+  "dpr": 1,
+  "proof": {
+    "older": false,
+    "observed": [
+      "fresh v2",
+      "fire/metal saved with locked tree",
+      "metal/fire saved via UI",
+      "draft slot exchange and four live skill previews, including burn and reversed ultimate miss",
+      "enhancement: compare range/cost and Q slot; select without write; save long; discard and restore; fit 1366px",
+      "four actual D07 route victories with one server settlement per trial",
+      "retreat, enhancement and ultimate unlocked in sequence; ultimate spent earned momentum in combat",
+      "real drops activated and then removed the three-piece bonus; one palace passive; gold preset restored",
+      "four non-overlapping skill cards in both locked and active trees at 1366px"
+    ],
+    "castPhases": {
+      "metal_thrust": [
+        "windup",
+        "release",
+        "recovery"
+      ],
+      "fire_brand": [
+        "windup",
+        "release",
+        "recovery"
+      ],
+      "retreat_slash": [
+        "windup",
+        "release",
+        "recovery"
+      ],
+      "sword_ultimate": [
+        "windup",
+        "release",
+        "recovery"
+      ]
+    },
+    "thrust": [
+      {
+        "enhancement": "long",
+        "group": "near",
+        "facing": 1,
+        "cost": 12,
+        "range": 330,
+        "targets": [
+          0,
+          1
+        ],
+        "sprite": true
+      },
+      {
+        "enhancement": "long",
+        "group": "far",
+        "facing": 1,
+        "cost": 12,
+        "range": 330,
+        "targets": [
+          0,
+          1
+        ],
+        "sprite": true
+      },
+      {
+        "enhancement": "long",
+        "group": "far",
+        "facing": -1,
+        "cost": 12,
+        "range": 330,
+        "targets": [
+          0,
+          1
+        ],
+        "sprite": true
+      },
+      {
+        "enhancement": "long",
+        "group": "miss",
+        "facing": -1,
+        "cost": 12,
+        "range": 330,
+        "targets": [],
+        "sprite": true
+      },
+      {
+        "enhancement": "light",
+        "group": "near",
+        "facing": 1,
+        "cost": 10,
+        "range": 300,
+        "targets": [
+          0,
+          1
+        ],
+        "sprite": true
+      },
+      {
+        "enhancement": "light",
+        "group": "far",
+        "facing": 1,
+        "cost": 10,
+        "range": 300,
+        "targets": [
+          0
+        ],
+        "sprite": true
+      },
+      {
+        "enhancement": "light",
+        "group": "far",
+        "facing": -1,
+        "cost": 10,
+        "range": 300,
+        "targets": [
+          0
+        ],
+        "sprite": false
+      },
+      {
+        "enhancement": "light",
+        "group": "miss",
+        "facing": -1,
+        "cost": 10,
+        "range": 300,
+        "targets": [],
+        "sprite": false
+      }
+    ],
+    "seed": 20261202,
+    "routes": [
+      {
+        "run": 1,
+        "trial": "journey-6d300ec398b1425e88a201ee8e38b20a",
+        "expected": [
+          "metal_thrust",
+          "fire_brand",
+          null,
+          null
+        ],
+        "begin": 120,
+        "end": 3025,
+        "elapsed": 32.1,
+        "hp": 35,
+        "hits": {
+          "journey_metal_thrust": 11,
+          "journey_fire_brand": 9,
+          "slash": 13,
+          "lab_burn": 9
+        },
+        "retreat": {
+          "count": 0,
+          "farthest": 0
+        },
+        "ultimateSpent": false,
+        "defeated": [
+          "enemy-1",
+          "enemy-2",
+          "enemy-3",
+          "enemy-4",
+          "enemy-6"
+        ],
+        "receipt": 1
+      },
+      {
+        "run": 2,
+        "trial": "journey-7d655748feaf40f585929f4ba0f3f8ae",
+        "expected": [
+          "metal_thrust",
+          "fire_brand",
+          "retreat_slash",
+          null
+        ],
+        "begin": 120,
+        "end": 3026,
+        "elapsed": 31.5,
+        "hp": 34,
+        "hits": {
+          "journey_metal_thrust": 9,
+          "journey_fire_brand": 9,
+          "journey_retreat_slash": 4,
+          "lab_burn": 11,
+          "slash": 9
+        },
+        "retreat": {
+          "count": 4,
+          "farthest": 71.9993129824993
+        },
+        "ultimateSpent": false,
+        "defeated": [
+          "enemy-1",
+          "enemy-2",
+          "enemy-3",
+          "enemy-4",
+          "enemy-6"
+        ],
+        "receipt": 2
+      },
+      {
+        "run": 3,
+        "trial": "journey-7fd92c844a784d41ae4e3650d77d3f23",
+        "expected": [
+          "metal_thrust",
+          "fire_brand",
+          "retreat_slash",
+          null
+        ],
+        "begin": 120,
+        "end": 3026,
+        "elapsed": 26.8,
+        "hp": 33,
+        "hits": {
+          "journey_metal_thrust": 13,
+          "journey_fire_brand": 8,
+          "journey_retreat_slash": 4,
+          "slash": 8,
+          "lab_burn": 7
+        },
+        "retreat": {
+          "count": 4,
+          "farthest": 71.9999649140882
+        },
+        "ultimateSpent": false,
+        "defeated": [
+          "enemy-1",
+          "enemy-2",
+          "enemy-3",
+          "enemy-4",
+          "enemy-6"
+        ],
+        "receipt": 3
+      },
+      {
+        "run": 4,
+        "trial": "journey-ecd6b2f0ab3841c296a2c597d81b9a91",
+        "expected": [
+          "metal_thrust",
+          "fire_brand",
+          "retreat_slash",
+          "sword_ultimate"
+        ],
+        "begin": 120,
+        "end": 3025,
+        "elapsed": 30.6,
+        "hp": 77,
+        "hits": {
+          "journey_metal_thrust": 12,
+          "journey_fire_brand": 6,
+          "journey_retreat_slash": 3,
+          "lab_burn": 8,
+          "slash": 7,
+          "journey_sword_ultimate": 2
+        },
+        "retreat": {
+          "count": 3,
+          "farthest": 71.97090451914016
+        },
+        "ultimateSpent": true,
+        "defeated": [
+          "enemy-1",
+          "enemy-2",
+          "enemy-3",
+          "enemy-4",
+          "enemy-6"
+        ],
+        "receipt": 3
+      }
+    ],
+    "saved": {
+      "goldSlots": [
+        "metal_thrust",
+        "fire_brand",
+        "retreat_slash",
+        "sword_ultimate"
+      ],
+      "palace": "qian",
+      "flameCount": 2,
+      "extraSetQi": 8
+    },
+    "sqlite": {
+      "victories": 3,
+      "route_clears": 4,
+      "receipts": 4
+    }
+  }
+}

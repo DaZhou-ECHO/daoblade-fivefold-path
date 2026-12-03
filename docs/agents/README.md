@@ -6,6 +6,7 @@
 
 | 任务ID | 任务目标 | 状态 | 当前接续Agent | 分支/基线 | 最新交接链接 | 依赖或阻塞 |
 |---|---|---|---|---|---|---|
+| 080-qingfeng-archive | 5003 青锋四式归档、测试与 GitHub 集成 | 待验收 | agent-20261203-2255-archive | work/080-qingfeng-archive / aa5db53 | [交接](080-qingfeng-archive/agents/agent-20261203-2255-archive/HANDOFF.md) | 用户已认可 5003；本地回归通过；GitHub 集成状态见 PR |
 | 079-qingfeng | 青锋四式动作、收势防守和金火落岳 | 待验收 | agent-20261203-2208-qingfeng | work/079-qingfeng / 42bcf5d | [交接](079-qingfeng/agents/agent-20261203-2208-qingfeng/HANDOFF.md) | 自动和正式路线通过；真人盲辨待验 |
 | 078-gold-action-cycle | 金火三连、前后闪、剑气与动作表现 | 待验收 | agent-20261203-2103-gold-recovery | work/078-gold-action-cycle / e9cb71f | [交接](078-gold-action-cycle/agents/agent-20261203-2103-gold-recovery/HANDOFF.md) | 六项已接续，自动验收通过，真人手感待验 |
 | 077-three-skills | 金火三招距离、目标与退步深化 | 待验收 | agent-20261203-1245-three | work/077-three-skills / f22dba7 | [交接](077-three-skills/agents/agent-20261203-1245-three/HANDOFF.md) | 隔离工作树，自动检查通过，真人待验 |

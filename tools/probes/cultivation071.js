@@ -68,7 +68,11 @@ async function checkCultivation071(older) {
     if (older) {
       await until(() => $('home-unify')?.getClientRects().length > 0, 'village migration prompt');
       await click('home-unify');
-      await until(() => $('cultivation-migration-dialog')?.open, 'migration preview did not open');
+      await until(() => {
+        const status = $('home-sync')?.textContent;
+        if (status?.includes('请先同步构筑')) throw new Error(status);
+        return $('cultivation-migration-dialog')?.open;
+      }, 'migration preview did not open');
       await click('cultivation-migration-confirm');
     }
     const state = await until(async () => {

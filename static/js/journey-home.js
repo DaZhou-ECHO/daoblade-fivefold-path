@@ -115,6 +115,7 @@
       $("home-rank").textContent='读取中';$("home-clears").textContent='0 / 5';$("home-beads").textContent='0 / 40';$("home-trial").textContent='无';
       $("home-next-step").textContent='正在读取你的正式征程。';$("home-sync").textContent='';
       $("atlas-realms").textContent='';$("atlas-routes").textContent='';$("atlas-region-title").textContent='正在读取';
+      $("home-unify").disabled=true;$("atlas-unify").disabled=true;
       $("home-primary").disabled=true;$("atlas-start").disabled=true;$("atlas-resume").disabled=true;$("atlas-resume").hidden=true;$("atlas-reload").hidden=true;$("atlas-unify").hidden=true;if($("migration-panel"))$("migration-panel").hidden=true;return;
     }
     const {state:s,config,compiled,busy,blocked,dirty,migrationRequired}=data;
@@ -132,6 +133,9 @@
       !canStart?(data.cultivationClient?'先到本命剑确认主副属性。':'先在修行页保存一项 Q/E 主动技能，再选择地图。'):
       cleared<5?`已首通 ${cleared} 境。山河图可自由选路，也可参考推荐前往未首通五境。`:'五境均已首通；可以换路线寻找支路、调整八宫构筑，或尝试筑基心劫。';
     if($("migration-panel"))$("migration-panel").hidden=!migrationRequired;
+    const migrationLocked=busy||blocked||dirty||!migrationRequired;
+    $("home-unify").disabled=migrationLocked;
+    $("atlas-unify").disabled=migrationLocked;
     $("home-sync").textContent=migrationRequired?(data.cultivationClient?'请先预览并确认存档升级。':'请先预览并确认单档合并。'):blocked?'正式档未同步，请在师门页重新读取。':dirty?'有未保存构筑；开战前请先保存或放弃草稿。':active?'恢复将沿用本局冻结的出战构筑。':'正式档已同步。';
     $("home-primary").textContent=active?'恢复当前挑战':'打开十境山河图';
     $("home-primary").disabled=busy||blocked||dirty||migrationRequired;
