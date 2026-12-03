@@ -1309,6 +1309,221 @@
         2,
         2
       ]
+    },
+    "swordGuard": {
+      "src": "/static/sprites/player/combat/swordGuard.png",
+      "frameCount": 4,
+      "fps": 20,
+      "frames": [
+        {
+          "hand": [
+            46,
+            53
+          ],
+          "weaponAngle": 0.34
+        },
+        {
+          "hand": [
+            48,
+            55
+          ],
+          "weaponAngle": 0.33
+        },
+        {
+          "hand": [
+            47,
+            56
+          ],
+          "weaponAngle": 0.27
+        },
+        {
+          "hand": [
+            49,
+            56
+          ],
+          "weaponAngle": 0.38
+        }
+      ]
+    },
+    "guardLight": {
+      "src": "/static/sprites/player/combat/guardLight.png",
+      "frameCount": 4,
+      "fps": 20,
+      "frames": [
+        {
+          "hand": [
+            44,
+            54
+          ],
+          "weaponAngle": 0.13
+        },
+        {
+          "hand": [
+            46,
+            51
+          ],
+          "weaponAngle": 0.23
+        },
+        {
+          "hand": [
+            46,
+            53
+          ],
+          "weaponAngle": 0.34
+        },
+        {
+          "hand": [
+            47,
+            52
+          ],
+          "weaponAngle": 1.15
+        }
+      ]
+    },
+    "guardMiss": {
+      "src": "/static/sprites/player/combat/guardMiss.png",
+      "frameCount": 4,
+      "fps": 20,
+      "frames": [
+        {
+          "hand": [
+            47,
+            56
+          ],
+          "weaponAngle": 0.27
+        },
+        {
+          "hand": [
+            43,
+            56
+          ],
+          "weaponAngle": 0.65
+        },
+        {
+          "hand": [
+            46,
+            53
+          ],
+          "weaponAngle": 0.34
+        },
+        {
+          "hand": [
+            47,
+            52
+          ],
+          "weaponAngle": 1.15
+        }
+      ]
+    },
+    "guardRiposte": {
+      "src": "/static/sprites/player/combat/guardRiposte.png",
+      "frameCount": 7,
+      "fps": 20,
+      "frames": [
+        {
+          "hand": [
+            44,
+            54
+          ],
+          "weaponAngle": 0.13
+        },
+        {
+          "hand": [
+            35,
+            28
+          ],
+          "weaponAngle": -0.7
+        },
+        {
+          "hand": [
+            52,
+            35
+          ],
+          "weaponAngle": 0.86
+        },
+        {
+          "hand": [
+            60,
+            58
+          ],
+          "weaponAngle": 1.9
+        },
+        {
+          "hand": [
+            52,
+            62
+          ],
+          "weaponAngle": 2.23
+        },
+        {
+          "hand": [
+            49,
+            54
+          ],
+          "weaponAngle": 1.35
+        },
+        {
+          "hand": [
+            47,
+            52
+          ],
+          "weaponAngle": 1.15
+        }
+      ],
+      "phaseFrames": [
+        2,
+        2,
+        3
+      ]
+    },
+    "guardStagger": {
+      "src": "/static/sprites/player/combat/guardStagger.png",
+      "frameCount": 6,
+      "fps": 20,
+      "frames": [
+        {
+          "hand": [
+            44,
+            54
+          ],
+          "weaponAngle": 0.13
+        },
+        {
+          "hand": [
+            40,
+            51
+          ],
+          "weaponAngle": -0.05
+        },
+        {
+          "hand": [
+            43,
+            52
+          ],
+          "weaponAngle": 0.06
+        },
+        {
+          "hand": [
+            44,
+            54
+          ],
+          "weaponAngle": 0.32
+        },
+        {
+          "hand": [
+            45,
+            56
+          ],
+          "weaponAngle": 0.65
+        },
+        {
+          "hand": [
+            47,
+            52
+          ],
+          "weaponAngle": 1.15
+        }
+      ]
     }
   }
 }

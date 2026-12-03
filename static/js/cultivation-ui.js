@@ -369,7 +369,7 @@
       : "点击画面后使用战斗按键，或点击下方招式。试招不计入存档。";
     const thrustDemo = skill?.id === "metal_thrust";
     let thrustGroup="near", retreatWall=false, strike=null;
-    let qingfengLayout="near", qingfengGuide=false;
+    let qingfengLayout="near", qingfengGuide=false, guardDrill="";
     const groupButtons = new Map();
     if (thrustDemo) $("cultivation-practice-detail").textContent +=
       " 木桩标示与角色中心的距离，最多贯穿前方两桩。转身后选择桩组可镜像重摆。";
@@ -377,10 +377,19 @@
       const thrustFacing = practice?.player.face;
       disposePractice();
       practice = root.DaoBladeCreateSwordPractice(compiled, canvas, "pounce",
-        {demoSkill:skill?.id, thrustGroup, thrustFacing, retreatWall, qingfengLayout, qingfengGuide});
+        {demoSkill:skill?.id, thrustGroup, thrustFacing, retreatWall, qingfengLayout, qingfengGuide, guardDrill});
       strike = null;
       message.textContent = "选择招式开始。";
       practice.events?.subscribe(event => {
+        if (practice.swordGuard) {
+          if (event.type==="player_parried") message.textContent="完美格挡 · 剑意 +8";
+          if (event.type==="player_blocked") message.textContent=(event.outcome==="heavy" ? "重挡" : "普通挡")+" · 剑意 −"+event.guard_cost;
+          if (event.type==="player_guard_broken") message.textContent="剑意不足 · 破防";
+          if (event.action_id==="sword_riposte") {
+            message.textContent=event.type==="enemy_hit" ? "回锋 · "+Math.round(event.amount)+" 伤害" : "完美格挡 · 回锋起手";
+            return;
+          }
+        }
         if (event.sword_form && ["slash_started","enemy_hit"].includes(event.type)) {
           const form=root.DaoBladeController.qingfeng.forms.find(entry=>entry.id===event.sword_form);
           if (event.type==="slash_started") {
@@ -476,6 +485,16 @@
       for(const [label,action] of [["前闪","dash"],["后闪","dash_back"],["普攻","slash"]]){
         control(label,()=>{canvas.focus();practice?.performAction(action);});
       }
+      const drill=document.createElement("select");
+      drill.setAttribute("aria-label","格挡演武对手");
+      for (const [id,label] of [["","固定靶"],["light","横斩木偶"],["heavy","冲锋木偶"],["shot","投射木偶"]]) {
+        const option=document.createElement("option");
+        option.value=id;option.textContent=label;drill.append(option);
+      }
+      drill.onchange=()=>{guardDrill=drill.value;reset();};
+      controls.append(drill);
+      control("架剑",()=>{canvas.focus();practice?.performAction("block");});
+      $("cultivation-practice-detail").textContent+=" 选格挡对手后点按 "+root.DaoBladeInputLabel("block")+" 单次架剑。近身完美挡可回锋，普通挡重击可按 "+root.DaoBladeInputLabel("dash_back")+" 缓冲后闪。";
       const wave=control("剑气 · 可按住蓄力",()=>canvas.focus());
       wave.addEventListener("pointerdown",event=>{
         event.preventDefault();canvas.focus();
@@ -503,7 +522,12 @@
         const option=document.createElement("option");
         option.value=id;option.textContent=label;layout.append(option);
       }
-      layout.onchange=()=>{qingfengLayout=layout.value;reset();};
+      layout.onchange=()=>{
+        qingfengLayout=layout.value;
+        const drill=controls.querySelector('[aria-label="格挡演武对手"]');
+        if (drill) drill.value=guardDrill="";
+        reset();
+      };
       controls.append(layout);
       control("显示剑路",event=>{
         qingfengGuide=!qingfengGuide;practice.qingfengGuide=qingfengGuide;
@@ -538,7 +562,8 @@
       last = now;
       const p = practice.player;
       $("cultivation-practice-status").textContent = "气血 " + Math.ceil(p.hp) + " · 剑意 " + Math.floor(p.qi) +
-        " · 剑势 " + (p.swordMomentum || 0) + "/100" + (practice.goldAction ? " · "+practice.goldDashHud() : "") + (practice.pause ? " · 已暂停" : "");
+        " · 剑势 " + (p.swordMomentum || 0) + "/100" + (practice.goldAction ? " · "+practice.goldDashHud() : "") +
+        (practice.swordGuard ? " · "+practice.swordGuardHud() : "") + (practice.pause ? " · 已暂停" : "");
       practiceFrame = requestAnimationFrame(tick);
     };
     practiceFrame = requestAnimationFrame(tick);

@@ -1,0 +1,17 @@
+{
+  "fresh": {
+    "id": "journey-689c40341afd4897802c1f1ffafd1429",
+    "result": "victory",
+    "receipts": 1,
+    "route": "fire:ridge",
+    "cultivation_victories": 1,
+    "has_active_trial": false
+  },
+  "legacy": {
+    "id": "journey-dfa6763d841b44f8b6c0e3321561217e",
+    "kept_active": true,
+    "action_profile": "gold_fire_v1",
+    "has_normal_sword_profile": false,
+    "has_sword_guard_profile": false
+  }
+}

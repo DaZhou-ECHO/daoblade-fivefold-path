@@ -196,6 +196,7 @@ def compile_build(state, capacity):
         **({
             "action_profile": "gold_fire_v1",
             "normal_sword_profile": "qingfeng_v1",
+            "sword_guard_profile": "sword_guard_v1",
         } if pair == METAL_FIRE and build["confirmed"] else {}),
         "used": len(sockets), "capacity": capacity, "rank": state["rank"], "combo": None,
         "connected": [], "inactive": {}, "minds": [], "mind_levels": {},

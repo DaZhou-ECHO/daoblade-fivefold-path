@@ -1,8 +1,8 @@
 // Run against the real Flask entry on an isolated database.
-// node --experimental-websocket tools/probes/formal081.cjs <Chrome port> <Flask port> <fresh|legacy> <evidence dir>
+// node --experimental-websocket tools/probes/formal081.cjs <Chrome port> <Flask port> <fresh|legacy|guard-drill> <evidence dir> [--guard]
 const fs = require('node:fs');
 const path = require('node:path');
-const [chromePort, flaskPort, mode, output] = process.argv.slice(2);
+const [chromePort, flaskPort, mode, output, feature] = process.argv.slice(2);
 
 function installProbe() {
   const $ = id => document.getElementById(id);
@@ -28,6 +28,7 @@ function installProbe() {
     return response.json();
   };
   const label = () => $('cultivation-normal-sword').textContent;
+  let practiceGame;
   let game;
   window.formal081 = {
     async entry(mode) {
@@ -62,7 +63,11 @@ function installProbe() {
       $('cultivation-normal-sword').scrollIntoView({block:'center'});
       return label();
     },
-    async practice() {
+    async practice(guard = false) {
+      if (guard) {
+        const create=window.DaoBladeCreateSwordPractice;
+        window.DaoBladeCreateSwordPractice=(...args)=>(practiceGame=create(...args));
+      }
       await click('#cultivation-practice');
       await until(() => $('cultivation-practice-dialog').open, 'open current-build practice');
       const text = $('cultivation-practice-detail').textContent;
@@ -70,7 +75,20 @@ function installProbe() {
         $('cultivation-practice-controls').querySelector('summary')?.textContent === '青锋四式剑谱', 'practice guidance');
       return text;
     },
-    async launch(mode) {
+    async guardDrills() {
+      const select=$('cultivation-practice-controls').querySelector('[aria-label="格挡演武对手"]');
+      check(select?.options.length===4,'select real guard drills');
+      const capture=(g,name)=>{g.draw(); window.__guard082Shots.push({name,png:g.canvas.toDataURL('image/png')});};
+      window.__guard082Shots=[];
+      const proof={};
+      for (const [key,drill] of [['light','light'],['ordinary','light'],['heavy','heavy'],['shot','shot']]) {
+        select.value=drill;select.dispatchEvent(new Event('change',{bubbles:true}));
+        await practiceGame.characterArt.load();
+        proof[key]=verifyGuardPractice082(practiceGame,drill,check,capture,key==='ordinary');
+      }
+      return proof;
+    },
+    async launch(mode, guard = false) {
       if ($('cultivation-practice-dialog').open) await click('#cultivation-practice-close');
       await click('#cultivation-fields [data-go=atlas]');
       if (mode === 'legacy') {
@@ -85,8 +103,15 @@ function installProbe() {
       check(saved.state.active_trial.id === game.labTrial.id &&
         (saved.trial_compiled.normal_sword_profile === 'qingfeng_v1') === (mode === 'fresh'),
       'formal trial froze the expected profile');
+      if (guard) check(game.swordGuard === (mode==='fresh') &&
+        (saved.trial_compiled.sword_guard_profile === 'sword_guard_v1') === (mode==='fresh'),
+      'formal frozen guard profile');
       await until(() => game.player.onGround, 'formal trial spawn');
       return game.labTrial.id;
+    },
+    formalGuard() {
+      window.__guard082Shots=[];
+      return verifyGuardFormal082(game,check,(g,name)=>{g.draw(); window.__guard082Shots.push({name,png:g.canvas.toDataURL('image/png')});});
     },
     async attacks(mode) {
       if (mode === 'fresh') {
@@ -125,7 +150,8 @@ function installProbe() {
 
 async function main() {
   if (!/^\d+$/.test(chromePort) || !/^\d+$/.test(flaskPort) ||
-      !['fresh', 'legacy'].includes(mode) || !output) throw Error('Chrome port, Flask port, mode and output required');
+      !['fresh', 'legacy', 'guard-drill'].includes(mode) || !output) throw Error('Chrome port, Flask port, mode and output required');
+  const guard=mode==='guard-drill' || feature==='--guard';
   fs.mkdirSync(output, {recursive:true});
   const tabs = await (await fetch('http://127.0.0.1:' + chromePort + '/json')).json();
   const page = tabs.find(tab => tab.type === 'page');
@@ -160,24 +186,41 @@ async function main() {
   try {
     await call('Page.enable');
     await call('Emulation.setDeviceMetricsOverride', {width:1366, height:900, deviceScaleFactor:1, mobile:false});
-    const existing = ['cultivation071-route.js', 'qingfeng079.js']
+    const existing = ['cultivation071-route.js', 'qingfeng079.js', ...(guard ? ['sword-guard082.js'] : [])]
       .map(name => fs.readFileSync(path.join(__dirname, name), 'utf8')).join('\n');
     await call('Page.addScriptToEvaluateOnNewDocument', {source:existing + '\n(' + installProbe + ')()'});
     const navigation = await call('Page.navigate', {url:'http://127.0.0.1:' + flaskPort + '/'});
     if (navigation.errorText) throw Error(navigation.errorText);
-    const arg = JSON.stringify(mode);
+    const arg = JSON.stringify(mode==='guard-drill'?'fresh':mode);
     const evidence = {browser:await evaluate('navigator.userAgent'), mode};
+    const saveGuardShots = async () => {
+      for (const {name,png} of await evaluate('window.__guard082Shots'))
+        fs.writeFileSync(path.join(output,'guard-'+name+'.png'),Buffer.from(png.split(',')[1],'base64'));
+    };
     evidence.label = await evaluate('formal081.entry(' + arg + ')');
     await shot('build');
-    if (mode === 'fresh') {
-      evidence.practice = await evaluate('formal081.practice()');
+    if (mode !== 'legacy') {
+      evidence.practice = await evaluate('formal081.practice('+guard+')');
       await shot('practice');
+      if (guard) {
+        evidence.guardDrills=await evaluate('formal081.guardDrills()');
+        await saveGuardShots();
+      }
     }
-    evidence.trial = await evaluate('formal081.launch(' + arg + ')');
+    if (mode==='guard-drill') {
+      fs.writeFileSync(path.join(output,mode+'.json'),JSON.stringify(evidence,null,2)+'\n');
+      console.log('PASS: Chrome guard drills ordinary, perfect, heavy and projectile');
+      return;
+    }
+    evidence.trial = await evaluate('formal081.launch(' + arg + ','+guard+')');
     evidence.attacks = await evaluate('formal081.attacks(' + arg + ')');
     if (mode === 'fresh') {
       const finisher = await evaluate('__qingfeng079Shots.find(shot => shot.name === "formal-finisher").png');
       fs.writeFileSync(path.join(output, 'fresh-finisher.png'), Buffer.from(finisher.split(',')[1], 'base64'));
+      if (guard) {
+        evidence.formalGuard=await evaluate('formal081.formalGuard()');
+        await saveGuardShots();
+      }
       evidence.settlement = await evaluate('formal081.settle()');
       await shot('settlement');
     } else {

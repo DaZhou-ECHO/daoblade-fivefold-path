@@ -275,6 +275,11 @@
   // 显示帧只读取真实动作阶段，前摇两姿态共享同一个前摇时段。
   function phaseBoundaries(state) {
     if (state?.normal_sword) return state.normal_sword.boundaries;
+    if (state?.action_id==="guardRiposte") {
+      const {windup,active,recovery}=root.DaoBladeController.swordGuard.riposte;
+      const duration=windup+active+recovery;
+      return [0,windup/duration,(windup+active)/duration,1];
+    }
     const config = root.DaoBladeController?.config;
     return [0, config?.windup ?? .18, config?.activeEnd ?? .78, 1];
   }
@@ -380,10 +385,19 @@
       return this.frameFromState(actions?.createActionState(player));
     }
 
+    guardGrip(player) {
+      const frame=this.frame(player);
+      if (!frame) return undefined;
+      const foot=this.manifest.foot;
+      if (frame.rig) return {offset:thrustGrip(frame,frame.hand,foot),angle:frame.weaponAngle+frame.lean};
+      return {offset:[frame.hand[0]-foot[0],frame.hand[1]-foot[1]],angle:frame.weaponAngle};
+    }
+
     frameFromState(state) {
       if (this.status !== "ready" || state?.version !== 1) return null;
       const action = state.action_id;
       const li = action === "qi" && state.skill_phase && state.sword_pose === "li";
+      const fallback = {swordGuard:"block",guardRiposte:"counter",guardStagger:"hurt"}[action];
       const legacy = li ? "li" : action === "slash" ? (state.counter ? "counter" : "slash" + state.combo)
         : action === "block" && state.feedback.block_flash ? "parry" : action;
       let styled = null;
@@ -394,6 +408,10 @@
       }
       const sword=state.normal_sword;
       let key=styled && this.images['clip:' + styled] ? styled : legacy;
+      if (fallback) {
+        const guardClip={miss:"guardMiss",light:"guardLight"}[state.guard_pose] || action;
+        key=[guardClip,fallback].find(name=>this.images["clip:"+name]);
+      }
       if (sword) {
         const base=state.action_variant==="front_follow"?"qingfengLunge":"qingfeng"+sword.stage;
         const returning=sword.returning && state.phase==="recovery" ? base+"Return" : base;
@@ -412,7 +430,8 @@
         return {action,index,...clip.frames[index],imageKey:'clip:'+key,rig:false,rootX:0,rootY:state.feedback.death_drop,rootAngle:0};
       }
       if (!["idle", "run"].includes(action)) {
-        return { ...combatPose(state, action, this.manifest.animations.idle.frames[0]), legs: airborneLegs(state) };
+        const pose=combatPose(state,action==="guardRiposte" ? "slash" : fallback || action,this.manifest.animations.idle.frames[0]);
+        return { ...pose, legs: airborneLegs(state) };
       }
       const animation = this.manifest.animations[action];
       const time = state.animation_time;
