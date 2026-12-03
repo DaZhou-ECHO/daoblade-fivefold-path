@@ -1,0 +1,253 @@
+{
+  "width": 390,
+  "height": 844,
+  "dpr": 1,
+  "proof": {
+    "older": false,
+    "observed": [
+      "fresh v2",
+      "fire/metal saved with locked tree",
+      "metal/fire saved via UI",
+      "three isolated formal settlement fixtures",
+      "formal battle launched with frozen four-slot loadout"
+    ],
+    "touch": {
+      "layout": [
+        {
+          "action": "left",
+          "x": 42,
+          "y": 709,
+          "width": 44,
+          "height": 44,
+          "inViewport": true,
+          "reachable": true
+        },
+        {
+          "action": "right",
+          "x": 93,
+          "y": 709,
+          "width": 44,
+          "height": 44,
+          "inViewport": true,
+          "reachable": true
+        },
+        {
+          "action": "down",
+          "x": 144,
+          "y": 709,
+          "width": 44,
+          "height": 44,
+          "inViewport": true,
+          "reachable": true
+        },
+        {
+          "action": "jump",
+          "x": 195,
+          "y": 709,
+          "width": 44,
+          "height": 44,
+          "inViewport": true,
+          "reachable": true
+        },
+        {
+          "action": "interact",
+          "x": 246,
+          "y": 709,
+          "width": 44,
+          "height": 44,
+          "inViewport": true,
+          "reachable": true
+        },
+        {
+          "action": "dash",
+          "x": 297,
+          "y": 709,
+          "width": 44,
+          "height": 44,
+          "inViewport": true,
+          "reachable": true
+        },
+        {
+          "action": "dash_back",
+          "x": 348,
+          "y": 709,
+          "width": 44,
+          "height": 44,
+          "inViewport": true,
+          "reachable": true
+        },
+        {
+          "action": "slash",
+          "x": 62.84375,
+          "y": 763,
+          "width": 44,
+          "height": 44,
+          "inViewport": true,
+          "reachable": true
+        },
+        {
+          "action": "block",
+          "x": 113.84375,
+          "y": 763,
+          "width": 44,
+          "height": 44,
+          "inViewport": true,
+          "reachable": true
+        },
+        {
+          "action": "qi",
+          "x": 164.84375,
+          "y": 763,
+          "width": 44,
+          "height": 44,
+          "inViewport": true,
+          "reachable": true
+        },
+        {
+          "action": "dao",
+          "x": 230.921875,
+          "y": 763,
+          "width": 74.15625,
+          "height": 44,
+          "inViewport": true,
+          "reachable": true
+        },
+        {
+          "action": "dao2",
+          "x": 312.078125,
+          "y": 763,
+          "width": 74.15625,
+          "height": 44,
+          "inViewport": true,
+          "reachable": true
+        },
+        {
+          "action": "dao3",
+          "x": 145.609375,
+          "y": 814,
+          "width": 85.15625,
+          "height": 44,
+          "inViewport": true,
+          "reachable": true
+        },
+        {
+          "action": "ultimate",
+          "x": 241.0703125,
+          "y": 814,
+          "width": 91.765625,
+          "height": 44,
+          "inViewport": true,
+          "reachable": true
+        }
+      ],
+      "touches": [
+        {
+          "type": "pointerdown",
+          "action": "right",
+          "id": 2
+        },
+        {
+          "type": "pointerdown",
+          "action": "dao3",
+          "id": 3
+        },
+        {
+          "type": "pointerup",
+          "action": "dao3",
+          "id": 3
+        },
+        {
+          "type": "pointerup",
+          "action": "right",
+          "id": 2
+        },
+        {
+          "type": "pointerdown",
+          "action": "ultimate",
+          "id": 4
+        },
+        {
+          "type": "pointerup",
+          "action": "ultimate",
+          "id": 4
+        },
+        {
+          "type": "pointerdown",
+          "action": "ultimate",
+          "id": 5
+        },
+        {
+          "type": "pointerup",
+          "action": "ultimate",
+          "id": 5
+        },
+        {
+          "type": "pointerdown",
+          "action": "ultimate",
+          "id": 6
+        },
+        {
+          "type": "pointerup",
+          "action": "ultimate",
+          "id": 6
+        },
+        {
+          "type": "pointerdown",
+          "action": "right",
+          "id": 7
+        },
+        {
+          "type": "pointercancel",
+          "action": "right",
+          "id": 7
+        },
+        {
+          "type": "pointerdown",
+          "action": "right",
+          "id": 8
+        },
+        {
+          "type": "pointerup",
+          "action": null,
+          "id": 8
+        }
+      ],
+      "hits": [
+        {
+          "action": "journey_retreat_slash",
+          "target": "enemy-1"
+        },
+        {
+          "action": "journey_sword_ultimate",
+          "target": "enemy-1"
+        }
+      ],
+      "rejected": {
+        "action": "ultimate",
+        "status": "rejected",
+        "reason": "resource_or_disabled"
+      },
+      "momentum": {
+        "before": 10,
+        "seeded": 100,
+        "after": 0
+      },
+      "viewport": [
+        390,
+        844,
+        1
+      ],
+      "chrome": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+      "passed": [
+        "movement-plus-third",
+        "independent-release",
+        "ultimate-gate-deploy-and-recall",
+        "touchcancel",
+        "pause-resume",
+        "return-and-restore",
+        "front-and-back-dash-touch",
+        "four-sword-stages-touch"
+      ]
+    }
+  }
+}

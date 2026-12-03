@@ -33,6 +33,7 @@ def test_every_ordered_pair_can_save_and_only_metal_fire_compiles_skills():
         assert compiled.get("action_profile") == expected_profile
         assert compiled.get("normal_sword_profile") == ("qingfeng_v1" if expected_profile else None)
         assert compiled.get("sword_guard_profile") == ("sword_guard_v1" if expected_profile else None)
+        assert compiled.get("gold_fire_skill_profile") == (cultivation.SKILL_PROFILE if expected_profile else None)
 
 
 def test_sets_and_sockets_do_not_change_paired_skills():
@@ -69,6 +70,9 @@ def test_v2_trial_victories_unlock_four_slots_and_preserve_preset(client):
         trial_id = trial["state"]["active_trial"]["id"]
         assert trial["trial_compiled"]["action_profile"] == "gold_fire_v1"
         assert trial["trial_compiled"]["normal_sword_profile"] == "qingfeng_v1"
+        assert trial["trial_compiled"]["gold_fire_skill_profile"] == cultivation.SKILL_PROFILE
+        assert trial["trial_compiled"]["skills"][0]["tip_distance"] == 180
+        assert trial["trial_compiled"]["skills"][1]["cooldown"] == 2
         values = dict(trial_id=trial_id, win=True, exit_id="exit",
                       defeated_ids=[f"enemy-{number}" for number in range(1, 7)])
         current = post(client, trial, "settle", **values)
@@ -301,8 +305,10 @@ def test_formal_cultivation_replay_does_not_overwrite_a_newer_trial(app, client)
         assert json.loads(result_rows[0]["receipt_json"]) == receipt
 
 
-@pytest.mark.parametrize("previous_normal_profile", [None, "qingfeng_v1"], ids=["078-three-cuts", "081-four-forms"])
-def test_previous_active_trial_reloads_with_frozen_combat_profiles(app, client, previous_normal_profile):
+@pytest.mark.parametrize("previous_normal_profile, previous_guard", [
+    (None, None), ("qingfeng_v1", None), ("qingfeng_v1", "sword_guard_v1"),
+], ids=["078-three-cuts", "081-four-forms", "082-sword-guard"])
+def test_previous_active_trial_reloads_with_frozen_combat_profiles(app, client, previous_normal_profile, previous_guard):
     current = client.get("/api/journey?cultivation=1").get_json()
     current = post(client, current, "cultivate", cultivation_v2=draft(
         current["state"], slots=["metal_thrust", "fire_brand", None, None],
@@ -314,10 +320,13 @@ def test_previous_active_trial_reloads_with_frozen_combat_profiles(app, client, 
     with app.app_context():
         db = get_db()
         state, _ = journey.read_journey("local")
-        compiled = state["active_trial"]["compiled"]
+        capacity = journey.CONFIG["ranks"][state["rank"]]["capacity"]
+        compiled = cultivation.compile_build(state, capacity, skill_v1=False)
+        state["active_trial"]["compiled"] = compiled
         if previous_normal_profile is None:
             compiled.pop("normal_sword_profile")
-        compiled.pop("sword_guard_profile")
+        if previous_guard is None:
+            compiled.pop("sword_guard_profile")
         db.execute("UPDATE journey_saves SET state_json=? WHERE slot='local'", (json.dumps(state),))
         db.commit()
 
@@ -327,4 +336,7 @@ def test_previous_active_trial_reloads_with_frozen_combat_profiles(app, client, 
     assert loaded["compiled"]["sword_guard_profile"] == "sword_guard_v1"
     assert loaded["trial_compiled"]["action_profile"] == "gold_fire_v1"
     assert loaded["trial_compiled"].get("normal_sword_profile") == previous_normal_profile
-    assert "sword_guard_profile" not in loaded["trial_compiled"]
+    assert loaded["trial_compiled"].get("sword_guard_profile") == previous_guard
+    assert "gold_fire_skill_profile" not in loaded["trial_compiled"]
+    assert loaded["trial_compiled"]["skills"][1]["cooldown"] == 1.5
+    assert loaded["trial_compiled"]["skills"][0]["tip_start"] == .75

@@ -10,6 +10,21 @@
     wood_fire_mark: { wave: "triangle", from: 450, to: 250, gain: .010, duration: .08, priority: 0, singleLayer: true },
     wood_fire_ignite: { wave: "sawtooth", from: 625, to: 180, gain: .011, duration: .10, priority: 0, singleLayer: true },
   };
+  const goldFire = {
+    metal_thrust: {wave:"triangle",from:940,to:410,gain:.021,duration:.07,priority:1,singleLayer:true},
+    fire_brand: {wave:"sawtooth",from:320,to:96,gain:.014,duration:.085,priority:1,singleLayer:true},
+    retreat_slash: {wave:"triangle",from:475,to:165,gain:.019,duration:.095,priority:1,singleLayer:true},
+    retreat_step: {wave:"triangle",from:115,to:58,gain:.012,duration:.07,priority:1,singleLayer:true},
+    retreat_wall: {wave:"triangle",from:218,to:76,gain:.014,duration:.07,priority:1,singleLayer:true},
+    sword_ultimate: {wave:"triangle",from:980,to:249,gain:.026,duration:.13,priority:2},
+    array_windup: {wave:"sine",from:122,to:585,gain:.028,duration:.23,priority:2,singleLayer:true},
+    array_deployed: {wave:"triangle",from:185,to:79,gain:.016,duration:.08,priority:1,singleLayer:true},
+    array_ready: {wave:"sine",from:830,to:630,gain:.016,duration:.08,priority:1,singleLayer:true},
+    array_hit: {wave:"triangle",from:880,to:70,gain:.036,duration:.18,priority:3},
+    array_missed: {wave:"sine",from:234,to:117,gain:.016,duration:.11,priority:1,singleLayer:true},
+    fire_brand_cashout: {wave:"triangle",from:720,to:245,gain:.018,duration:.11,priority:2,singleLayer:true},
+    tip_hit: {wave:"sine",from:1135,to:749,gain:.022,duration:.09,priority:2,singleLayer:true},
+  };
 
   function createPlayer({ createContext, enabled = () => true }) {
     let context = null, disposed = false;
@@ -31,11 +46,18 @@
     return Object.freeze({
       get status() { return Object.freeze({ active_voices: active.size, active_sources: [...active].reduce((n,v)=>n+1+v.layers.length,0), remembered_battles: sequences.size, disposed }); },
       play(event) {
+        let soundKey=event?.type;
         let profile = Object.hasOwn(profiles, event?.type) ? profiles[event.type] : null;
+        if(event?.type==="skill_released" && event.outcome==="gold_fire_v1") soundKey=event.action_id;
+        if(event?.type==="skill_detail" && (event.outcome?.startsWith("array_") ||
+          ["fire_brand_cashout","retreat_step","retreat_wall"].includes(event.outcome) ||
+          event.outcome==="tip_hit" && event.phase==="gold_fire_v1")) soundKey=event.outcome;
+        if(Object.hasOwn(goldFire,soundKey)) profile=goldFire[soundKey];
         if(event?.type==="enemy_hit"&&event.outcome==="gold_finisher")
           profile={...profile,from:205,to:65,gain:.034,duration:.105,priority:2};
         if(event?.type==="enemy_hit"&&event.action_id==="gold_qi")
           profile={...profile,gain:.009,duration:.04,singleLayer:true};
+        if(event?.type==="enemy_hit" && event.outcome==="sword_array_impact") profile=null;
         if (disposed || !profile || event.periodic || typeof event.battle_id !== "string" || !Number.isInteger(event.sequence)) return false;
         // 同步事件按局内序号前进，静音期间也消费序号，恢复后不补播旧反馈。
         if (event.sequence <= (sequences.get(event.battle_id) || 0)) return false;
@@ -51,7 +73,7 @@
             return false; // 不在暂停的音频时钟上排程，避免稍后恢复时补播旧声音。
           }
           const now = context.currentTime;
-          if (now - (lastTimes.get(event.type) ?? -Infinity) < .06) return false;
+          if (now - (lastTimes.get(soundKey) ?? -Infinity) < .06) return false;
           if (active.size >= 4) {
             const lower = [...active].find(item => item.priority < profile.priority);
             if (!lower) return false;
@@ -83,7 +105,7 @@
           }
           active.add(voice);
           oscillator.start(now); oscillator.stop(now + profile.duration);
-          lastTimes.set(event.type, now);
+          lastTimes.set(soundKey, now);
           return true;
         } catch (_) {
           if (voice) release(voice, true);

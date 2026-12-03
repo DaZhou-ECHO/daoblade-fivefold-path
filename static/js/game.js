@@ -730,13 +730,19 @@ globalThis.DaoBladeCreateSwordPractice = (compiled,canvas,target="pounce",option
         dummy.x = 480 + distance * face - dummy.w / 2;
         return dummy;
       });
+      if(options.thrustGroup==="wall"){
+        g.platforms.push({id:"thrust-wall",x:480+245*face-(face<0 ? 12 : 0),y:374,w:12,h:106,collision:"solid"});
+      }
     } else if (positions) {
       g.skillDemo = true;
       g.enemies = positions.map(x => g.enemy("dummy","试招木桩",x,99999));
       if (options.demoSkill === "retreat_slash" && options.retreatWall) {
         g.platforms.push({id:"retreat-wall", x:300,y:374,w:30,h:106,collision:"solid"});
       }
-      if (options.demoSkill === "sword_ultimate") g.player.swordMomentum = 100;
+      if (options.demoSkill === "sword_ultimate") {
+        g.player.swordMomentum=100;
+        if(options.arrayMoving) g.enemies=[g.enemy("melee","穿阵木偶",730,99999,"charger")];
+      }
     }
   }
   return g;
@@ -998,8 +1004,8 @@ class BattleGame {
     finally { this.events.close(); this.eventsEnding = false; }
   }
 
-  clearInput() {
-    if(this.combatVersion===3)globalThis.DaoBladeSword.cancel(this);
+  clearInput(preserveArray=false) {
+    if(this.combatVersion===3)globalThis.DaoBladeSword.cancel(this,preserveArray);
     this.intents={};
     CONTROLLER.clearQingfengChain(this);
     if (this.player.qingfengStrike) this.player.qingfengStrike.linkPose=false;
@@ -1027,7 +1033,7 @@ class BattleGame {
     if (!this.keyboardKeys.has(action) && ![...this.touchPointers.values()].some(item => item.action === action)) this.keys.delete(action);
     if (this.combatV2 && action === "jump" && !this.keys.has("jump")) CONTROLLER.releaseJump(this.player);
     if(this.combatVersion===3&&action==="qi"&&!this.keys.has("qi")){
-      if(cancelled){this.goldQiRequest=null;this.goldShot=null;delete this.intents.qi;globalThis.DaoBladeSword.cancel(this);}
+      if(cancelled){this.goldQiRequest=null;this.goldShot=null;delete this.intents.qi;if(this.swordCharge)globalThis.DaoBladeSword.cancel(this);}
       else this.releaseSwordInput();
     }
     if (!this.swordGuard && action === "block" && !this.keys.has("block")) { this.player.blocking = false; this.player.guardRecovery = false; this.guardInput = 0; }
@@ -1041,7 +1047,7 @@ class BattleGame {
     this.pause = value;
     if (value) battleAudio?.stop();
     this.lastTime = performance.now();
-    this.clearInput();
+    this.clearInput(true);
     $("#pause-overlay").classList.toggle("hidden", !value);
   }
 
@@ -1052,7 +1058,8 @@ class BattleGame {
     if (event.repeat) return;
     if (action === "pause") return this.setPause(!this.pause);
     if (this.finished || this.pause || this.labPending || this.labError || !action) return;
-    if (this.swordGuard && action==="block" && this.keys.has(action)) return;
+    if (((this.swordGuard && action==="block") || (action==="ultimate" && globalThis.DaoBladeSword.usesV1(this)))
+        && this.keys.has(action)) return;
     this.keyboardKeys.add(action);
     this.keys.add(action);
     this.performAction(action);
@@ -1072,6 +1079,8 @@ class BattleGame {
   performAction(action) {
     if (this.disposed || this.finished || this.pause || this.labPending || this.labError) return;
     if(this.combatV2){
+      if(action==="ultimate" && globalThis.DaoBladeSword.requestRecall(this)) return;
+      if(action==="jump" && (this.swordCast?.array || this.swordArray)) return;
       if(action==="interact"){if(!this.swordPractice)this.interactWorld();return;}
       if(this.combatVersion===3&&action==="qi"){this.pressSwordInput();return;}
       if(action==="jump"&&!this.player.guardAction&&this.keys.has("down")&&CONTROLLER.drop(this.player,this.platforms))return;
@@ -1101,7 +1110,8 @@ class BattleGame {
         this.touchPointers.set(event.pointerId, { action, button });
         try { button.setPointerCapture?.(event.pointerId); }
         catch (_) { /* 显式捕获不可用时由窗口pointerup/cancel兜底。 */ }
-        if (this.swordGuard && action==="block" && this.keys.has(action)) return;
+        if (((this.swordGuard && action==="block") || (action==="ultimate" && globalThis.DaoBladeSword.usesV1(this)))
+            && this.keys.has(action)) return;
         this.keys.add(action);
         this.performAction(action);
       };
@@ -1616,10 +1626,11 @@ class BattleGame {
       p.qi = Math.min(this.stats.qiMax, p.qi + this.stats.qiRegen * dt);
     const move = (this.keys.has("right") ? 1 : 0) - (this.keys.has("left") ? 1 : 0);
     if (move && !p.guardAction && p.dash <= 0 && p.slash <= 0 && p.hurt <= 0 && (!p.blocking||this.combatV2)
-        && this.swordCast?.skill.id !== "retreat_slash"
+        && this.swordCast?.skill.id !== "retreat_slash" && !this.swordCast?.array
         && !(p.qiCast>0&&p.qiVariant==="back_follow")) p.face = move;
     if(!this.combatV2)this.flushSkillInput(dt);
-    if (p.guardAction?.kind==="stagger") p.vx=CONTROLLER.staggerVelocity(p.guardAction,p.animTime,dt);
+    if (this.swordCast?.array || (this.swordCast?.v1 && this.swordCast.skill.retreat_first)) p.vx=0;
+    else if (p.guardAction?.kind==="stagger") p.vx=CONTROLLER.staggerVelocity(p.guardAction,p.animTime,dt);
     else if (p.guardAction && p.guardAction.kind!=="ready") p.vx=0;
     else if (p.hurt > 0) p.vx *= Math.pow(.02, dt);
     else if (p.dash > 0) p.vx = p.dashDirection * (this.goldAction ?
@@ -1679,7 +1690,12 @@ class BattleGame {
     if (this.finished) { this.updateHud(); return; }
     if (p.y > this.height + 80) { p.x = Math.max(40, p.x - 180); p.y = 280; p.vy = 0; }
 
-    if(this.combatVersion===3)globalThis.DaoBladeSword.tick(this,dt);
+    const sword = globalThis.DaoBladeSword;
+    if(sword?.usesV1(this)){
+      // Settle natural ticks before any cast may draw from the future schedule.
+      for(const enemy of this.enemies) if(!enemy.dead) this.updateLabBurn(enemy,dt);
+    }
+    if(this.combatVersion===3)sword.tick(this,dt);
     if (p.slash > 0 && !this.swordStrike) {
       const progress = 1 - p.slash / p.slashDuration;
       const active = this.combatV2?CONTROLLER.phase(p)==="active":progress > .18 && progress < .78;
@@ -1752,6 +1768,17 @@ class BattleGame {
     }
   }
 
+  updateLabBurn(enemy,dt) {
+    if(!(this.lab && enemy.labBurn > 0)) return;
+    const active=Math.min(dt,enemy.labBurn);
+    enemy.labBurn=Math.max(0,enemy.labBurn-dt);
+    enemy.labBurnTick-=active;
+    if(enemy.labBurnTick<=.00001){
+      enemy.labBurnTick+=1;
+      this.hitEnemy(enemy,this.lab.skill.burn_damage,false,true,"lab_burn","fire");
+    }
+  }
+
   updateEnemies(dt) {
     const p = this.player;
     for (const enemy of this.enemies) {
@@ -1762,11 +1789,7 @@ class BattleGame {
         const section=this.level.sections.find(s=>enemy.homeX>=s.x&&enemy.homeX<s.end);
         if(enemy.attackState==="idle"&&!enemy.engaged&&(p.x<(section?.x||0)||enemy.x+enemy.w<this.cameraX+30||enemy.x>this.cameraX+this.width-50))continue;
       }
-      if (this.lab && enemy.labBurn > 0) {
-        const active = Math.min(dt, enemy.labBurn);
-        enemy.labBurn = Math.max(0, enemy.labBurn - dt); enemy.labBurnTick -= active;
-        if (enemy.labBurnTick <= .00001) { enemy.labBurnTick += 1; this.hitEnemy(enemy, this.lab.skill.burn_damage, false, true, "lab_burn", "fire"); }
-      }
+      if(!globalThis.DaoBladeSword?.usesV1(this)) this.updateLabBurn(enemy,dt);
       if (enemy.kind === "dummy") { enemy.hp = Math.min(enemy.maxHp, enemy.hp + 60 * dt); enemy.hurt = Math.max(0, enemy.hurt - dt); continue; }
       enemy.hurt = Math.max(0, enemy.hurt - dt); enemy.attackCd -= dt; enemy.slow = Math.max(0, enemy.slow - dt);
       if (enemy.slow === 0) enemy.chill = 0;
@@ -2095,7 +2118,8 @@ class BattleGame {
       this.emitBattleEvent("skill_detail",{action_id:"slash",target_id:enemy.id,outcome:"vulnerability_used",
         amount:CONTROLLER.gold.vulnerabilityBonus,position:[enemy.x+enemy.w/2,enemy.y]});
     }
-    const visualMetal = this.goldAction && ["slash","sword_riposte","gold_qi","journey_metal_thrust","journey_fire_brand","journey_retreat_slash"].includes(kind);
+    const arrayImpact = kind==="journey_sword_ultimate" && globalThis.DaoBladeSword?.usesV1(this);
+    const visualMetal = arrayImpact || this.goldAction && ["slash","sword_riposte","gold_qi","journey_metal_thrust","journey_fire_brand","journey_retreat_slash"].includes(kind);
     const branchFinished = finishBurningBranch && this.burningBranches?.delete(enemy.id);
     if (branchFinished) {
       this.burningBranchAttackId = p.attackId;
@@ -2104,22 +2128,25 @@ class BattleGame {
     if (!dot && enemy.variant === "guard") damage *= .82;
     if (!dot && enemy.kind === "boss" && this.realmKey === "earth" && ["idle", "windup"].includes(enemy.attackState) && Math.sign(p.x + p.w / 2 - enemy.x - enemy.w / 2) === enemy.face) damage *= .7;
     if ((this.stats.affixes.burst || 0) && enemy.hp / enemy.maxHp < .3) damage *= 1 + this.stats.affixes.burst / 100;
-    if (this.lab) this.labMetrics[kind === "lab_burn" ? "burn" : kind === "lab_burst" ? "burst" : "direct"] += damage;
+    if (this.lab) this.labMetrics[kind === "lab_burn" ? "burn" :
+      kind === "lab_burst" || kind === "fire_brand_cashout" ? "burst" : "direct"] += damage;
     // Actual damage starts local engagement; an unhit encounter keeps its original notice range.
     if(damage>0&&enemy.kind!=="dummy")enemy.engaged=true;
     enemy.hp -= damage;
-    if(!lightWave) enemy.hurt = .16;
+    if(!lightWave && kind!=="fire_brand_cashout") enemy.hurt = .16;
     const impact=contact || [enemy.x+enemy.w/2,enemy.y+enemy.h/2];
     this.burst(impact[0],impact[1],visualMetal?"#fff0bb":crit?"#fff0a5":this.element.color,
       dot?0:lightWave?3:finisher||crit?12:6);
     this.emitBattleEvent("enemy_hit", { element: skillElement || this.stats.primary, target_id: enemy.id, action_id: kind, attack_id: kind === "slash" ? p.attackId : 0,
       phase:"impact",position:impact,amount:damage,critical:crit,periodic:dot,combo:kind==="slash"?p.combo:0,
       ...(form && {sword_form:form.id,finisher:Boolean(form.finisher)}),
-      outcome: branchFinished ? "wood_fire_finish" : finisher ? "gold_finisher" : visualMetal ? "gold_metal" : null });
+      outcome: branchFinished ? "wood_fire_finish" : finisher ? "gold_finisher" :
+        arrayImpact ? "sword_array_impact" : visualMetal ? "gold_metal" : null });
     if (!dot && !lightWave) { this.hitStop = Math.max(this.hitStop, .026); this.screenShake = Math.max(this.screenShake, .11); }
     if (enemy.hp <= 0) {
       if (enemy.kind === "dummy") { enemy.hp = enemy.maxHp; return; }
       enemy.dead = true;
+      delete enemy.fireBrandUntil;
       this.woodMarks?.delete(enemy.id);
       this.burningBranches?.delete(enemy.id);
       if (this.stats.mastery.dui > 0 || this.stats.affixes.heal) p.hp = Math.min(this.stats.hpMax, p.hp + 3 + this.stats.mastery.dui * 2 + (this.stats.affixes.heal || 0) * .2);
@@ -2253,6 +2280,7 @@ class BattleGame {
     this.goldFollow=null; this.goldQiRequest=null; this.goldShot=null;
     CONTROLLER.clearQingfengChain(this); p.qingfengStrike=null;
     p.hurt = Math.max(.2,p.guardBreak||0); p.queuedSlash = 0; p.jumpBuffer = 0; p.slash = 0; p.dash = 0; p.qiCast = 0; p.blocking = false; p.skillGuard = 0; p.skillParry = false;
+    if(this.swordArray || this.swordCast?.array) globalThis.DaoBladeSword.cancel(this);
     this.emitBattleEvent("player_hurt", { source_id: sourceId, target_id: "player", action_id: actionId, element: this.realmKey, phase: "impact", amount });
     if (p.hp <= 0) this.finish(false);
     return true;
@@ -2498,7 +2526,11 @@ class BattleGame {
       dashHud.hidden=!this.goldAction;
       if(this.goldAction)dashHud.textContent=this.goldDashHud();
     }
-    if(this.journey)$("#skill-hud").textContent=this.lab.skills.map((s,i)=>s?`${globalThis.DaoBladeKeyLabel(i)} ${s.name}(${s.element}) ${i===3?this.player.swordMomentum+"/100":this.player.skillCooldowns[i].toFixed(1)+"s"}`:`${globalThis.DaoBladeKeyLabel(i)}停用`).join(" · ")+` · 心法${this.lab.minds.join("/")||"无"} · 护盾${Math.ceil(this.player.shield)}`;
+    if(this.journey){
+      const ultimate=this.swordArray ? (this.swordArray.ready ? "可收剑" : "剑阵已布") :
+        this.swordCast?.array ? "聚剑中" : this.player.swordMomentum+"/100";
+      $("#skill-hud").textContent=this.lab.skills.map((s,i)=>s?`${globalThis.DaoBladeKeyLabel(i)} ${s.name}(${s.element}) ${i===3?ultimate:this.player.skillCooldowns[i].toFixed(1)+"s"}`:`${globalThis.DaoBladeKeyLabel(i)}停用`).join(" · ")+` · 心法${this.lab.minds.join("/")||"无"} · 护盾${Math.ceil(this.player.shield)}`;
+    }
   }
 
   draw() {

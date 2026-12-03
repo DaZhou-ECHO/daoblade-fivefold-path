@@ -218,6 +218,10 @@ async function checkCultivation071(older) {
           const draw = game.draw.bind(game);
           game.draw = () => {
             draw();
+            if(skillId==="sword_ultimate" && game.swordArray?.ready &&
+              !window.__cultivation075Shots.some(item=>item.name==="array-ready")){
+              window.__cultivation075Shots.push({name:"array-ready",png:practiceCanvas.toDataURL("image/png")});
+            }
             const effect = game.swordEffects?.find(item => item.skillId === skillId);
             if (effect?.elapsed >= .1) {
               window.__cultivation075Shots.push({name:skillId, png:practiceCanvas.toDataURL('image/png')});
@@ -250,6 +254,8 @@ async function checkCultivation071(older) {
           const turn = [...$('cultivation-practice-controls').children].find(node => node.textContent === '转身');
           turn.click();
           cast.click();
+          await until(() => $('cultivation-practice-result').textContent.includes('或等自动收剑'), 'manual recall prompt');
+          cast.click();
           await until(() => $('cultivation-practice-result').textContent.includes('直击 0 个目标'), 'turn and miss');
         }
         await until(() => ['windup', 'release', 'recovery'].every(phase => phaseProof[id].has(phase)),
@@ -264,7 +270,7 @@ async function checkCultivation071(older) {
       }
       DaoBladeCharacterArt.renderer.drawState = paintPlayer;
       window.DaoBladeCreateSwordPractice = makePractice;
-      if (desktop) check(window.__cultivation075Shots.length === 4, 'missing live effect frames');
+      if (desktop) check(window.__cultivation075Shots.length === 5, 'missing live effect frames');
       proof.castPhases = Object.fromEntries(Object.entries(phaseProof).map(([id, phases]) => [id, [...phases]]));
       const afterDemo = await read();
       check(afterDemo.revision === beforeDemo.revision
@@ -323,7 +329,7 @@ async function checkCultivation071(older) {
             check(JSON.stringify(landed) === JSON.stringify(indices.map(i => game.enemies[i].id)), 'thrust target order and exclusions');
             check($('cultivation-practice-result').textContent.includes('直击 ' + indices.length + ' 个目标')
               && $('cultivation-practice-result').textContent.includes('消耗 ' + cost), 'player-facing thrust result');
-            const tipHit = enhancement === 'long' && group === 'far';
+            const tipHit = group === 'near' || enhancement === 'long' && group === 'far';
             check(Boolean(effect.tipImpact) === tipHit
               && $('cultivation-practice-result').textContent.includes('剑尖 +4') === tipHit, 'tip mirrors and matches damage flag');
             await until(() => !game.swordEffects.includes(effect) && !game.player.qiCast, 'trace and recovery expire');
@@ -552,6 +558,7 @@ async function checkCultivation071(older) {
     check(game.level.layout_revision === 'd07' && game.platforms.some(p => p.id === 'altar-step-2'), 'new map revision in 071');
     check(game.lab.skills.map(skill => skill?.id).join(',') === 'metal_thrust,fire_brand,retreat_slash,sword_ultimate',
       'frozen slot identities');
+    check(game.lab.gold_fire_skill_profile==="gold_fire_skills_v1", 'new trial freezes the V1 skill profile');
     check($('panel-game')?.classList.contains('active') || !$('game-canvas').hidden, 'battle view unavailable');
     proof.observed.push('formal battle launched with frozen four-slot loadout');
     const [target] = game.enemies;

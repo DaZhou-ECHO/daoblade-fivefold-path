@@ -125,7 +125,7 @@
       skill.cooldown ? "冷却 " + skill.cooldown + " 秒" : "",
       skill.max_targets < 99 ? "最多 " + skill.max_targets + " 个目标" : "",
       burn ? "灼烧 " + burn + " 秒" : "",
-      skill.tip_bonus ? "剑尖 " + Number((stats.range * skill.tip_start).toFixed(2)) + "–" + stats.range + " · 首个目标伤害 +" + skill.tip_bonus : "",
+      skill.tip_bonus ? "剑尖 " + (skill.tip_distance ?? Number((stats.range * skill.tip_start).toFixed(2))) + "–" + stats.range + " · 首个目标伤害 +" + skill.tip_bonus : "",
       skill.retreat_distance ? "后撤最多 " + skill.retreat_distance : ""].filter(Boolean).join(" · ");
   }
 
@@ -318,7 +318,7 @@
       normalSwordLabel(controller.usesQingfeng(compiled, combatVersion));
     $("cultivation-practice").disabled = !canEdit || !supported || !draft.slots.some(Boolean);
     renderSlots(draft, c.skills, supported, canEdit);
-    renderTree(draft, c.skills, supported, canEdit);
+    renderTree(draft, c.gold_fire_skills ?? c.skills, supported, canEdit);
     renderEquipment(draft, canEdit);
     renderStats();
     queuePreview();
@@ -367,8 +367,10 @@
     $("cultivation-practice-detail").textContent = skill
       ? skillDetails(skill, draft, !unlocked) + "。可移动、转身后再出招。试招不计入存档。"
       : "点击画面后使用战斗按键，或点击下方招式。试招不计入存档。";
+    if (compiled.skills[3]?.recall_open) $("cultivation-practice-detail").textContent +=
+      " 满剑势按 " + keyLabel(3) + " 布剑，剑线亮起后再点按收剑，也可等待自动收剑。";
     const thrustDemo = skill?.id === "metal_thrust";
-    let thrustGroup="near", retreatWall=false, strike=null;
+    let thrustGroup="near", retreatWall=false, strike=null, arrayMoving=false;
     let qingfengLayout="near", qingfengGuide=false, guardDrill="";
     const groupButtons = new Map();
     if (thrustDemo) $("cultivation-practice-detail").textContent +=
@@ -377,7 +379,7 @@
       const thrustFacing = practice?.player.face;
       disposePractice();
       practice = root.DaoBladeCreateSwordPractice(compiled, canvas, "pounce",
-        {demoSkill:skill?.id, thrustGroup, thrustFacing, retreatWall, qingfengLayout, qingfengGuide, guardDrill});
+        {demoSkill:skill?.id, thrustGroup, thrustFacing, retreatWall, arrayMoving, qingfengLayout, qingfengGuide, guardDrill});
       strike = null;
       message.textContent = "选择招式开始。";
       practice.events?.subscribe(event => {
@@ -401,8 +403,18 @@
           }
           return;
         }
+        if(event.action_id==="sword_ultimate" && event.type==="skill_detail"){
+          const prompt={array_windup:"聚剑中 · 等待剑线落位",array_deployed:"剑线已固定 · 可以移动",
+            array_ready:"按 "+keyLabel(3)+" 收剑，或等自动收剑",array_cancelled:"剑阵中断",
+            array_missed:"收剑挥空 · 直击 0 个目标"}[event.outcome];
+          if(prompt){
+            message.textContent=prompt;
+            return;
+          }
+        }
         if (!skill && practice.goldAction && event.type==="skill_detail") {
-          const label={started:"闪避已受理，余",completed:"闪避位移 ",vulnerable:"金纹易伤 ",ignited:"灼烧 ",
+          const label={started:"闪避已受理，余",completed:"闪避位移 ",vulnerable:"金纹易伤 ",
+            ...(event.action_id==="gold_qi" && {ignited:"普通灼烧 "}),
             vulnerability_used:"普攻消耗易伤 ",back_follow:"后闪接剑气，耗剑意 ",tap:"剑气，耗剑意 ",charged:"蓄力剑气，耗剑意 "}[event.outcome];
           if(label){
             const suffix=event.outcome==="completed"?" 像素":event.outcome==="started"?" 格":
@@ -417,6 +429,7 @@
         } else if (strike && event.type === "skill_detail" && event.action_id === strike.id) {
           if (event.outcome === "tip_hit") strike.tip = event.amount;
           if (event.outcome === "ignited") strike.ignited = event.amount;
+          if (event.outcome === "fire_brand_cashout") strike.cashout = event.amount;
           if (event.outcome === "retreat" || event.outcome === "retreat_blocked") {
             strike.retreat = Math.round(event.amount);
             strike.blocked = event.outcome === "retreat_blocked";
@@ -432,6 +445,7 @@
         if (strike) message.textContent = strike.name + " · 释放｜直击 " + strike.targets.size +
           " 个目标 · 伤害 " + Math.round(strike.damage) + (strike.burn ? " · 灼烧累计 " + Math.round(strike.burn) : "") +
           (strike.tip ? " · 剑尖 +" + strike.tip : "") + (strike.ignited ? " · 挂火 " + strike.ignited + " 秒" : "") +
+          (strike.cashout ? " · 提前兑现 " + strike.cashout + " 跳" : "") +
           (strike.retreat !== undefined ? " · 实际后撤 " + strike.retreat + (strike.blocked ? "（地形截停）" : "") : "") +
           (thrustDemo ? " · 消耗 " + compiled.skills[slot].cost + " 剑意" : "");
       });
@@ -455,6 +469,10 @@
         canvas.focus();
         const p = practice?.player;
         if (!p) return;
+        if(i===3 && (practice.swordArray || practice.swordCast?.array)){
+          practice.performAction(actionBySlot[i]);
+          return;
+        }
         if (p.skillCooldowns[i] > 0 || (i === 3 ? p.swordMomentum < 100 : p.qi < entry.cost)) {
           message.textContent = p.skillCooldowns[i] > 0 ? "招式冷却中。" : i === 3 ? "剑势未满。可重置后重演。" : "剑意不足。";
           return;
@@ -463,7 +481,7 @@
       }).dataset.practiceSlot = i;
     });
     if (thrustDemo) {
-      for (const [group, label] of [["near", "近桩组"], ["far", "远桩组"]]) {
+      for (const [group, label] of [["near", "近桩组"], ["far", "远桩组"], ["wall", "墙体对照"]]) {
         const button = control(label, () => {
           thrustGroup = group;
           for (const [id, item] of groupButtons) item.setAttribute("aria-pressed", String(id === group));
@@ -473,6 +491,13 @@
         button.setAttribute("aria-pressed", String(group === thrustGroup));
         groupButtons.set(group, button);
       }
+    }
+    if (skill?.id==="sword_ultimate" && compiled.skills[3]?.recall_open) {
+      control("切换至移动木偶", event => {
+        arrayMoving=!arrayMoving;
+        event.currentTarget.textContent=arrayMoving ? "切换至固定木桩" : "切换至移动木偶";
+        reset();
+      });
     }
     if (skill?.id === "retreat_slash") {
       control("切换至贴墙试招", event => {

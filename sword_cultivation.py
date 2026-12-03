@@ -50,6 +50,37 @@ THRUST_ENHANCEMENTS = {
     "light": {"name": "轻锋", "cost": 10},
 }
 FIRE_BRAND_ADVANCED_DURATION = 4
+SKILL_PROFILE = "gold_fire_skills_v1"
+SKILL_RULES = {
+    "metal_thrust": dict(
+        startup=.11, active=.05, recovery=.17, tip_distance=180,
+        description="沿窄线穿透至多两敌。180 起的首个剑尖目标 +4，命中离火符可提前兑现一跳。",
+    ),
+    "fire_brand": dict(
+        startup=.08, active=.05, recovery=.15, cooldown=2,
+        description="近身点燃最近一敌。离火符可由剑尖或归宗提前兑现原有灼烧，蓄剑气只留普通火。",
+    ),
+    "retreat_slash": dict(
+        startup=.12, active=.05, recovery=.20, defend_after=.27, defend_min_retreat=24,
+        description="从实际退步停点回斩，无闪避免伤。退满 24 且命中，收招后段可接格挡或闪避。",
+    ),
+    "sword_ultimate": dict(
+        startup=.24, active=.07, recovery=.14, range=330, vertical_reach=65, damage=34,
+        recall_buffer=.34, recall_open=.42, recall_auto=.62,
+        description="满剑势布剑，布好后可移动。再次点按提前收剑，或等待自动收剑。最多一敌兑现两跳离火。",
+    ),
+}
+
+
+def v1_skill(skill):
+    return {**skill, **SKILL_RULES.get(skill["id"], {})}
+
+
+def use_v1_skills(compiled):
+    if compiled.get("action_profile") == "gold_fire_v1":
+        compiled["gold_fire_skill_profile"] = SKILL_PROFILE
+        compiled["skills"] = [v1_skill(skill) if skill else None for skill in compiled["skills"]]
+    return compiled
 
 
 def thrust_stats(enhancement):
@@ -61,6 +92,8 @@ def thrust_stats(enhancement):
 CONFIG = {
     "version": VERSION, "elements": ELEMENTS, "sets": SETS,
     "skills": [{"id": key, **skill} for key, skill in SKILLS.items()],
+    "gold_fire_skill_profile": SKILL_PROFILE,
+    "gold_fire_skills": [v1_skill({"id": key, **skill}) for key, skill in SKILLS.items()],
     "thrust_enhancements": [
         {"id": key, "name": option["name"], **thrust_stats(key)}
         for key, option in THRUST_ENHANCEMENTS.items()
@@ -156,7 +189,7 @@ def bead_traits(key, bead):
             "set_id": SETS_BY_BEAD.get(key), "affixes": affixes}
 
 
-def compile_build(state, capacity):
+def compile_build(state, capacity, *, skill_v1=True):
     validate(state, capacity)
     build = state[KEY]
     pair = [build["primary"], build["secondary"]]
@@ -187,7 +220,7 @@ def compile_build(state, capacity):
         if key == "fire_brand" and build["victories"] >= 2:
             skill["burn_duration"] = FIRE_BRAND_ADVANCED_DURATION
         skills.append(skill)
-    return {
+    compiled = {
         "cultivation_version": VERSION, "element_pair": pair, "palace": build["palace"],
         "palace_stats": dict(PALACES[build["palace"]][1]),
         "bead_stats": {key: round(value, 4) for key, value in stats.items()},
@@ -203,3 +236,4 @@ def compile_build(state, capacity):
         "effective_bead_ids": sorted(sockets), "training": deepcopy(state["training"]),
         "cosmetic": state["cosmetics"]["equipped"], "skill": {"enabled": any(skills), "burn_damage": 4},
     }
+    return use_v1_skills(compiled) if skill_v1 else compiled

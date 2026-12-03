@@ -10,6 +10,7 @@ module.exports = async function cultivationTouch071({call, evaluate, key, pause}
       pending:Object.keys(game.intents), hits:events.hits, touches:events.touches,
       goldAction:game.goldAction, charges:p.dashCharges, dash:p.dash, dashKind:p.dashKind, face:p.face,
       qingfeng:game.qingfeng, stage:p.qingfengStrike?.stage, phase:DaoBladeController.phase(p), attackId:p.attackId,
+      arrayReady:game.swordArray?.ready ?? false,
       ultimateLabel:document.querySelector('[data-touch="ultimate"]').textContent};
   })()`);
   async function waitFor(predicate, label) {
@@ -70,6 +71,11 @@ module.exports = async function cultivationTouch071({call, evaluate, key, pause}
     p.swordMomentum = 100;
   })()`);
   await waitFor(s => /100\/100/.test(s.ultimateLabel), 'full-meter touch readout');
+  await send('touchStart', ultimate);
+  await waitFor(s => s.momentum === 0 && /剑阵已布|可收剑/.test(s.ultimateLabel)
+    && hitCount(s,'journey_sword_ultimate')===0, 'touch deploys without damage');
+  await send('touchEnd');
+  await waitFor(s => s.arrayReady && /可收剑/.test(s.ultimateLabel), 'touch recall cue');
   await send('touchStart', ultimate);
   const spent = await waitFor(s => s.momentum === 0 && hitCount(s, 'journey_sword_ultimate') === 1
     && /0\/100/.test(s.ultimateLabel), 'full-meter touch ultimate hits and spends');
@@ -150,7 +156,7 @@ module.exports = async function cultivationTouch071({call, evaluate, key, pause}
     momentum:{before:low.momentum, seeded:100, after:spent.momentum},
     viewport:await evaluate('[innerWidth, innerHeight, devicePixelRatio]'),
     chrome:await evaluate('navigator.userAgent'),
-    passed:['movement-plus-third', 'independent-release', 'ultimate-gate-and-hit', 'touchcancel', 'pause-resume', 'return-and-restore',
+    passed:['movement-plus-third', 'independent-release', 'ultimate-gate-deploy-and-recall', 'touchcancel', 'pause-resume', 'return-and-restore',
       ...(goldTouch ? ['front-and-back-dash-touch'] : []),
       ...(qingfeng ? ['four-sword-stages-touch'] : [])]};
 };
