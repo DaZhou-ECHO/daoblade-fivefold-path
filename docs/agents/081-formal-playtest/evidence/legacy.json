@@ -1,0 +1,24 @@
+{
+  "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+  "mode": "legacy",
+  "label": "本局普攻 · 旧式三连",
+  "trial": "journey-37711f94212f4145a6d1eccc1fc29339",
+  "attacks": [
+    {
+      "combo": 1,
+      "time": 0.03733333333333333
+    },
+    {
+      "combo": 2,
+      "time": 0.370666666666667
+    },
+    {
+      "combo": 3,
+      "time": 0.704
+    },
+    {
+      "combo": 1,
+      "time": 1.1873333333333316
+    }
+  ]
+}
