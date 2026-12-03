@@ -49,7 +49,7 @@ CUTS["goldRecoilQi"] = [CUTS["goldDashBack"][-1],
     ((33,65),(31,42),(41,76),(48,89),(24,75),(21,89),(41,49),(53,50),.53)]
 
 
-def build():
+def build(clips=CUTS, phase_counts=None):
     path = PLAYER / "manifest.json"
     manifest = json.loads(path.read_text("utf-8"))
     pose = Image.open(PLAYER / "base/idle.png").convert("RGBA").crop((0, 0, 64, 96))
@@ -60,10 +60,10 @@ def build():
     ink, dark, blue, edge, leather, skin, skin_light, cord = [
         min(palette, key=lambda color: sum((color[i] - c[i]) ** 2 for i in range(3))) for c in inks
     ]
-    for name, keys in CUTS.items():
+    for name, keys in clips.items():
         sheet = Image.new("RGBA", (64 * len(keys), 96))
         frames = []
-        for index, (hip, shoulder, knee, foot, far_knee, far_foot, elbow, hand, angle) in enumerate(keys):
+        for index, (hip, shoulder, knee, foot, far_knee, far_foot, elbow, hand, angle, *off_arm) in enumerate(keys):
             frame = Image.new("RGBA", (64, 96))
             draw = ImageDraw.Draw(frame)
             hx, hy = hip
@@ -78,8 +78,12 @@ def build():
                 draw.line([(kx-2,ky+3), (kx+3,ky+2)], fill=leather, width=2)
                 draw.polygon([(bx-4,by-5),(bx+2,by-5),(bx+5,by-2),(bx+6,by),(bx-4,by)], fill=ink)
                 draw.line([(bx-2,by-3),(bx+3,by-3)], fill=edge)
-            draw.line([(sx-7,sy+2),(sx-13,sy+12),(hx-8,hy-4)], fill=ink, width=9)
-            draw.line([(sx-7,sy+2),(sx-13,sy+12),(hx-8,hy-4)], fill=dark, width=6)
+            off_elbow, off_hand = off_arm or ((sx-13,sy+12),(hx-8,hy-4))
+            draw.line([(sx-7,sy+2),off_elbow,off_hand], fill=ink, width=9)
+            draw.line([(sx-7,sy+2),off_elbow,off_hand], fill=dark, width=6)
+            if off_arm:
+                draw.line([off_elbow,off_hand], fill=leather, width=4)
+                draw.point(off_hand, fill=skin_light)
             draw.polygon([(sx-9,sy-5),(sx+8,sy-5),(hx+9,hy+4),(hx+12,hy+10),
                           (hx+3,hy+7),(hx-5,hy+12),(hx-13,hy+4),(hx-8,hy-4)], fill=ink)
             draw.polygon([(sx-7,sy-4),(sx+7,sy-3),(hx+8,hy+2),(hx+10,hy+8),
@@ -100,7 +104,9 @@ def build():
         filename = f"combat/{name}.png"
         sheet.save(PLAYER / filename)
         clip = {"src": f"/static/sprites/player/{filename}", "frameCount": len(keys), "fps": 20, "frames": frames}
-        if len(keys) == 6:
+        if phase_counts and name in phase_counts:
+            clip["phaseFrames"] = phase_counts[name]
+        elif len(keys) == 6:
             clip["phaseFrames"] = [2, 2, 2]
         manifest["clips"][name] = clip
     path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2)+"\n", "utf-8")
