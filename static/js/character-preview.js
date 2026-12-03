@@ -85,17 +85,23 @@
       ctx.fillStyle = "#867450";
       ctx.fillRect(x - 110, floor, 220, 2);
       const remaining = Math.max(.001, 1 - phase);
-      const player = { x: -19, y: -70, w: 38, h: 70, face: Number(facing.value), hp: 100,
+      const player = { goldAction: action.value.startsWith("gold"), combatVersion: 3, x: -19, y: -70, w: 38, h: 70, face: Number(facing.value), hp: 100,
         onGround: true, vx: action.value === "run" ? 200 : 0, animTime: elapsed };
-      if (action.value.startsWith("slash") || action.value === "counter") Object.assign(player, {
-        slash: remaining * .28, slashDuration: .28, combo: action.value === "counter" ? 1 : Number(action.value.at(-1)), counterAttack: action.value === "counter",
+      if (/^(slash|goldSlash)/.test(action.value) || action.value === "counter" || action.value === "goldLunge") Object.assign(player, {
+        slash: remaining * .28, slashDuration: .28, combo: ["counter","goldLunge"].includes(action.value) ? 1 : Number(action.value.at(-1)), counterAttack: action.value === "counter",
+        slashVariant:action.value==="goldLunge" ? "front_follow" : null,
       });
       if (["block", "parry"].includes(action.value)) Object.assign(player, { blocking: true, blockFlash: action.value === "parry" ? .2 : 0 });
       if (["jump", "fall"].includes(action.value)) Object.assign(player, {
         onGround: false, vy: action.value === "jump" ? -500 * (1 - phase) : 500 * phase,
       });
       if (action.value === "dash") player.dash = remaining * .2;
-      if (action.value === "qi") player.qiCast = remaining * .25;
+      if (action.value.startsWith("goldDash")) Object.assign(player,{dash:remaining*.15,
+        dashDuration:.15,dashKind:action.value==="goldDashBack"?"back":"front"});
+      if (action.value === "qi" || action.value === "goldRecoilQi") {
+        player.qiCast = remaining * .25;
+        if(action.value==="goldRecoilQi")player.qiVariant="back_follow";
+      }
       if (liState) Object.assign(player, {
         combatVersion: 3, qiCast: remaining * .34, castDuration: .34, swordPose: "li", skillPose: "li",
       });

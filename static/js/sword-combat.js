@@ -137,10 +137,13 @@
           amount:skill.tip_bonus, position:tipImpact});
       }
       if (skill.id === "fire_brand" && !enemy.dead) {
-        enemy.labBurn = skill.burn_duration;
-        enemy.labBurnTick = 1;
+        if (g.goldAction) root.DaoBladeController.applyGoldBurn(enemy,skill.burn_duration);
+        else {
+          enemy.labBurn = skill.burn_duration;
+          enemy.labBurnTick = 1;
+        }
         if (skill.max_targets === 1) {
-          enemy.fireBrandMark = skill.burn_duration;
+          if(!g.goldAction) enemy.fireBrandMark = skill.burn_duration;
           g.emitBattleEvent("skill_detail", {action_id:skill.id, outcome:"ignited", target_id:enemy.id,
             amount:skill.burn_duration, position:[center(enemy),enemy.y]});
         }
@@ -167,7 +170,7 @@
       origin = [Math.round(x) + grip[0] * face, Math.round(p.y + p.h) + grip[1]];
     }
     effect(g, {kind, skillId:skill.id, x, y, face, range:skill.range, origin, tipImpact,
-      tipStart:skill.tip_start, branded:skill.id === "fire_brand" && skill.max_targets === 1,
+      tipStart:skill.tip_start, gold:g.goldAction, branded:skill.id === "fire_brand" && skill.max_targets === 1,
       color:elementColor(skill.element), duration:isUltimate ? .44 : .25});
   }
 
@@ -275,18 +278,20 @@
     p.swordPose=kind;g.swordStrike={kind,elapsed:0,hit:new Set(),landed:false};
     if(kind==="dive")p.vy=Math.max(p.vy,560);
   }
-  function charge(g){
+  function charge(g, follow=null){
     const p=g.player;
     if(root.DaoBladeController.permit(p,"qi").status!=="accepted"||p.blocking)return;
-    g.swordNotice="";g.swordWindow=null;g.swordCharge={elapsed:0};p.swordCharging=true;p.swordPose="charge";
+    g.swordNotice="";g.swordWindow=null;g.swordCharge={elapsed:0,follow};p.swordCharging=true;p.swordPose="charge";
   }
   function release(g){
     const charge=g.swordCharge;if(!charge)return;
     g.swordCharge=null;g.player.swordCharging=false;g.player.swordPose=null;
-    const full=charge.elapsed>=.45;
+    const full=charge.elapsed>=.45-(g.goldAction?1e-8:0);
     if(g.pause||g.finished||g.disposed||g.player.hurt>0)return;
     if(g.player.qi<(g.player.swordQiCost??20)+(full?8:0)){g.swordNotice="剑意不足";return;}
-    g.swordRelease=full;root.DaoBladeController.enqueue(g,"qi");
+    if(g.goldAction) g.goldShot={charged:full,follow:charge.follow};
+    else g.swordRelease=full;
+    root.DaoBladeController.enqueue(g,"qi");
   }
   function tick(g,dt){
     const p=g.player;
@@ -343,9 +348,9 @@
       ctx.translate(Math.round(effect.x), Math.round(effect.y));
       ctx.scale(effect.face, 1);
       ctx.globalAlpha *= opacity;
-      ctx.strokeStyle = "#421b22";
+      ctx.strokeStyle = effect.gold ? "#493d31" : "#421b22";
       ctx.lineWidth = 3;
-      ctx.fillStyle = "#f37d4c";
+      ctx.fillStyle = effect.gold ? "#d5ae69" : "#f37d4c";
       ctx.beginPath();
       ctx.moveTo(24, 6);
       ctx.lineTo(43, -8);
@@ -529,7 +534,12 @@
           ctx.fillRect(-9, -22, 18, 18);
           ctx.fillStyle = "#f68b54";
           ctx.fillRect(-4, -15, 8, 7);
-          ctx.fillRect(-1, -19, 3, 7);
+          const tongue=g.goldAction ? Math.floor(g.elapsed*11)%3 : 0;
+          ctx.fillRect(-1, -19-tongue, 3, 7+tongue);
+          if(g.goldAction){
+            ctx.fillStyle="#f6ab57";ctx.fillRect(-5,-17+(tongue%2),3,7);
+            ctx.fillRect(3,-16,3,6);
+          }
           ctx.fillStyle = "#ffdda1";
           ctx.fillRect(-1, -12, 3, 4);
           ctx.fillRect(-8, -5, Math.ceil(16 * enemy.labBurn / enemy.fireBrandMark), 2);

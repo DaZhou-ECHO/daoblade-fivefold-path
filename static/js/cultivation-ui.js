@@ -359,7 +359,9 @@
       ? skillDetails(skill, draft, !unlocked) + "。可移动、转身后再出招。试招不计入存档。"
       : "点击画面后使用战斗按键，或点击下方招式。试招不计入存档。";
     const thrustDemo = skill?.id === "metal_thrust";
-    let thrustGroup = "near", retreatWall = false, strike = null;
+    const goldDemo=!skill && compiled.action_profile==="gold_fire_v1";
+    let thrustGroup = "near", retreatWall = false, actionWall=false, strike = null;
+    if(goldDemo) $("cultivation-practice-detail").textContent += " 默认左 Shift 前闪、C 后闪。后闪接 L 挂易伤，前闪接 J。按住 L 蓄力可追加灼烧。";
     const groupButtons = new Map();
     if (thrustDemo) $("cultivation-practice-detail").textContent +=
       " 木桩标示与角色中心的距离，最多贯穿前方两桩。转身后选择桩组可镜像重摆。";
@@ -367,10 +369,21 @@
       const thrustFacing = practice?.player.face;
       disposePractice();
       practice = root.DaoBladeCreateSwordPractice(compiled, canvas, "pounce",
-        {demoSkill:skill?.id, thrustGroup, thrustFacing, retreatWall});
+        {demoSkill:skill?.id, thrustGroup, thrustFacing, retreatWall, actionWall});
       strike = null;
       message.textContent = "选择招式开始。";
       practice.events?.subscribe(event => {
+        if (goldDemo && event.type==="skill_detail") {
+          const label={started:"闪避已受理，余",completed:"闪避位移 ",vulnerable:"金纹易伤 ",ignited:"灼烧 ",
+            vulnerability_used:"普攻消耗易伤 ",back_follow:"后闪接剑气，耗剑意 ",tap:"剑气，耗剑意 ",charged:"蓄力剑气，耗剑意 "}[event.outcome];
+          if(label){
+            const suffix=event.outcome==="completed"?" 像素":event.outcome==="started"?" 格":
+              ["vulnerable","ignited"].includes(event.outcome)?" 秒":"";
+            const value=event.outcome==="vulnerability_used"? "+"+Math.round(event.amount*100)+"%":Math.round(event.amount)+suffix;
+            message.textContent=label+value;
+            return;
+          }
+        }
         if (event.type === "skill_released") {
           strike = {name:skillName(event.action_id), id:event.action_id, targets:new Set(), damage:0, burn:0};
         } else if (strike && event.type === "skill_detail" && event.action_id === strike.id) {
@@ -438,6 +451,25 @@
         reset();
       }).dataset.retreatTerrain = "";
     }
+    if(goldDemo){
+      for(const [label,action] of [["前闪","dash"],["后闪","dash_back"],["普攻","slash"]]){
+        control(label,()=>{canvas.focus();practice?.performAction(action);});
+      }
+      const wave=control("剑气 · 可按住蓄力",()=>canvas.focus());
+      wave.addEventListener("pointerdown",event=>{
+        event.preventDefault();canvas.focus();
+        wave.setPointerCapture(event.pointerId);practice?.performAction("qi");
+      });
+      wave.addEventListener("pointerup",()=>practice?.releaseSwordInput());
+      wave.addEventListener("pointercancel",()=>practice?.clearInput());
+      wave.addEventListener("keydown",event=>{
+        if(!event.repeat && ["Space","Enter"].includes(event.code)){event.preventDefault();practice?.performAction("qi");}
+      });
+      wave.addEventListener("keyup",event=>{
+        if(["Space","Enter"].includes(event.code)){event.preventDefault();practice?.releaseSwordInput();}
+      });
+      control("切换贴墙／开阔",()=>{actionWall=!actionWall;reset();});
+    }
     control("重置木桩和资源", reset).id = "cultivation-practice-reset";
     if (skill) control("转身", () => {
       if (practice && !practice.swordCast && !practice.player.qiCast) practice.player.face *= -1;
@@ -453,7 +485,7 @@
       last = now;
       const p = practice.player;
       $("cultivation-practice-status").textContent = "气血 " + Math.ceil(p.hp) + " · 剑意 " + Math.floor(p.qi) +
-        " · 剑势 " + (p.swordMomentum || 0) + "/100" + (practice.pause ? " · 已暂停" : "");
+        " · 剑势 " + (p.swordMomentum || 0) + "/100" + (practice.goldAction ? " · "+practice.goldDashHud() : "") + (practice.pause ? " · 已暂停" : "");
       practiceFrame = requestAnimationFrame(tick);
     };
     practiceFrame = requestAnimationFrame(tick);

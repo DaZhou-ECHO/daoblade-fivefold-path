@@ -67,6 +67,7 @@
       if(this.seen.size>16)this.seen.delete(this.seen.keys().next().value);
       if(this.status!=='ready'||e.periodic||!['enemy_hit','player_parried'].includes(e.type))return;
       const element = e.outcome === 'wood_fire_finish' ? 'fire'
+        : e.outcome==="gold_metal"||e.outcome==="gold_finisher" ? "metal"
         : ['metal','wood','water','fire','earth'].includes(e.element) ? e.element : 'metal';
       const key=(e.type==='player_parried'?'parry':'hit-spark')+'-'+element;
       if(!this.images[key])return;

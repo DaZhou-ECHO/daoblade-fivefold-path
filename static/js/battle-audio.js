@@ -31,7 +31,11 @@
     return Object.freeze({
       get status() { return Object.freeze({ active_voices: active.size, active_sources: [...active].reduce((n,v)=>n+1+v.layers.length,0), remembered_battles: sequences.size, disposed }); },
       play(event) {
-        const profile = Object.hasOwn(profiles, event?.type) ? profiles[event.type] : null;
+        let profile = Object.hasOwn(profiles, event?.type) ? profiles[event.type] : null;
+        if(event?.type==="enemy_hit"&&event.outcome==="gold_finisher")
+          profile={...profile,from:205,to:65,gain:.034,duration:.105,priority:2};
+        if(event?.type==="enemy_hit"&&event.action_id==="gold_qi")
+          profile={...profile,gain:.009,duration:.04,singleLayer:true};
         if (disposed || !profile || event.periodic || typeof event.battle_id !== "string" || !Number.isInteger(event.sequence)) return false;
         // 同步事件按局内序号前进，静音期间也消费序号，恢复后不补播旧反馈。
         if (event.sequence <= (sequences.get(event.battle_id) || 0)) return false;

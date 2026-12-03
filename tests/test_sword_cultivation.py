@@ -27,6 +27,8 @@ def test_every_ordered_pair_can_save_and_only_metal_fire_compiles_skills():
         compiled = journey.compile_journey(state)
         assert compiled["element_pair"] == [primary, secondary]
         assert compiled["skill_unlocks"]["metal_thrust"] is ([primary, secondary] == cultivation.METAL_FIRE)
+        expected_profile = "gold_fire_v1" if [primary, secondary] == cultivation.METAL_FIRE else None
+        assert compiled.get("action_profile") == expected_profile
 
 
 def test_sets_and_sockets_do_not_change_paired_skills():
@@ -61,6 +63,7 @@ def test_v2_trial_victories_unlock_four_slots_and_preserve_preset(client):
     for victories in (1, 2, 3):
         trial = post(client, current, "start", realm_id="wood")
         trial_id = trial["state"]["active_trial"]["id"]
+        assert trial["trial_compiled"]["action_profile"] == "gold_fire_v1"
         values = dict(trial_id=trial_id, win=True, exit_id="exit",
                       defeated_ids=[f"enemy-{number}" for number in range(1, 7)])
         current = post(client, trial, "settle", **values)

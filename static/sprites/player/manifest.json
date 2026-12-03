@@ -481,6 +481,327 @@
           "weaponAngle": 1.02
         }
       ]
+    },
+    "goldSlash1": {
+      "src": "/static/sprites/player/combat/goldSlash1.png",
+      "frameCount": 6,
+      "fps": 20,
+      "frames": [
+        {
+          "hand": [
+            47,
+            52
+          ],
+          "weaponAngle": 1.15
+        },
+        {
+          "hand": [
+            24,
+            32
+          ],
+          "weaponAngle": -0.85
+        },
+        {
+          "hand": [
+            54,
+            41
+          ],
+          "weaponAngle": 1.21
+        },
+        {
+          "hand": [
+            57,
+            53
+          ],
+          "weaponAngle": 1.82
+        },
+        {
+          "hand": [
+            54,
+            57
+          ],
+          "weaponAngle": 1.9
+        },
+        {
+          "hand": [
+            51,
+            54
+          ],
+          "weaponAngle": 2.55
+        }
+      ],
+      "phaseFrames": [
+        2,
+        2,
+        2
+      ]
+    },
+    "goldSlash2": {
+      "src": "/static/sprites/player/combat/goldSlash2.png",
+      "frameCount": 6,
+      "fps": 20,
+      "frames": [
+        {
+          "hand": [
+            51,
+            54
+          ],
+          "weaponAngle": 2.55
+        },
+        {
+          "hand": [
+            45,
+            62
+          ],
+          "weaponAngle": 2.8
+        },
+        {
+          "hand": [
+            52,
+            47
+          ],
+          "weaponAngle": 1.82
+        },
+        {
+          "hand": [
+            41,
+            37
+          ],
+          "weaponAngle": 0.63
+        },
+        {
+          "hand": [
+            16,
+            43
+          ],
+          "weaponAngle": 3.76
+        },
+        {
+          "hand": [
+            17,
+            46
+          ],
+          "weaponAngle": 3.65
+        }
+      ],
+      "phaseFrames": [
+        2,
+        2,
+        2
+      ]
+    },
+    "goldSlash3": {
+      "src": "/static/sprites/player/combat/goldSlash3.png",
+      "frameCount": 6,
+      "fps": 20,
+      "frames": [
+        {
+          "hand": [
+            17,
+            46
+          ],
+          "weaponAngle": 3.65
+        },
+        {
+          "hand": [
+            35,
+            27
+          ],
+          "weaponAngle": -0.67
+        },
+        {
+          "hand": [
+            54,
+            38
+          ],
+          "weaponAngle": 1.22
+        },
+        {
+          "hand": [
+            58,
+            60
+          ],
+          "weaponAngle": 1.94
+        },
+        {
+          "hand": [
+            54,
+            68
+          ],
+          "weaponAngle": 1.7
+        },
+        {
+          "hand": [
+            47,
+            52
+          ],
+          "weaponAngle": 1.15
+        }
+      ],
+      "phaseFrames": [
+        2,
+        2,
+        2
+      ]
+    },
+    "goldDashFront": {
+      "src": "/static/sprites/player/combat/goldDashFront.png",
+      "frameCount": 4,
+      "fps": 20,
+      "frames": [
+        {
+          "hand": [
+            44,
+            60
+          ],
+          "weaponAngle": 1.55
+        },
+        {
+          "hand": [
+            51,
+            58
+          ],
+          "weaponAngle": 1.75
+        },
+        {
+          "hand": [
+            54,
+            54
+          ],
+          "weaponAngle": 1.4
+        },
+        {
+          "hand": [
+            51,
+            54
+          ],
+          "weaponAngle": 2.55
+        }
+      ]
+    },
+    "goldDashBack": {
+      "src": "/static/sprites/player/combat/goldDashBack.png",
+      "frameCount": 4,
+      "fps": 20,
+      "frames": [
+        {
+          "hand": [
+            49,
+            46
+          ],
+          "weaponAngle": 0.45
+        },
+        {
+          "hand": [
+            42,
+            47
+          ],
+          "weaponAngle": 0.3
+        },
+        {
+          "hand": [
+            44,
+            45
+          ],
+          "weaponAngle": 0.25
+        },
+        {
+          "hand": [
+            47,
+            44
+          ],
+          "weaponAngle": 0.33
+        }
+      ]
+    },
+    "goldLunge": {
+      "src": "/static/sprites/player/combat/goldLunge.png",
+      "frameCount": 6,
+      "fps": 20,
+      "frames": [
+        {
+          "hand": [
+            54,
+            54
+          ],
+          "weaponAngle": 1.4
+        },
+        {
+          "hand": [
+            50,
+            43
+          ],
+          "weaponAngle": -0.36
+        },
+        {
+          "hand": [
+            58,
+            44
+          ],
+          "weaponAngle": 1.5
+        },
+        {
+          "hand": [
+            59,
+            47
+          ],
+          "weaponAngle": 1.68
+        },
+        {
+          "hand": [
+            54,
+            57
+          ],
+          "weaponAngle": 1.9
+        },
+        {
+          "hand": [
+            51,
+            54
+          ],
+          "weaponAngle": 2.55
+        }
+      ],
+      "phaseFrames": [
+        2,
+        2,
+        2
+      ]
+    },
+    "goldRecoilQi": {
+      "src": "/static/sprites/player/combat/goldRecoilQi.png",
+      "frameCount": 4,
+      "fps": 20,
+      "frames": [
+        {
+          "hand": [
+            47,
+            44
+          ],
+          "weaponAngle": 0.33
+        },
+        {
+          "hand": [
+            38,
+            52
+          ],
+          "weaponAngle": -0.3
+        },
+        {
+          "hand": [
+            56,
+            41
+          ],
+          "weaponAngle": 0.08
+        },
+        {
+          "hand": [
+            53,
+            50
+          ],
+          "weaponAngle": 0.53
+        }
+      ]
     }
   }
 }

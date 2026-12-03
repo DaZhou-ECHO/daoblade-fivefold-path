@@ -20,6 +20,9 @@
     if(data.clips && (typeof data.clips!=="object" || Object.values(data.clips).some(clip =>
       !clip || !localAsset(clip.src) || !Number.isInteger(clip.frameCount) || clip.frameCount<2 || clip.frameCount>32 || !Number.isFinite(clip.fps) || clip.fps<=0 || clip.fps>30
       || !Array.isArray(clip.frames) || clip.frames.length!==clip.frameCount
+      || (clip.phaseFrames && (!Array.isArray(clip.phaseFrames) || clip.phaseFrames.length !== 3
+        || clip.phaseFrames.some(count => !Number.isInteger(count) || count < 1)
+        || clip.phaseFrames.reduce((a,b)=>a+b,0) !== clip.frameCount))
       || clip.frames.some(f=>!point(f.hand,64,96)||!Number.isFinite(f.weaponAngle)))))return false;
     return ["idle", "run"].every(key => {
       const action = data.animations[key];
@@ -222,7 +225,22 @@
   }
 
   // 显示帧只读取真实动作阶段，前摇两姿态共享同一个前摇时段。
+  function phaseBoundaries() {
+    const config = root.DaoBladeController?.config;
+    return [0, config?.windup ?? .18, config?.activeEnd ?? .78, 1];
+  }
+
   function clipIndex(state, clip) {
+    if (clip.phaseFrames) {
+      const phase = ["windup", "active", "recovery"].indexOf(state.phase);
+      if (phase >= 0) {
+        const boundaries = phaseBoundaries();
+        const fraction = (state.progress - boundaries[phase]) / (boundaries[phase+1] - boundaries[phase]);
+        const count = clip.phaseFrames[phase];
+        const start = clip.phaseFrames.slice(0,phase).reduce((a,b)=>a+b,0);
+        return start + Math.min(count-1, Math.max(0, Math.floor(fraction*count)));
+      }
+    }
     if (state.action_id === "block") return Math.floor(state.animation_time * clip.fps) % clip.frameCount;
     if (state.action_id === "slash" && clip.frameCount >= 4) {
       const windup = root.DaoBladeController?.config.windup ?? .18;
@@ -235,6 +253,16 @@
 
   // 预览逐帧使用选帧规则的反向映射，而非用fps猜测动作进度。
   function previewTime(action, index, clip) {
+    if (clip.phaseFrames) {
+      const boundaries = phaseBoundaries();
+      let offset = 0;
+      for (const [phase, count] of clip.phaseFrames.entries()) {
+        if (index < offset + count) {
+          return boundaries[phase] + (boundaries[phase+1]-boundaries[phase])*(index-offset+.5)/count;
+        }
+        offset += count;
+      }
+    }
     if (action === "block" || action === "parry") return (index + .01) / clip.fps;
     if ((action.startsWith("slash") || action === "counter") && clip.frameCount >= 4) {
       const cfg = root.DaoBladeController?.config;
@@ -304,8 +332,15 @@
       if (this.status !== "ready" || state?.version !== 1) return null;
       const action = state.action_id;
       const li = action === "qi" && state.skill_phase && state.sword_pose === "li";
-      const key = li ? "li" : action === "slash" ? (state.counter ? "counter" : "slash" + state.combo)
+      const legacy = li ? "li" : action === "slash" ? (state.counter ? "counter" : "slash" + state.combo)
         : action === "block" && state.feedback.block_flash ? "parry" : action;
+      let styled = null;
+      if (state.gold_action && !state.counter && !state.sword_pose) {
+        if (action === "slash") styled = state.action_variant === "front_follow" ? "goldLunge" : "goldSlash" + state.combo;
+        if (action === "dash") styled = state.action_variant === "back" ? "goldDashBack" : "goldDashFront";
+        if (action === "qi" && state.action_variant === "back_follow") styled = "goldRecoilQi";
+      }
+      const key = styled && this.images['clip:' + styled] ? styled : legacy;
       const clip=this.manifest.clips?.[key];
       // 只有带离火阶段的独立施放能选离火帧，其他八宫与派生沿用原姿态。
       if (clip && this.images['clip:' + key] && (!state.sword_pose || (li && clip.frameCount === 4))) {
@@ -336,11 +371,11 @@
       ctx.save();
       try {
         ctx.imageSmoothingEnabled = false;
-        if (state.feedback.flicker) ctx.globalAlpha = .38;
+        if (state.feedback.flicker && !options.ghost) ctx.globalAlpha = .38;
         ctx.translate(Math.round(state.anchor.foot[0]), Math.round(state.anchor.foot[1]));
         ctx.scale(state.facing, 1);
         ctx.fillStyle = "rgba(0,0,0,.3)";
-        ctx.fillRect(-19, state.feedback.death_drop - 2, 38, 4);
+        if(!options.ghost)ctx.fillRect(-19, state.feedback.death_drop - 2, 38, 4);
         if (frame.action === "death") {
           ctx.translate(frame.rootX, frame.rootY);
           ctx.rotate(frame.rootAngle);
@@ -369,7 +404,26 @@
           const hx = frame.hand[0] - 2, hy = frame.hand[1] - 2;
           ctx.drawImage(image, frame.index * 64 + hx, hy, 4, 4,
             hx - footX, hy - footY, 4, 4);
-          if (frame.action !== "slash" || options.trails !== false) drawEffects(ctx, state, frame, COSMETICS[cosmetic]?.color||color);
+          if(!options.ghost) {
+            if(state.gold_action && frame.action==="slash" && !state.sword_pose && !state.counter){
+              if(state.phase==="active" && options.trails!==false){
+                const [ ,start,end]=phaseBoundaries();
+                const progress=(state.progress-start)/(end-start);
+                const hx=frame.hand[0]-footX,hy=frame.hand[1]-footY;
+                ctx.save();
+                ctx.translate(hx,hy);ctx.rotate(frame.weaponAngle-Math.PI/2);
+                const drawn=options.fx?.sprite(ctx,"sword-slash-metal",progress,18,0,1,state.combo===3?.70:.48);
+                if(!drawn) {
+                  ctx.fillStyle="#cda965";ctx.beginPath();ctx.moveTo(8,6);ctx.lineTo(43,-5);
+                  ctx.lineTo(state.combo===3?74:57,-3);ctx.lineTo(39,3);ctx.closePath();ctx.fill();
+                  ctx.fillStyle="#fff5d8";ctx.fillRect(18,0,state.combo===3?45:32,2);
+                }
+                ctx.restore();
+              }
+            }else if (frame.action !== "slash" || options.trails !== false) {
+              drawEffects(ctx,state,frame,state.gold_action&&state.action_variant==="back_follow"?"#fff0bb":COSMETICS[cosmetic]?.color||color);
+            }
+          }
         } finally { ctx.restore(); }
       } catch (_) {
         this.status = "failed";

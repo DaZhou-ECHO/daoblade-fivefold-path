@@ -141,5 +141,11 @@ async function connect(debuggerUrl){
   if(['metal_thrust','fire_brand','retreat_slash','sword_ultimate','thrust-long-left'].includes(item.name)&&item.png.startsWith('data:image/png;base64,'))
    fs.writeFileSync(require('node:path').join(require('node:path').dirname(shot),(item.name==='thrust-long-left'?'076-':'075-')+item.name+'.png'),Buffer.from(item.png.split(',')[1],'base64'));
  }
+ const goldShots=await evaluate('window.__goldActionShots||[]');
+ for(const item of goldShots) {
+  if(['back-dash','vulnerability','front-dash','lunge','finisher','fire-status'].includes(item.name)
+    && item.png.startsWith('data:image/png;base64,'))
+   fs.writeFileSync(require('node:path').join(require('node:path').dirname(shot),'078-'+item.name+'.png'),Buffer.from(item.png.split(',')[1],'base64'));
+ }
  const img=await call('Page.captureScreenshot',{format:'png'});fs.writeFileSync(shot,Buffer.from(img.data,'base64'));page.close();console.log(JSON.stringify({title,metrics,compositor}));process.exit(title==='PASS_048'?0:1);
 })().catch(e=>{console.error(e);process.exit(1);});

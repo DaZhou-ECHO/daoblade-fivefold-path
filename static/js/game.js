@@ -25,11 +25,11 @@ let pendingRebindListener = null;
 let villageReturnFocus = null;
 let entryMode = "loading";
 let entryBusy = false;
-const DEFAULT_CONTROLS = Object.freeze({ left: "KeyA", right: "KeyD", down: "KeyS", interact: "KeyF", jump: "Space", slash: "KeyJ", block: "KeyK", qi: "KeyL", dao: "KeyQ", dao2: "KeyE", dao3: "KeyR", ultimate: "KeyT", dash: "ShiftLeft", pause: "Escape" });
+const DEFAULT_CONTROLS = Object.freeze({ left: "KeyA", right: "KeyD", down: "KeyS", interact: "KeyF", jump: "Space", slash: "KeyJ", block: "KeyK", qi: "KeyL", dao: "KeyQ", dao2: "KeyE", dao3: "KeyR", ultimate: "KeyT", dash: "ShiftLeft", dash_back: "KeyC", pause: "Escape" });
 let controls = loadControls();
 let feedback = loadFeedback();
 let battleAudio = null;
-const ACTION_LABELS = { left: "左移", right: "右移", down: "下落", interact: "交互/离境", jump: "跳跃", slash: "劈砍", block: "格挡", qi: "剑气", dao: "技能一", dao2: "技能二", dao3: "技能三", ultimate: "终极技能", dash: "闪避", pause: "暂停" };
+const ACTION_LABELS = { left: "左移", right: "右移", down: "下落", interact: "交互/离境", jump: "跳跃", slash: "劈砍", block: "格挡", qi: "剑气", dao: "技能一", dao2: "技能二", dao3: "技能三", ultimate: "终极技能", dash: "前闪／旧版闪避", dash_back: "后闪", pause: "暂停" };
 
 const $ = selector => document.querySelector(selector);
 const $$ = selector => [...document.querySelectorAll(selector)];
@@ -41,10 +41,10 @@ const elementColor = key => key ? ELEMENTS[key].color : "#dce8ee";
 function loadControls() {
   try {
     const saved = JSON.parse(localStorage.getItem("daoblade-controls") || "null");
-    const optional = ["dao2","down","interact","dao3","ultimate"];
+    const optional = ["dao2","down","interact","dao3","ultimate","dash_back"];
     if (saved && Object.keys(DEFAULT_CONTROLS).filter(key => !optional.includes(key)).every(key => typeof saved[key] === "string" && saved[key])) {
       const merged = { ...DEFAULT_CONTROLS, ...saved };
-      for (const action of ["dao3","ultimate"]) {
+      for (const action of ["dao3","ultimate","dash_back"]) {
         if (!Object.hasOwn(saved, action) && Object.entries(merged).some(([other, code]) => other !== action && code === merged[action])) {
           merged[action] = null;
         }
@@ -74,7 +74,7 @@ function playBattleSound(event) {
 
 function actionForCode(code) {
   if (code === "KeyW" && controls.jump === "Space") return "jump";
-  if (code === "ShiftRight" && controls.dash === "ShiftLeft") return "dash";
+  if (code === "ShiftRight" && controls.dash === "ShiftLeft" && controls.dash_back !== code) return "dash";
   return Object.keys(controls).find(action => controls[action] === code) || null;
 }
 
@@ -683,6 +683,12 @@ globalThis.DaoBladeCreateSwordPractice = (compiled,canvas,target="pounce",option
   g.altars=[];g.hazards=[];g.player.x=350;g.player.y=410;
   g.enemies=target==="boss"?[g.enemy("boss","抗性木偶",500,99999,"boss")]:[g.enemy("melee","扑击木偶",470,99999,"charger")];
   if(target==="surround")g.enemies.push(g.enemy("melee","背后木偶",240,99999,"skirmisher"));
+  if (g.goldAction && !options.demoSkill) {
+    g.skillDemo=true;
+    g.player.x=options.actionWall?65:360;
+    g.enemies=(options.actionWall?[163,224]:[442,511,641]).map(x=>g.enemy("dummy","金火演武桩",x,99999));
+    if(options.actionWall)g.platforms.push({id:"gold-wall",x:30,y:380,w:22,h:100,collision:"solid"});
+  }
   if (options.demoSkill && g.cultivation) {
     // 固定木桩只用于试招，命中、灼烧、碰撞与后撤仍走正式战斗。
     const positions = {fire_brand:[437,495,603],
@@ -740,6 +746,9 @@ class BattleGame {
     if(![1,2,3].includes(this.combatVersion))throw new Error("未知战斗版本，请保留存档");
     if(this.journey&&!this.swordPractice&&![[1,1],[2,2],[2,3]].some(([map,combat])=>map===(this.labTrial.map_version??1)&&combat===this.combatVersion))throw new Error("地图/战斗版本不匹配，请保留存档");
     this.combatV2=this.combatVersion>=2;
+    const goldFire = this.lab?.element_pair?.[0] === "metal" && this.lab.element_pair[1] === "fire";
+    this.goldAction = this.combatVersion === 3 && this.cultivation && goldFire &&
+      this.lab.action_profile === "gold_fire_v1";
     this.intents={};this.lastActionResult=null;this.regenDelay=0;this.guardNotice="";
     this.openedShortcuts=new Set(this.labTrial?.opened_shortcuts||[]);
     this.breakthrough=this.journey&&Boolean(this.labTrial?.breakthrough);
@@ -872,7 +881,8 @@ class BattleGame {
 
   makePlayer() {
     const spawn = this.level.anchors.spawn;
-    return { combatVersion:this.combatVersion,guardBreak:0, x: spawn.x, y: spawn.y - 70, w: 38, h: 70, vx: 0, vy: 0, face: 1, onGround: true, hp: this.stats.hpMax, qi: this.stats.qiMax, invuln: 0, slash: 0, slashDuration: .28, slashCooldown: 0, qiCast: 0, qiCooldown: 0, skillCooldowns: this.cultivation ? [0, 0, 0, 0] : [0, 0], swordQiCost: this.swordQiCost, swordMomentum: 0, momentumAttackId: -1, attackId: 0, combo: 0, lastSlashAt: -10, blocking: false, guardRecovery: false, blockStarted: -10, parryArmed: 0, parryLock: 0, counterWindow: 0, counterAttack: false, blockFlash: 0, dash: 0, dashCooldown: 0, dashDirection: 1, jumpCount: 0, jumpBuffer: 0, coyote: .1, queuedSlash: 0, hurt: 0, shield: 0, shieldTime: 0, flameBuff: 0, healCooldown: 0, animTime: 0 };
+    return { combatVersion:this.combatVersion,goldAction:this.goldAction,guardBreak:0, x: spawn.x, y: spawn.y - 70, w: 38, h: 70, vx: 0, vy: 0, face: 1, onGround: true, hp: this.stats.hpMax, qi: this.stats.qiMax, invuln: 0, slash: 0, slashDuration: .28, slashCooldown: 0, qiCast: 0, qiCooldown: 0, skillCooldowns: this.cultivation ? [0, 0, 0, 0] : [0, 0], swordQiCost: this.swordQiCost, swordMomentum: 0, momentumAttackId: -1, attackId: 0, combo: 0, lastSlashAt: -10, blocking: false, guardRecovery: false, blockStarted: -10, parryArmed: 0, parryLock: 0, counterWindow: 0, counterAttack: false, blockFlash: 0, dash: 0, dashCooldown: 0, dashDirection: 1, dashCharges:CONTROLLER.gold.dashCharges,
+      dashRefill:0, dashDuration:.2, dashKind:null, dashTravelled:0, jumpCount: 0, jumpBuffer: 0, coyote: .1, queuedSlash: 0, hurt: 0, shield: 0, shieldTime: 0, flameBuff: 0, healCooldown: 0, animTime: 0 };
   }
 
   makeEnemies() {
@@ -966,6 +976,8 @@ class BattleGame {
   clearInput() {
     if(this.combatVersion===3)globalThis.DaoBladeSword.cancel(this);
     this.intents={};
+    this.goldFollow=null; this.goldQiRequest=null; this.goldShot=null;
+    this.dashGhosts=[]; this.player.dashFollowAllowed=false;
     this.skillInput=null; this.guardInput=0;
     const pointers = [...this.touchPointers];
     this.touchPointers.clear(); this.keyboardKeys.clear(); this.keys.clear();
@@ -985,7 +997,10 @@ class BattleGame {
     const { action, button } = pointer;
     if (!this.keyboardKeys.has(action) && ![...this.touchPointers.values()].some(item => item.action === action)) this.keys.delete(action);
     if (this.combatV2 && action === "jump" && !this.keys.has("jump")) CONTROLLER.releaseJump(this.player);
-    if(this.combatVersion===3&&action==="qi"&&!this.keys.has("qi")){if(cancelled)globalThis.DaoBladeSword.cancel(this);else globalThis.DaoBladeSword.release(this);}
+    if(this.combatVersion===3&&action==="qi"&&!this.keys.has("qi")){
+      if(cancelled){this.goldQiRequest=null;this.goldShot=null;delete this.intents.qi;globalThis.DaoBladeSword.cancel(this);}
+      else this.releaseSwordInput();
+    }
     if (action === "block" && !this.keys.has("block")) { this.player.blocking = false; this.player.guardRecovery = false; this.guardInput = 0; }
     this.releaseTouchCapture(button, id);
   }
@@ -1020,7 +1035,7 @@ class BattleGame {
       if (![...this.touchPointers.values()].some(pointer => pointer.action === action)) this.keys.delete(action);
     }
     if (this.combatV2 && action === "jump" && !this.keys.has("jump")) CONTROLLER.releaseJump(this.player);
-    if(this.combatVersion===3&&action==="qi"&&!this.keys.has("qi"))globalThis.DaoBladeSword.release(this);
+    if(this.combatVersion===3&&action==="qi"&&!this.keys.has("qi"))this.releaseSwordInput();
     if (action === "block" && !this.keys.has("block")) { this.player.blocking = false; this.player.guardRecovery = false; this.guardInput = 0; }
   }
 
@@ -1028,7 +1043,7 @@ class BattleGame {
     if (this.disposed || this.finished || this.pause || this.labPending || this.labError) return;
     if(this.combatV2){
       if(action==="interact"){if(!this.swordPractice)this.interactWorld();return;}
-      if(this.combatVersion===3&&action==="qi"){globalThis.DaoBladeSword.charge(this);return;}
+      if(this.combatVersion===3&&action==="qi"){this.pressSwordInput();return;}
       if(action==="jump"&&this.keys.has("down")&&CONTROLLER.drop(this.player,this.platforms))return;
       this.lastActionResult=CONTROLLER.enqueue(this,action);
       return;
@@ -1046,6 +1061,8 @@ class BattleGame {
 
   bindTouch() {
     $$('[data-touch]').forEach(button => {
+      if(button.dataset.touch==="dash_back") button.hidden=!this.goldAction;
+      if(button.dataset.touch==="dash") button.textContent=this.goldAction?"前闪":"闪";
       button.onpointerdown = event => {
         event.preventDefault();
         const action = button.dataset.touch;
@@ -1082,16 +1099,27 @@ class BattleGame {
     this.beginSlash();
   }
 
+  slashBaseDamage() {
+    return (this.stats.attack + (this.slashBonus ?? 0)) * (1 + (this.stats.affixes.attack || 0)/100)
+      * (this.journey ? 1 + (this.lab.training?.sword || 0)*.03 : 1);
+  }
+
   beginSlash() {
     const p = this.player;
-    if(this.combatV2){
+    const front = this.goldAction && this.goldFollow?.kind === "front" &&
+      !this.keys.has("down") && !(p.counterWindow > 0);
+    const directionAtDash = this.goldFollow?.facing;
+    this.goldFollow = null;
+    p.slashVariant = front ? "front_follow" : null;
+    if(front) p.face=directionAtDash;
+    else if(this.combatV2){
       const direction=Number(this.keys.has("right"))-Number(this.keys.has("left"));
       if(direction)p.face=direction;
     }
     p.blocking = false; p.parryArmed = 0;
     p.counterAttack = p.counterWindow > 0;
     p.counterWindow = 0;
-    p.combo = this.elapsed - p.lastSlashAt < .68 ? p.combo % 3 + 1 : 1;
+    p.combo = !front && this.elapsed - p.lastSlashAt < .68 ? p.combo % 3 + 1 : 1;
     p.lastSlashAt = this.elapsed;
     p.slashDuration = this.combatV2?CONTROLLER.config.slash[p.combo-1].duration:p.combo === 3 ? .36 : .28;
     p.slash = p.slashDuration;
@@ -1099,7 +1127,7 @@ class BattleGame {
     p.queuedSlash = 0;
     if(this.combatVersion===3)globalThis.DaoBladeSword.beginStrike(this);
     p.attackId += 1;
-    this.emitBattleEvent("slash_started", { action_id: "slash", attack_id: p.attackId, combo: p.combo, phase: "windup" });
+    this.emitBattleEvent("slash_started", { action_id: "slash", attack_id: p.attackId, combo: p.combo, phase: "windup", outcome:p.slashVariant });
     p.vx += p.face * (p.combo === 3 ? 105 : 48);
     this.burst(p.x + p.w / 2 + p.face * 28, p.y + 34, elementColor(this.stats.primary), p.counterAttack ? 14 : 5);
   }
@@ -1129,9 +1157,19 @@ class BattleGame {
     if (this.guardInput && !this.blockInputBlocked()) this.beginBlock(true);
   }
 
-  dash() {
+  dash(kind = "front") {
     const p = this.player;
-    if(this.combatV2&&CONTROLLER.permit(p,"dash").status!=="accepted")return;
+    if(this.combatV2&&CONTROLLER.permit(p,kind==="back"?"dash_back":"dash").status!=="accepted")return;
+    if(this.goldAction){
+      if(p.dashCharges===CONTROLLER.gold.dashCharges)p.dashRefill=CONTROLLER.gold.dashRecovery;
+      p.dashCharges--;
+      p.blocking=false; p.parryArmed=0; p.slash=0; p.queuedSlash=0; p.lastSlashAt=-10;
+      p.dashKind=kind; p.dashDirection=kind==="back"?-p.face:p.face;
+      p.dash=p.dashDuration=CONTROLLER.gold.dashDuration;
+      p.dashTravelled=0; p.dashFollowAllowed=true; p.nextDashGhost=12; p.dashGhostCount=0; p.vy=Math.min(0,p.vy);
+      this.emitBattleEvent("skill_detail",{action_id:"dash_"+kind,outcome:"started",amount:p.dashCharges});
+      return;
+    }
     if (p.dashCooldown > 0 || p.dash > 0 || p.hurt > 0 || p.qiCast > 0 || (p.slash > 0 && (p.combo === 3 || p.slash > .12))) return;
     p.blocking = false; p.parryArmed = 0; p.slash = 0; p.queuedSlash = 0;
     p.dash = .2; p.dashCooldown = .88; p.dashDirection = (this.keys.has("right") ? 1 : 0) - (this.keys.has("left") ? 1 : 0) || p.face;
@@ -1139,8 +1177,71 @@ class BattleGame {
     this.burst(p.x + p.w / 2, p.y + p.h / 2, elementColor(this.stats.primary), 9);
   }
 
+  finishGoldDashStep(player, distance, dt) {
+    const p = player;
+    p.dashTravelled += distance;
+    p.dash=Math.max(0,p.dash-dt);
+    if(p.dash<=1e-8) {
+      if(p.dashFollowAllowed)
+        this.goldFollow={kind:p.dashKind,facing:p.face,expires:this.elapsed+CONTROLLER.gold.followWindow};
+      p.dash=0; p.vx=0;
+      this.emitBattleEvent("skill_detail",{action_id:"dash_"+p.dashKind,outcome:"completed",amount:p.dashTravelled});
+    }
+    if (distance > 0 && p.dashTravelled >= p.nextDashGhost && p.dashGhostCount < 3) {
+      p.dashGhostCount++; p.nextDashGhost += 36;
+      if(feedback.particles!==false && !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+        const state=globalThis.DaoBladeActions?.createActionState({...p,dash:Math.max(p.dash,.001)});
+        if(state) {
+          this.dashGhosts=(this.dashGhosts||[]).filter(ghost=>ghost.expires>this.elapsed).slice(-5);
+          this.dashGhosts.push({state,expires:this.elapsed+.12});
+        }
+      }
+    }
+  }
+
+  pressSwordInput() {
+    const p=this.player;
+    if(this.goldAction && p.dashFollowAllowed && p.dash>0 && p.dashKind==="back" && p.dash<=CONTROLLER.gold.prebuffer+1e-8) {
+      this.goldQiRequest ??= {released:false};
+      return;
+    }
+    const follow=this.goldAction && this.goldFollow?.kind==="back" ? this.goldFollow : null;
+    globalThis.DaoBladeSword.charge(this,follow);
+    if(this.swordCharge && follow) this.goldFollow=null;
+  }
+
+  releaseSwordInput() {
+    if(this.goldQiRequest) this.goldQiRequest.released=true;
+    else globalThis.DaoBladeSword.release(this);
+  }
+
+  beginBufferedGoldQi() {
+    const pending = this.goldQiRequest;
+    this.goldQiRequest=null;
+    if (this.goldFollow?.kind!=="back") return;
+    this.pressSwordInput();
+    if(pending.released) this.releaseSwordInput();
+  }
+
+  launchGoldQi() {
+    const p=this.player, shot=this.goldShot;
+    this.goldShot=null;
+    if(!shot) return;
+    const {charged,follow}=shot, cost=p.swordQiCost+(charged?8:0);
+    if(p.qi<cost) return;
+    const facing=follow?.facing ?? p.face;
+    p.face=facing; p.qi-=cost; p.qiCooldown=.65*this.stats.cooldown;
+    p.skillPose=null; p.qiCast=.25; p.castDuration=.25; p.qiVariant=follow?"back_follow":null;
+    const width=30, x=p.x+(facing>0 ? p.w : -width);
+    this.projectiles.push({type:"goldQi",owner:"player",x,y:p.y+25,w:width,h:20,
+      vx:facing*640,vy:0,damage:this.slashBaseDamage()*CONTROLLER.gold.qiScale,remaining:CONTROLLER.gold.qiRange,
+      life:1,charged});
+    this.emitBattleEvent("skill_detail",{action_id:"gold_qi",outcome:follow?"back_follow":charged?"charged":"tap",amount:cost});
+  }
+
   swordQi() {
     const p = this.player;
+    if(this.goldAction) return this.launchGoldQi();
     if (p.qi < (p.swordQiCost??20) || p.qiCooldown > 0 || p.dash > 0 || p.hurt > 0 || p.blocking || p.slash > 0) return;
     const charged=this.combatVersion===3&&this.swordRelease;this.swordRelease=false;
     const cost = (p.swordQiCost??20) + (charged?8:0);
@@ -1381,7 +1482,12 @@ class BattleGame {
     if (p.skillGuard > 0) { p.skillGuard = Math.max(0, p.skillGuard - dt); if (p.skillGuard === 0) { p.skillParry = false; if (!this.keys.has("block")) p.blocking = false; } }
     p.counterWindow = Math.max(0, p.counterWindow - dt); p.queuedSlash = Math.max(0, p.queuedSlash - dt);
     p.jumpBuffer = Math.max(0, p.jumpBuffer - dt); p.dashCooldown = Math.max(0, p.dashCooldown - dt);
-    p.dash = Math.max(0, p.dash - dt); p.hurt = Math.max(0, p.hurt - dt);
+    if(this.goldAction){
+      CONTROLLER.advanceDashCharges(p,dt);
+      if(this.goldFollow && this.goldFollow.expires < this.elapsed) this.goldFollow=null;
+    }else p.dash = Math.max(0, p.dash - dt);
+    if(!p.qiCast)p.qiVariant=null;
+    p.hurt = Math.max(0, p.hurt - dt);
     // Only resume a held guard interrupted by damage; never re-arm perfect parry.
     if (p.guardRecovery && p.hurt <= 0) {
       p.guardRecovery = false;
@@ -1390,7 +1496,9 @@ class BattleGame {
     if(this.combatV2){
       p.guardBreak=Math.max(0,(p.guardBreak||0)-dt);
       this.regenDelay=Math.max(0,this.regenDelay-dt);
+      if(this.goldAction && this.goldQiRequest && p.dash<=0) this.beginBufferedGoldQi();
       CONTROLLER.consume(this,dt);
+      if(this.goldAction && !this.intents.qi && !p.qiCast) this.goldShot=null;
     }else this.flushGuardInput();
     p.shieldTime = Math.max(0, p.shieldTime - dt); if (!p.shieldTime) { p.shield = 0; p.skillShieldCounter = false; }
     p.flameBuff = Math.max(0, p.flameBuff - dt); p.healCooldown = Math.max(0, p.healCooldown - dt);
@@ -1401,10 +1509,12 @@ class BattleGame {
       p.qi = Math.min(this.stats.qiMax, p.qi + this.stats.qiRegen * dt);
     const move = (this.keys.has("right") ? 1 : 0) - (this.keys.has("left") ? 1 : 0);
     if (move && p.dash <= 0 && p.slash <= 0 && p.hurt <= 0 && (!p.blocking||this.combatV2)
-        && this.swordCast?.skill.id !== "retreat_slash") p.face = move;
+        && this.swordCast?.skill.id !== "retreat_slash"
+        && !(p.qiCast>0&&p.qiVariant==="back_follow")) p.face = move;
     if(!this.combatV2)this.flushSkillInput(dt);
     if (p.hurt > 0) p.vx *= Math.pow(.02, dt);
-    else if (p.dash > 0) p.vx = p.dashDirection * 570;
+    else if (p.dash > 0) p.vx = p.dashDirection * (this.goldAction ?
+      CONTROLLER.gold.dashSpeed * Math.min(1,p.dash/dt) : 570);
     else {
       const speed = this.stats.speed * (p.slowTime > 0 ? .7 : 1) * (this.swordCharge ? .5 : 1);
       const target = p.blocking || p.qiCast > 0 ? move * speed * .35 : move * speed;
@@ -1413,6 +1523,7 @@ class BattleGame {
     }
     p.vy += (this.combatV2?CONTROLLER.config.gravity:1250) * dt;
     const wasGrounded = p.onGround;
+    const xBeforeDash=p.x;
     if(this.combatV2)CONTROLLER.physics(p,this.platforms,dt,this.worldWidth);
     else {
     p.x = clamp(p.x + p.vx * dt, 0, this.worldWidth - p.w);
@@ -1425,6 +1536,7 @@ class BattleGame {
       }
     }
     }
+    if(this.goldAction && p.dash > 0) this.finishGoldDashStep(p,Math.abs(p.x-xBeforeDash),dt);
     p.coyote = p.onGround ? .11 : wasGrounded && !p.dropPlatform ? .11 : Math.max(0, p.coyote - dt);
     this.tryJump();
     this.hazardTimer = Math.max(0, this.hazardTimer - dt);
@@ -1465,8 +1577,8 @@ class BattleGame {
       const finishingTarget = this.woodFirePrototype ? this.burningBranchTarget(targets) : null;
       targets.forEach(e => {
         e.lastHit = p.attackId;
-        let damage = (this.stats.attack + (this.slashBonus??0)) * [1, 1, 1.12, 1.34][p.combo] * (1 + (this.stats.affixes.attack || 0) / 100)
-          * (this.journey?1+(this.lab.training?.sword||0)*.03:1);
+        const multiplier = this.goldAction && p.combo === 3 ? CONTROLLER.gold.finisherScale : [1,1,1.12,1.34][p.combo];
+        let damage = this.slashBaseDamage() * multiplier;
         const crit = Math.random() < this.stats.crit;
         if (crit) damage *= 1.75;
         const slashDamage = damage * (p.counterAttack ? 1.35 : 1) * (p.nextSlashBuff ? 1.35 : 1);
@@ -1709,9 +1821,39 @@ class BattleGame {
     this.projectiles.push({ type, owner: "enemy", source_id: enemy.id, x: enemy.x + enemy.w / 2, y: wave ? this.floorY - 28 : enemy.y + enemy.h * .35, vx: direction * (wave ? 360 : type === "fireball" ? 285 : 260), vy: type === "fireball" ? -45 : 0, gravity: type === "fireball" ? 95 : 0, w: wave ? 46 : 20, h: wave ? 28 : 18, damage: enemy.kind === "boss" ? 18 : 10, life: wave ? 2.2 : 3, maxLife: wave ? 2.2 : 3, color: this.element.color });
   }
 
+  updateGoldQi(shot,dt) {
+    const travel=Math.sign(shot.vx)*Math.min(shot.remaining,Math.abs(shot.vx)*dt);
+    const walls=this.platforms.filter(platform=>["solid","floor"].includes(platform.collision));
+    const contact=CONTROLLER.firstContact(shot,travel,walls,this.enemies);
+    shot.x+=contact ? Math.sign(shot.vx)*contact.offset : travel;
+    shot.remaining-=Math.abs(travel);
+    if(!contact) {
+      if(shot.remaining<=1e-8) shot.life=0;
+      return;
+    }
+    shot.life=0;
+    if(contact.wall) return;
+    const enemy=contact.object;
+    globalThis.DaoBladeSword.gainMomentum(this);
+    this.hitEnemy(enemy,shot.damage,false,false,"gold_qi","metal");
+    if(enemy.dead) return;
+    enemy.goldVulnerableUntil=this.elapsed+CONTROLLER.gold.vulnerability;
+    this.emitBattleEvent("skill_detail",{action_id:"gold_qi",target_id:enemy.id,outcome:"vulnerable",
+      amount:CONTROLLER.gold.vulnerability,position:[enemy.x+enemy.w/2,enemy.y]});
+    if(shot.charged) {
+      CONTROLLER.applyGoldBurn(enemy,CONTROLLER.gold.burnDuration);
+      this.emitBattleEvent("skill_detail",{action_id:"gold_qi",target_id:enemy.id,outcome:"ignited",
+        amount:CONTROLLER.gold.burnDuration,position:[enemy.x+enemy.w/2,enemy.y]});
+    }
+  }
+
   updateProjectiles(dt) {
     for (const shot of this.projectiles) {
       if (this.finished) break;
+      if(shot.type==="goldQi") {
+        this.updateGoldQi(shot,dt);
+        continue;
+      }
       shot.vy += (shot.gravity || 0) * dt;
       const oldShotX=shot.x;
       shot.x += shot.vx * dt; shot.y += shot.vy * dt; shot.life -= dt;
@@ -1807,6 +1949,16 @@ class BattleGame {
       if (kind === "slash" && p.flameBuff > 0) { enemy.burn = Math.max(enemy.burn, 2.5); p.flameBuff = 0; }
     }
     if(this.journey&&!dot&&kind==="slash"&&(this.lab.minds.includes("zhen")||this.cultivation&&this.lab.palace==="zhen"))enemy.x=clamp(enemy.x+p.face*(enemy.kind==="boss"?1+(this.cultivation?1:this.journeyMindLevel("zhen")):6+4*(this.cultivation?1:this.journeyMindLevel("zhen"))),40,this.worldWidth-80);
+    const finisher = this.goldAction && kind==="slash" && p.combo===3;
+    const lightWave = kind==="gold_qi";
+    const markUsed = this.goldAction && kind==="slash" && !dot && enemy.goldVulnerableUntil > this.elapsed+1e-8;
+    if(markUsed){
+      enemy.goldVulnerableUntil=0;
+      damage*=1+CONTROLLER.gold.vulnerabilityBonus;
+      this.emitBattleEvent("skill_detail",{action_id:"slash",target_id:enemy.id,outcome:"vulnerability_used",
+        amount:CONTROLLER.gold.vulnerabilityBonus,position:[enemy.x+enemy.w/2,enemy.y]});
+    }
+    const visualMetal = this.goldAction && ["slash","gold_qi","journey_metal_thrust","journey_fire_brand","journey_retreat_slash"].includes(kind);
     const branchFinished = finishBurningBranch && this.burningBranches?.delete(enemy.id);
     if (branchFinished) {
       this.burningBranchAttackId = p.attackId;
@@ -1818,11 +1970,14 @@ class BattleGame {
     if (this.lab) this.labMetrics[kind === "lab_burn" ? "burn" : kind === "lab_burst" ? "burst" : "direct"] += damage;
     // Actual damage starts local engagement; an unhit encounter keeps its original notice range.
     if(damage>0&&enemy.kind!=="dummy")enemy.engaged=true;
-    enemy.hp -= damage; enemy.hurt = .16; this.burst(enemy.x + enemy.w / 2, enemy.y + enemy.h / 2, crit ? "#fff0a5" : this.element.color, dot ? 0 : crit ? 12 : 6);
+    enemy.hp -= damage;
+    if(!lightWave) enemy.hurt = .16;
+    this.burst(enemy.x+enemy.w/2,enemy.y+enemy.h/2,visualMetal?"#fff0bb":crit?"#fff0a5":this.element.color,
+      dot?0:lightWave?3:finisher||crit?12:6);
     this.emitBattleEvent("enemy_hit", { element: skillElement || this.stats.primary, target_id: enemy.id, action_id: kind, attack_id: kind === "slash" ? p.attackId : 0,
       phase: "impact", position: [enemy.x + enemy.w / 2, enemy.y + enemy.h / 2], amount: damage, critical: crit, periodic: dot, combo: kind === "slash" ? p.combo : 0,
-      outcome: branchFinished ? "wood_fire_finish" : null });
-    if (!dot) { this.hitStop = Math.max(this.hitStop, .026); this.screenShake = Math.max(this.screenShake, .11); }
+      outcome: branchFinished ? "wood_fire_finish" : finisher ? "gold_finisher" : visualMetal ? "gold_metal" : null });
+    if (!dot && !lightWave) { this.hitStop = Math.max(this.hitStop, .026); this.screenShake = Math.max(this.screenShake, .11); }
     if (enemy.hp <= 0) {
       if (enemy.kind === "dummy") { enemy.hp = enemy.maxHp; return; }
       enemy.dead = true;
@@ -1834,7 +1989,9 @@ class BattleGame {
 
   damagePlayer(amount, sourceX, sourceId = "environment", actionId = "hazard", damage = {}) {
     const p = this.player;
-    if (this.finished || p.invuln > 0 || (p.dash > .08 && p.dash <= .2)) return;
+    const dashSafe = this.goldAction ? p.dash > 0 && p.dashDuration-p.dash < CONTROLLER.gold.dashSafe
+      : p.dash > .08 && p.dash <= .2;
+    if (this.finished || p.invuln > 0 || dashSafe) return;
     const attackFromFront = Math.sign(sourceX - (p.x + p.w / 2)) === p.face;
     let guardBroken=false;
     const guardable=!this.combatV2||(damage.guardable??sourceId!=="environment");
@@ -1893,6 +2050,7 @@ class BattleGame {
     this.skillInput=null; this.guardInput=0;
     p.guardRecovery = Boolean(heldGuard); p.parryArmed = 0;
     if(this.combatV2)this.intents={};
+    this.goldFollow=null; this.goldQiRequest=null; this.goldShot=null;
     p.hurt = Math.max(.2,p.guardBreak||0); p.queuedSlash = 0; p.jumpBuffer = 0; p.slash = 0; p.dash = 0; p.qiCast = 0; p.blocking = false; p.skillGuard = 0; p.skillParry = false;
     this.emitBattleEvent("player_hurt", { source_id: sourceId, target_id: "player", action_id: actionId, element: this.realmKey, phase: "impact", amount });
     if (p.hp <= 0) this.finish(false);
@@ -2132,6 +2290,11 @@ class BattleGame {
     const route=$("#route-readout");if(route){route.hidden=!this.journey;route.textContent=this.journey?this.journeyRouteReadout():"";}
     const markedTarget=this.nearestEnemy();
     if (this.lab) $("#skill-hud").textContent = `${this.lab.skill.enabled ? "Q " + (this.lab.skill.focus ? "聚焰" : "离火留痕") + (this.lab.skill.burst ? " · E引爆" : this.lab.skill.cycle ? " · E回火" : "") : "核心未连接 · 技能停用"} · Q ${this.player.skillCooldowns[0].toFixed(1)}s${(this.lab.skill.burst||this.lab.skill.cycle)?" / E "+this.player.skillCooldowns[1].toFixed(1)+"s":""} · 护盾${Math.ceil(this.player.shield)} · 近敌火痕 ${markedTarget?.labMarks || 0}/3 · 直伤${Math.round(this.labMetrics.direct)} / 灼烧${this.labMetrics.burn} / 引爆${this.labMetrics.burst}`;
+    const dashHud=$("#hud-dash");
+    if(dashHud){
+      dashHud.hidden=!this.goldAction;
+      if(this.goldAction)dashHud.textContent=this.goldDashHud();
+    }
     if(this.journey)$("#skill-hud").textContent=this.lab.skills.map((s,i)=>s?`${globalThis.DaoBladeKeyLabel(i)} ${s.name}(${s.element}) ${i===3?this.player.swordMomentum+"/100":this.player.skillCooldowns[i].toFixed(1)+"s"}`:`${globalThis.DaoBladeKeyLabel(i)}停用`).join(" · ")+` · 心法${this.lab.minds.join("/")||"无"} · 护盾${Math.ceil(this.player.shield)}`;
   }
 
@@ -2211,7 +2374,16 @@ class BattleGame {
       ctx.textAlign = "left";
     }
     this.enemies.forEach(enemy => {
-      if (!enemy.dead) this.drawEnemy(ctx, enemy);
+      if (!enemy.dead) {
+        this.drawEnemy(ctx, enemy);
+        if(this.goldAction && enemy.goldVulnerableUntil > this.elapsed) {
+          const x=Math.round(enemy.x+enemy.w/2+12), y=Math.round(enemy.y-18);
+          ctx.fillStyle="#211923"; ctx.fillRect(x-7,y-6,14,12);
+          ctx.strokeStyle="#ffdf92"; ctx.lineWidth=2;
+          ctx.beginPath(); ctx.moveTo(x-5,y+4); ctx.lineTo(x-1,y-4); ctx.lineTo(x+1,y);
+          ctx.lineTo(x+5,y-4); ctx.stroke();
+        }
+      }
       else this.enemyArt?.draw(ctx, this.realmKey, this.enemyArt.states.get(enemy.id));
     });
     if (this.thrustDemoFacing) this.drawThrustPracticeGuide(ctx);
@@ -2224,6 +2396,14 @@ class BattleGame {
     });
     this.particles.forEach(particle => { ctx.globalAlpha = clamp(particle.life * 2, 0, 1); ctx.fillStyle = particle.color; ctx.fillRect(Math.round(particle.x), Math.round(particle.y), 4, 4); }); ctx.globalAlpha = 1;
     if(this.combatVersion===3)globalThis.DaoBladeSword.draw(this,ctx);
+    if(this.goldAction && feedback.particles!==false) {
+      for(const ghost of this.dashGhosts||[]) if(ghost.expires>this.elapsed) {
+        ctx.save();
+        ctx.globalAlpha=.27*(ghost.expires-this.elapsed)/.12;
+        this.characterArt?.drawState(ctx,ghost.state,"#e2d6a8",this.lab?.cosmetic||"plain",{ghost:true});
+        ctx.restore();
+      }
+    }
     this.drawPlayer(ctx, this.player);
     if(feedback.particles!==false)this.fx?.draw(ctx);
     this.feedbackLayer?.draw(ctx);
@@ -2306,12 +2486,18 @@ class BattleGame {
     for (let x = platform.x + 12; x < platform.x + platform.w; x += 32) { ctx.fillStyle = "rgba(0,0,0,.22)"; ctx.fillRect(x, platform.y + 18, 14, 6); }
   }
 
+  goldDashHud() {
+    const p=this.player;
+    return "闪避 " + "◆".repeat(p.dashCharges) + "◇".repeat(CONTROLLER.gold.dashCharges-p.dashCharges)
+      + (p.dashRefill>0 ? " · "+p.dashRefill.toFixed(1)+"秒" : "");
+  }
+
   drawPlayer(ctx, p) {
     const skillView = this.combatVersion === 3 && p === this.player
       ? (globalThis.DaoBladeSword?.cultivationAction?.(this) ?? globalThis.DaoBladeSword?.liAction?.(this)) : null;
     const actionState = globalThis.DaoBladeActions?.createActionState(p, skillView);
-    if(feedback.particles!==false)this.fx?.drawAction(ctx,actionState,this.stats.primary);
-    if (actionState && this.characterArt?.drawState(ctx, actionState, elementColor(this.stats.primary), this.lab?.cosmetic||"plain", {trails:feedback.particles!==false})) {
+    if(feedback.particles!==false&&!this.goldAction)this.fx?.drawAction(ctx,actionState,this.stats.primary);
+    if (actionState && this.characterArt?.drawState(ctx, actionState, elementColor(this.stats.primary), this.lab?.cosmetic||"plain", {trails:feedback.particles!==false,fx:this.fx})) {
       const x = Math.round(p.x), y = Math.round(p.y);
       if (p.shield > 0) {
         ctx.strokeStyle = "#dfad4c"; ctx.lineWidth = 3;
@@ -2488,7 +2674,16 @@ class BattleGame {
   drawProjectile(ctx, shot) {
     const x = Math.round(shot.x), y = Math.round(shot.y); const facing = shot.vx >= 0 ? 1 : -1;
     ctx.save(); ctx.translate(x, y); if (facing < 0) ctx.scale(-1, 1);
-    if (shot.type === "swordQi") {
+    if(shot.type==="goldQi"){
+      if(facing<0)ctx.translate(-shot.w,0);
+      ctx.fillStyle="#645448";
+      ctx.beginPath();ctx.moveTo(-13,10);ctx.lineTo(14,4);ctx.lineTo(30,10);ctx.lineTo(13,15);ctx.closePath();ctx.fill();
+      ctx.fillStyle="#eac785";ctx.fillRect(0,8,24,5);
+      ctx.fillStyle="#fff8e2";ctx.fillRect(4,9,25,2);
+      if(shot.charged){
+        ctx.fillStyle="#f58c57";ctx.fillRect(-7,12,4,2);ctx.fillRect(-13,6,2,2);
+      }
+    } else if (shot.type === "swordQi") {
       ctx.globalAlpha = .24; ctx.fillStyle = shot.color; ctx.fillRect(-30, 4, 62, 12); ctx.globalAlpha = 1;
       ctx.fillStyle = "#f4fbff"; ctx.fillRect(2, 7, 43, 5); ctx.fillStyle = shot.color; ctx.fillRect(-10, 4, 47, 3); ctx.fillRect(-20, 15, 50, 3);
       ctx.fillStyle = "rgba(255,255,255,.75)"; ctx.fillRect(-42, 9, 28, 2);

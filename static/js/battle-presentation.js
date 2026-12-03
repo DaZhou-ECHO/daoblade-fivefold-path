@@ -4,7 +4,8 @@
   function hash(text) { let n=2166136261; for(const c of String(text)) n=Math.imul(n^c.charCodeAt(0),16777619); return n>>>0; }
   function random(seed) { let n=hash(seed); return () => { n=(n+0x6d2b79f5)|0; let t=Math.imul(n^(n>>>15),1|n);t^=t+Math.imul(t^(t>>>7),61|t);return ((t^(t>>>14))>>>0)/4294967296; }; }
   function profile(e) {
-    if(e.periodic)return {stop:0,shake:0};
+    if(e.periodic || e.action_id==="gold_qi")return {stop:0,shake:0};
+    if(e.type==="enemy_hit"&&e.outcome==="gold_finisher")return {stop:.05,shake:2};
     if(e.type==='player_parried')return {stop:.06,shake:2};
     if(e.type==='enemy_hit')return {stop:e.critical?.05:e.combo===3?.04:.026,shake:e.critical||e.combo===3?2:1};
     return {stop:0,shake:e.type==='player_hurt'?2:0};
@@ -19,7 +20,7 @@
         if(e.sequence<=(seen.get(e.battle_id)||0))return null;
         seen.set(e.battle_id,e.sequence);if(seen.size>16)seen.delete(seen.keys().next().value);
         const p=profile(e);
-        if(e.periodic)return p;
+        if(e.periodic || e.action_id==="gold_qi")return p;
         if(p.shake){shakeUntil=time+.11;amplitude=Math.min(3,Math.max(amplitude,p.shake));}
         if(['enemy_hit','player_hurt'].includes(e.type)) {
           impacts.set(e.target_id,{at:time,direction:direction===1||direction===-1?direction:(hash(e.id||e.sequence)&1)?1:-1});

@@ -26,7 +26,8 @@
       phase = progress >= 1 ? "complete" : "visual";
     } else if (["qi", "dash", "hurt"].includes(action)) {
       const remaining = { qi: player.qiCast, dash: player.dash, hurt: player.hurt }[action];
-      progress = clamp01(1 - number(remaining) / (action === "qi" ? number(player.castDuration,.25) : action==="hurt"&&player.guardBreak>0?.45:.2));
+      progress = clamp01(1 - number(remaining) / (action === "qi" ? number(player.castDuration,.25)
+        : action === "dash" ? number(player.dashDuration,.2) : player.guardBreak>0?.45:.2));
     } else if (action === "jump" || action === "fall") {
       progress = clamp01(action === "jump" ? 1 + number(player.vy) / 500 : number(player.vy) / 500);
       phase = "airborne";
@@ -40,6 +41,9 @@
       : liPhase === "release" ? skillView.liFacing ?? player.face : player.face;
     return Object.freeze({
       version: 1, action_id: action, phase, progress,
+      ...(player.goldAction && { gold_action:true,
+        action_variant:action === "dash" ? player.dashKind
+          : action === "slash" ? player.slashVariant : action === "qi" ? player.qiVariant : null }),
       ...(liPhase && {skill_phase:liPhase, skill_progress:clamp01(number(skillView.liProgress))}),
       ...(castPhase && {skill_phase:castPhase, skill_progress:clamp01(number(skillView.castProgress))}),
       facing: facing < 0 ? -1 : 1,

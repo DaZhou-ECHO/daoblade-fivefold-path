@@ -193,6 +193,7 @@ def compile_build(state, capacity):
         "bead_stats": {key: round(value, 4) for key, value in stats.items()},
         "bead_catalog": catalog, "set_progress": sets, "skill_unlocks": unlocks, "skills": skills,
         "combat_version": 3, "campaign": True, "ruleset_id": state["ruleset_id"],
+        **({"action_profile": "gold_fire_v1"} if pair == METAL_FIRE and build["confirmed"] else {}),
         "used": len(sockets), "capacity": capacity, "rank": state["rank"], "combo": None,
         "connected": [], "inactive": {}, "minds": [], "mind_levels": {},
         "effective_bead_ids": sorted(sockets), "training": deepcopy(state["training"]),

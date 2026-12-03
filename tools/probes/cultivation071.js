@@ -132,6 +132,47 @@ async function checkCultivation071(older) {
     await until(async () => (await read()).compiled.skills[0]?.id === 'metal_thrust', 'slot not equipped');
     if (!older && !touch) {
       const beforeDemo = await read();
+      // A deterministic short replay on the real browser canvas. The movement and
+      // hit values below come from the same runtime that runs formal trials.
+      check(beforeDemo.compiled.action_profile==="gold_fire_v1", "gold action profile is available");
+      await DaoBladeCharacterArt.renderer.load();
+      const goldCanvas=document.createElement("canvas");
+      const gold=DaoBladeCreateSwordPractice(beforeDemo.compiled,goldCanvas);
+      const events=[];
+      gold.events.subscribe(event=>events.push(event));
+      gold.stats.crit=0;
+      const p=gold.player;
+      const advance=seconds=>{
+        for(let t=0;t<seconds-1e-8;t+=1/120)gold.advanceBattleFrame(Math.min(1/120,seconds-t));
+      };
+      window.__goldActionShots=[];
+      const shot=name=>{
+        gold.draw();
+        if(innerWidth>=900)window.__goldActionShots.push({name,png:goldCanvas.toDataURL("image/png")});
+      };
+      const play=code=>gold.keyDown(new KeyboardEvent("keydown",{code}));
+      const release=code=>gold.keyUp(new KeyboardEvent("keyup",{code}));
+      play("KeyC");advance(.1);shot("back-dash");release("KeyC");
+      play("KeyL");release("KeyL");advance(.30);
+      check(events.some(event=>event.action_id==="gold_qi"&&event.outcome==="back_follow"),"back dash to tap");
+      check(events.filter(event=>event.type==="enemy_hit"&&event.action_id==="gold_qi").length===1,"one wave target");
+      check(gold.enemies[0].goldVulnerableUntil>gold.elapsed,"visible gold marker");
+      shot("vulnerability");
+      play("ShiftLeft");release("ShiftLeft");advance(.09);shot("front-dash");
+      play("KeyJ");release("KeyJ");advance(.14);shot("lunge");
+      advance(.34);
+      check(events.some(event=>event.action_id==="slash"&&event.outcome==="front_follow"),"front dash to first cut");
+      check(events.some(event=>event.outcome==="vulnerability_used"),"first sword consumes mark");
+      play("KeyJ");release("KeyJ");advance(.40);
+      play("KeyJ");release("KeyJ");advance(.19);shot("finisher");
+      check(events.some(event=>event.type==="slash_started"&&event.combo===3),"third cut reaches recovery");
+      advance(.75);
+      play("KeyL");advance(.47);release("KeyL");advance(.22);
+      check(events.some(event=>event.action_id==="gold_qi"&&event.outcome==="ignited"),"full charge adds a fire sprite");
+      shot("fire-status");
+      proof.goldAction=events.filter(event=>event.type==="skill_detail"||event.type==="slash_started").map(
+        ({action_id,outcome,amount,combo,time})=>({action_id,outcome,amount,combo,time}));
+      gold.destroy();
       const first = document.querySelector('[data-cultivation-skill="metal_thrust"]');
       first.click();
       const dialog = $('cultivation-skill-dialog');

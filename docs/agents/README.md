@@ -6,6 +6,7 @@
 
 | 任务ID | 任务目标 | 状态 | 当前接续Agent | 分支/基线 | 最新交接链接 | 依赖或阻塞 |
 |---|---|---|---|---|---|---|
+| 078-gold-action-cycle | 金火三连、前后闪、剑气与动作表现 | 待验收 | agent-20261203-2103-gold-recovery | work/078-gold-action-cycle / e9cb71f | [交接](078-gold-action-cycle/agents/agent-20261203-2103-gold-recovery/HANDOFF.md) | 六项已接续，自动验收通过，真人手感待验 |
 | 077-three-skills | 金火三招距离、目标与退步深化 | 待验收 | agent-20261203-1245-three | work/077-three-skills / f22dba7 | [交接](077-three-skills/agents/agent-20261203-1245-three/HANDOFF.md) | 隔离工作树，自动检查通过，真人待验 |
 | 076-gold-fire-skill-depth | 金主火副四槽深化 | 待接手 | agent-20261203-0908-thrust | work/076-gold-fire-skill-depth / b01e09f | [交接](076-gold-fire-skill-depth/agents/agent-20261203-0908-thrust/HANDOFF.md) | 第 2 轮已通过；接续第 3 轮熔锋 |
 | 075-sword-skill-showcase | 金火剑诀与试招展示 | 待验收 | agent-20261202-2151-showcase | work/075-sword-skill-showcase / 661b32f | [交接](075-sword-skill-showcase/agents/agent-20261202-2151-showcase/HANDOFF.md) | Chrome 四招实证通过，真人待验 |

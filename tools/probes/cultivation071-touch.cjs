@@ -8,6 +8,7 @@ module.exports = async function cultivationTouch071({call, evaluate, key, pause}
       pointers:[...game.touchPointers.values()].map(pointer => pointer.action),
       cast:game.swordCast?.skill.id ?? null, cooling:p.qiCast, last:game.lastActionResult,
       pending:Object.keys(game.intents), hits:events.hits, touches:events.touches,
+      goldAction:game.goldAction, charges:p.dashCharges, dash:p.dash, dashKind:p.dashKind, face:p.face,
       ultimateLabel:document.querySelector('[data-touch="ultimate"]').textContent};
   })()`);
   async function waitFor(predicate, label) {
@@ -24,7 +25,8 @@ module.exports = async function cultivationTouch071({call, evaluate, key, pause}
       inViewport:b.left >= -.5 && b.top >= -.5 && b.right <= innerWidth + .5 && b.bottom <= innerHeight + .5,
       reachable:document.elementFromPoint(x,y)?.closest('[data-touch]') === button};
   })`);
-  assert(layout.length === 13 && layout.every(button =>
+  const goldTouch=(await read()).goldAction;
+  assert(layout.length === (goldTouch ? 14 : 13) && layout.every(button =>
     button.inViewport && button.reachable && button.width >= 44 && button.height >= 44),
   'formal touch targets missing, obscured or undersized: ' + JSON.stringify(layout));
   const point = (action, id) => {
@@ -97,6 +99,17 @@ module.exports = async function cultivationTouch071({call, evaluate, key, pause}
     'missing trusted cancellation on movement');
   assert(hitCount(done, 'journey_retreat_slash') === 1 && hitCount(done, 'journey_sword_ultimate') === 1,
     'one direct hit per recorded cast');
+  if(goldTouch){
+    const back=point('dash_back',4), front=point('dash',5), before=await read();
+    await send('touchStart',back);
+    await waitFor(s=>s.dashKind==='back'&&s.charges===before.charges-1&&s.face===before.face,'back touch uses shared charge');
+    await send('touchEnd');
+    await waitFor(s=>clean(s)&&s.dash===0,'back touch ends and clears');
+    await send('touchStart',front);
+    await waitFor(s=>s.dashKind==='front'&&s.charges===before.charges-2,'front touch uses same stock');
+    await send('touchEnd');
+    await waitFor(s=>clean(s)&&s.dash===0,'front touch ends and clears');
+  }
   await send('touchStart', right);
   await waitFor(s => s.pointers.includes('right'), 'held movement before returning to village');
   const returned = await evaluate(`(() => {
@@ -121,5 +134,6 @@ module.exports = async function cultivationTouch071({call, evaluate, key, pause}
     momentum:{before:low.momentum, seeded:100, after:spent.momentum},
     viewport:await evaluate('[innerWidth, innerHeight, devicePixelRatio]'),
     chrome:await evaluate('navigator.userAgent'),
-    passed:['movement-plus-third', 'independent-release', 'ultimate-gate-and-hit', 'touchcancel', 'pause-resume', 'return-and-restore']};
+    passed:['movement-plus-third', 'independent-release', 'ultimate-gate-and-hit', 'touchcancel', 'pause-resume', 'return-and-restore',
+      ...(goldTouch ? ['front-and-back-dash-touch'] : [])]};
 };
