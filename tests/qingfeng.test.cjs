@@ -100,10 +100,12 @@ test("third recovery accepts guard and both first and third discard a queued sla
     const {game,events}=encounter();
     first(game);
     for(let i=1;i<stage;i++)next(game);
-    wait(game,()=>controller.phase(game.player)==="active");
-    step(game,.07);
-    if(controller.phase(game.player)==="active")game.performAction("slash");
-    wait(game,()=>controller.phase(game.player)==="recovery");
+    const p=game.player, form=controller.formFor(p);
+    wait(game,()=>p.slashDuration-p.slash>=form.windup+form.active-.025);
+    assert.equal(controller.phase(p),"active");
+    game.performAction("slash");
+    assert.ok(game.intents.slash?.qingfengLink);
+    wait(game,()=>controller.phase(p)==="recovery");
     game.keys.add("block");
     game.performAction("block");
     step(game,.25);

@@ -1,0 +1,595 @@
+{
+  "baseline": "42bcf5d",
+  "practice_before_frozen_profile": {
+    "full": [
+      {
+        "type": "slash_started",
+        "sword_form": "zhaoxi",
+        "finisher": false,
+        "target_id": null,
+        "amount": 0,
+        "position": [
+          379,
+          445
+        ]
+      },
+      {
+        "type": "enemy_hit",
+        "sword_form": "zhaoxi",
+        "finisher": false,
+        "target_id": "enemy-6",
+        "amount": 13.35,
+        "position": [
+          428,
+          444
+        ]
+      },
+      {
+        "type": "slash_started",
+        "sword_form": "huilan",
+        "finisher": false,
+        "target_id": null,
+        "amount": 0,
+        "position": [
+          381.37017390451234,
+          445
+        ]
+      },
+      {
+        "type": "enemy_hit",
+        "sword_form": "huilan",
+        "finisher": false,
+        "target_id": "enemy-6",
+        "amount": 14.952000000000002,
+        "position": [
+          428,
+          445.5
+        ]
+      },
+      {
+        "type": "enemy_hit",
+        "sword_form": "huilan",
+        "finisher": false,
+        "target_id": "enemy-7",
+        "amount": 14.952000000000002,
+        "position": [
+          451,
+          445.5
+        ]
+      },
+      {
+        "type": "slash_started",
+        "sword_form": "qifeng",
+        "finisher": false,
+        "target_id": null,
+        "amount": 0,
+        "position": [
+          383.7888213550149,
+          445
+        ]
+      },
+      {
+        "type": "enemy_hit",
+        "sword_form": "qifeng",
+        "finisher": false,
+        "target_id": "enemy-6",
+        "amount": 16.287,
+        "position": [
+          428,
+          451
+        ]
+      },
+      {
+        "type": "enemy_hit",
+        "sword_form": "qifeng",
+        "finisher": false,
+        "target_id": "enemy-7",
+        "amount": 16.287,
+        "position": [
+          451,
+          451
+        ]
+      },
+      {
+        "type": "slash_started",
+        "sword_form": "luoyue",
+        "finisher": true,
+        "target_id": null,
+        "amount": 0,
+        "position": [
+          386.2188416940275,
+          445
+        ]
+      },
+      {
+        "type": "enemy_hit",
+        "sword_form": "luoyue",
+        "finisher": true,
+        "target_id": "enemy-6",
+        "amount": 20.6925,
+        "position": [
+          428,
+          431.5
+        ]
+      },
+      {
+        "type": "enemy_hit",
+        "sword_form": "luoyue",
+        "finisher": true,
+        "target_id": "enemy-7",
+        "amount": 20.6925,
+        "position": [
+          451,
+          431.5
+        ]
+      }
+    ],
+    "wallBlocked": true,
+    "mirrorMiss": true,
+    "frontThenSecond": true,
+    "decorationIndependent": true
+  },
+  "node": {
+    "passed": 411,
+    "failed": 0
+  },
+  "pytest": {
+    "passed": 174,
+    "failed": 0
+  },
+  "player_frames": 143,
+  "local_fx_atlases": 15,
+  "desktop": {
+    "viewport": [
+      1366,
+      768
+    ],
+    "practice": {
+      "full": [
+        {
+          "type": "slash_started",
+          "sword_form": "zhaoxi",
+          "finisher": false,
+          "target_id": null,
+          "amount": 0,
+          "position": [
+            379,
+            445
+          ]
+        },
+        {
+          "type": "enemy_hit",
+          "sword_form": "zhaoxi",
+          "finisher": false,
+          "target_id": "enemy-6",
+          "amount": 13.35,
+          "position": [
+            428,
+            444
+          ]
+        },
+        {
+          "type": "slash_started",
+          "sword_form": "huilan",
+          "finisher": false,
+          "target_id": null,
+          "amount": 0,
+          "position": [
+            381.37017390451234,
+            445
+          ]
+        },
+        {
+          "type": "enemy_hit",
+          "sword_form": "huilan",
+          "finisher": false,
+          "target_id": "enemy-6",
+          "amount": 14.952000000000002,
+          "position": [
+            428,
+            445.5
+          ]
+        },
+        {
+          "type": "enemy_hit",
+          "sword_form": "huilan",
+          "finisher": false,
+          "target_id": "enemy-7",
+          "amount": 14.952000000000002,
+          "position": [
+            451,
+            445.5
+          ]
+        },
+        {
+          "type": "slash_started",
+          "sword_form": "qifeng",
+          "finisher": false,
+          "target_id": null,
+          "amount": 0,
+          "position": [
+            383.7888213550149,
+            445
+          ]
+        },
+        {
+          "type": "enemy_hit",
+          "sword_form": "qifeng",
+          "finisher": false,
+          "target_id": "enemy-6",
+          "amount": 16.287,
+          "position": [
+            428,
+            451
+          ]
+        },
+        {
+          "type": "enemy_hit",
+          "sword_form": "qifeng",
+          "finisher": false,
+          "target_id": "enemy-7",
+          "amount": 16.287,
+          "position": [
+            451,
+            451
+          ]
+        },
+        {
+          "type": "slash_started",
+          "sword_form": "luoyue",
+          "finisher": true,
+          "target_id": null,
+          "amount": 0,
+          "position": [
+            386.2188416940275,
+            445
+          ]
+        },
+        {
+          "type": "enemy_hit",
+          "sword_form": "luoyue",
+          "finisher": true,
+          "target_id": "enemy-6",
+          "amount": 20.6925,
+          "position": [
+            428,
+            431.5
+          ]
+        },
+        {
+          "type": "enemy_hit",
+          "sword_form": "luoyue",
+          "finisher": true,
+          "target_id": "enemy-7",
+          "amount": 20.6925,
+          "position": [
+            451,
+            431.5
+          ]
+        }
+      ],
+      "wallBlocked": true,
+      "mirrorMiss": true,
+      "frontThenSecond": true,
+      "decorationIndependent": true,
+      "preview": [
+        {
+          "background": "paper",
+          "facing": 1,
+          "steps": 4,
+          "trails": false
+        },
+        {
+          "background": "metal",
+          "facing": -1,
+          "steps": 4,
+          "trails": false
+        }
+      ]
+    },
+    "formal_cases": [
+      {
+        "mode": "guard",
+        "opening": {
+          "enemy": "enemy-1",
+          "phase": "recover",
+          "time": 3.383333333333324
+        },
+        "forms": [
+          "zhaoxi",
+          "huilan"
+        ],
+        "events": [
+          {
+            "type": "slash_started",
+            "action_id": "slash",
+            "sword_form": "zhaoxi",
+            "outcome": null,
+            "target_id": null,
+            "amount": 0,
+            "time": 3.3916666666666573
+          },
+          {
+            "type": "enemy_hit",
+            "action_id": "slash",
+            "sword_form": "zhaoxi",
+            "outcome": "gold_metal",
+            "target_id": "enemy-1",
+            "amount": 13.35,
+            "time": 3.441666666666657
+          },
+          {
+            "type": "slash_started",
+            "action_id": "slash",
+            "sword_form": "huilan",
+            "outcome": null,
+            "target_id": null,
+            "amount": 0,
+            "time": 3.6156666666666566
+          },
+          {
+            "type": "enemy_hit",
+            "action_id": "slash",
+            "sword_form": "huilan",
+            "outcome": "gold_metal",
+            "target_id": "enemy-1",
+            "amount": 14.952000000000002,
+            "time": 3.6656666666666564
+          },
+          {
+            "type": "action_cancelled",
+            "action_id": "slash",
+            "outcome": null,
+            "target_id": null,
+            "amount": 0,
+            "time": 3.756333333333323
+          },
+          {
+            "type": "player_blocked",
+            "action_id": "slash",
+            "outcome": null,
+            "target_id": "player",
+            "amount": 12,
+            "time": 5.264666666666718
+          }
+        ]
+      },
+      {
+        "mode": "dodge",
+        "opening": {
+          "enemy": "enemy-1",
+          "phase": "recover",
+          "time": 3.1835999999999918
+        },
+        "forms": [
+          "zhaoxi",
+          "huilan",
+          "qifeng"
+        ],
+        "events": [
+          {
+            "type": "slash_started",
+            "action_id": "slash",
+            "sword_form": "zhaoxi",
+            "outcome": null,
+            "target_id": null,
+            "amount": 0,
+            "time": 3.191933333333325
+          },
+          {
+            "type": "enemy_hit",
+            "action_id": "slash",
+            "sword_form": "zhaoxi",
+            "outcome": "gold_metal",
+            "target_id": "enemy-1",
+            "amount": 13.85,
+            "time": 3.241933333333325
+          },
+          {
+            "type": "slash_started",
+            "action_id": "slash",
+            "sword_form": "huilan",
+            "outcome": null,
+            "target_id": null,
+            "amount": 0,
+            "time": 3.4159333333333244
+          },
+          {
+            "type": "enemy_hit",
+            "action_id": "slash",
+            "sword_form": "huilan",
+            "outcome": "gold_metal",
+            "target_id": "enemy-1",
+            "amount": 15.512,
+            "time": 3.465933333333324
+          },
+          {
+            "type": "slash_started",
+            "action_id": "slash",
+            "sword_form": "qifeng",
+            "outcome": null,
+            "target_id": null,
+            "amount": 0,
+            "time": 3.6565999999999903
+          },
+          {
+            "type": "enemy_hit",
+            "action_id": "slash",
+            "sword_form": "qifeng",
+            "outcome": "gold_metal",
+            "target_id": "enemy-1",
+            "amount": 16.897,
+            "time": 3.73159999999999
+          },
+          {
+            "type": "action_cancelled",
+            "action_id": "slash",
+            "outcome": null,
+            "target_id": null,
+            "amount": 0,
+            "time": 3.838933333333323
+          },
+          {
+            "type": "skill_detail",
+            "action_id": "dash_back",
+            "outcome": "started",
+            "target_id": null,
+            "amount": 2,
+            "time": 3.838933333333323
+          }
+        ]
+      },
+      {
+        "mode": "finisher",
+        "opening": {
+          "enemy": "enemy-1",
+          "phase": "recover",
+          "time": 3.3594000000001776
+        },
+        "forms": [
+          "zhaoxi",
+          "huilan",
+          "qifeng",
+          "luoyue"
+        ],
+        "events": [
+          {
+            "type": "slash_started",
+            "action_id": "slash",
+            "sword_form": "zhaoxi",
+            "outcome": null,
+            "target_id": null,
+            "amount": 0,
+            "time": 3.367733333333511
+          },
+          {
+            "type": "enemy_hit",
+            "action_id": "slash",
+            "sword_form": "zhaoxi",
+            "outcome": "gold_metal",
+            "target_id": "enemy-1",
+            "amount": 14.35,
+            "time": 3.4177333333335107
+          },
+          {
+            "type": "slash_started",
+            "action_id": "slash",
+            "sword_form": "huilan",
+            "outcome": null,
+            "target_id": null,
+            "amount": 0,
+            "time": 3.59173333333351
+          },
+          {
+            "type": "enemy_hit",
+            "action_id": "slash",
+            "sword_form": "huilan",
+            "outcome": "gold_metal",
+            "target_id": "enemy-1",
+            "amount": 16.072000000000003,
+            "time": 3.64173333333351
+          },
+          {
+            "type": "slash_started",
+            "action_id": "slash",
+            "sword_form": "qifeng",
+            "outcome": null,
+            "target_id": null,
+            "amount": 0,
+            "time": 3.832400000000176
+          },
+          {
+            "type": "enemy_hit",
+            "action_id": "slash",
+            "sword_form": "qifeng",
+            "outcome": "gold_metal",
+            "target_id": "enemy-1",
+            "amount": 17.506999999999998,
+            "time": 3.907400000000176
+          },
+          {
+            "type": "slash_started",
+            "action_id": "slash",
+            "sword_form": "luoyue",
+            "outcome": null,
+            "target_id": null,
+            "amount": 0,
+            "time": 4.14806666666685
+          },
+          {
+            "type": "enemy_hit",
+            "action_id": "slash",
+            "sword_form": "luoyue",
+            "outcome": "gold_finisher",
+            "target_id": "enemy-1",
+            "amount": 22.2425,
+            "time": 4.298066666666857
+          }
+        ]
+      }
+    ],
+    "settlement": {
+      "victories": 3,
+      "route_clears": 4,
+      "receipts": 4
+    }
+  },
+  "narrow": {
+    "viewport": [
+      390,
+      844
+    ],
+    "settlement": {
+      "victories": 3,
+      "route_clears": 4,
+      "receipts": 4
+    }
+  },
+  "legacy": [
+    "legacy migrated, trial closed, assets retained",
+    "fire/metal saved with locked tree",
+    "metal/fire saved via UI",
+    "three isolated formal settlement fixtures",
+    "formal battle launched with frozen four-slot loadout",
+    "Q/E/R/J/T dispatched on formal Canvas battle; retreat, earned charge and spending confirmed"
+  ],
+  "touch": {
+    "portrait": {
+      "viewport": [
+        390,
+        844,
+        1
+      ],
+      "chrome": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+      "passed": [
+        "movement-plus-third",
+        "independent-release",
+        "ultimate-gate-and-hit",
+        "touchcancel",
+        "pause-resume",
+        "return-and-restore",
+        "front-and-back-dash-touch",
+        "four-sword-stages-touch"
+      ]
+    },
+    "landscape": {
+      "viewport": [
+        844,
+        390,
+        1
+      ],
+      "chrome": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+      "passed": [
+        "movement-plus-third",
+        "independent-release",
+        "ultimate-gate-and-hit",
+        "touchcancel",
+        "pause-resume",
+        "return-and-restore",
+        "front-and-back-dash-touch",
+        "four-sword-stages-touch"
+      ]
+    }
+  },
+  "implementation": "f11a7d3"
+}
