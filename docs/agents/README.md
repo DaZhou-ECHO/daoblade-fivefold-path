@@ -6,7 +6,7 @@
 
 | 任务ID | 任务目标 | 状态 | 当前接续Agent | 分支/基线 | 最新交接链接 | 依赖或阻塞 |
 |---|---|---|---|---|---|---|
-| 076-gold-fire-skill-depth | 金主火副四槽深化 | 待接手 | agent-20261203-0838-enhancement | work/076-gold-fire-skill-depth / 234a8f4 | [交接](076-gold-fire-skill-depth/agents/agent-20261203-0838-enhancement/HANDOFF.md) | 第 1 轮已通过；接续第 2 轮贯锋剑 |
+| 076-gold-fire-skill-depth | 金主火副四槽深化 | 待接手 | agent-20261203-0908-thrust | work/076-gold-fire-skill-depth / b01e09f | [交接](076-gold-fire-skill-depth/agents/agent-20261203-0908-thrust/HANDOFF.md) | 第 2 轮已通过；接续第 3 轮熔锋 |
 | 075-sword-skill-showcase | 金火剑诀与试招展示 | 待验收 | agent-20261202-2151-showcase | work/075-sword-skill-showcase / 661b32f | [交接](075-sword-skill-showcase/agents/agent-20261202-2151-showcase/HANDOFF.md) | Chrome 四招实证通过，真人待验 |
 | 074-chrome-recovery-d07 | Chrome 续关回归适配 D07 | 待验收 | agent-20261202-2042-recovery | work/074-chrome-recovery-d07 / 1ed7d30 | [交接](074-chrome-recovery-d07/agents/agent-20261202-2042-recovery/HANDOFF.md) | 本地通过，远端回归待核对 |
 | 073-phase-1-freeze | 本地候选与远端成果封存 | 待验收 | agent-20261202-2010-freeze | work/073-phase-1-freeze / 12e4c41 | [交接](073-phase-1-freeze/agents/agent-20261202-2010-freeze/HANDOFF.md) | 阶段说明与发布前检查 |
