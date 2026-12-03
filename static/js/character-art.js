@@ -75,7 +75,6 @@
 
   // 固定脚底，利用身体重心和同一握剑点的角度表现不同发力方式。
   const castPoses = {
-    retreat_slash: {lean:[.17,-.30], blade:[-.72,2.65]},
     sword_ultimate: {lean:[-.12,.19], blade:[0,Math.PI / 2]},
   };
   function thrustPose(phase, progress, resting) {
@@ -84,6 +83,15 @@
     if (phase === "release") return {lean:.49, weaponAngle:Math.PI / 2};
     return {lean:keyframe(t, [[0,.49],[.45,-.13],[1,0]]),
       weaponAngle:keyframe(t, [[0,Math.PI / 2],[.45,.86],[1,resting]])};
+  }
+
+  function retreatPose(phase, progress, resting) {
+    const t = clamp01(progress);
+    if (phase === "windup") return {lean:keyframe(t, [[0,0],[.3,-.24],[1,-.38]]),
+      weaponAngle:keyframe(t, [[0,resting],[.55,-.8],[1,-.95]])};
+    if (phase === "release") return {lean:.26, weaponAngle:2.32};
+    return {lean:keyframe(t, [[0,.26],[.36,.12],[1,0]]),
+      weaponAngle:keyframe(t, [[0,2.32],[.4,2.82],[1,resting]])};
   }
 
   function thrustGrip(pose, hand = [48,53], foot = [32,90]) {
@@ -96,6 +104,10 @@
     if (state.skill_id === "metal_thrust" && state.skill_phase) {
       return {...base, action:"qi", imageKey:"idle", index:0, rig:true,
         ...thrustPose(state.skill_phase, state.skill_progress, base.weaponAngle)};
+    }
+    if (state.skill_id === "retreat_slash" && state.skill_phase) {
+      return {...base, action:"qi", imageKey:"idle", index:0, rig:true,
+        ...retreatPose(state.skill_phase, state.skill_progress, base.weaponAngle)};
     }
     const pose = castPoses[state.skill_id];
     if (!pose || !state.skill_phase) return null;
@@ -370,7 +382,7 @@
     }
   }
 
-  const api = { Renderer, validManifest, selectAction, clipIndex, previewTime, thrustPose, thrustGrip,
+  const api = { Renderer, validManifest, selectAction, clipIndex, previewTime, thrustPose, retreatPose, thrustGrip,
     COSMETICS, DEFEAT_DURATION, renderer: new Renderer() };
   root.DaoBladeCharacterArt = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;

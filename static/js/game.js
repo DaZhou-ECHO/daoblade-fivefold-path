@@ -703,6 +703,9 @@ globalThis.DaoBladeCreateSwordPractice = (compiled,canvas,target="pounce",option
     } else if (positions) {
       g.skillDemo = true;
       g.enemies = positions.map(x => g.enemy("dummy","试招木桩",x,99999));
+      if (options.demoSkill === "retreat_slash" && options.retreatWall) {
+        g.platforms.push({id:"retreat-wall", x:300,y:374,w:30,h:106,collision:"solid"});
+      }
       if (options.demoSkill === "sword_ultimate") g.player.swordMomentum = 100;
     }
   }

@@ -123,6 +123,7 @@
       skill.cooldown ? "冷却 " + skill.cooldown + " 秒" : "",
       skill.max_targets < 99 ? "最多 " + skill.max_targets + " 个目标" : "",
       burn ? "灼烧 " + burn + " 秒" : "",
+      skill.tip_bonus ? "剑尖 " + Number((stats.range * skill.tip_start).toFixed(2)) + "–" + stats.range + " · 首个目标伤害 +" + skill.tip_bonus : "",
       skill.retreat_distance ? "后撤最多 " + skill.retreat_distance : ""].filter(Boolean).join(" · ");
   }
 
@@ -358,7 +359,7 @@
       ? skillDetails(skill, draft, !unlocked) + "。可移动、转身后再出招。试招不计入存档。"
       : "点击画面后使用战斗按键，或点击下方招式。试招不计入存档。";
     const thrustDemo = skill?.id === "metal_thrust";
-    let thrustGroup = "near", strike = null;
+    let thrustGroup = "near", retreatWall = false, strike = null;
     const groupButtons = new Map();
     if (thrustDemo) $("cultivation-practice-detail").textContent +=
       " 木桩标示与角色中心的距离，最多贯穿前方两桩。转身后选择桩组可镜像重摆。";
@@ -366,12 +367,19 @@
       const thrustFacing = practice?.player.face;
       disposePractice();
       practice = root.DaoBladeCreateSwordPractice(compiled, canvas, "pounce",
-        {demoSkill:skill?.id, thrustGroup, thrustFacing});
+        {demoSkill:skill?.id, thrustGroup, thrustFacing, retreatWall});
       strike = null;
       message.textContent = "选择招式开始。";
       practice.events?.subscribe(event => {
         if (event.type === "skill_released") {
           strike = {name:skillName(event.action_id), id:event.action_id, targets:new Set(), damage:0, burn:0};
+        } else if (strike && event.type === "skill_detail" && event.action_id === strike.id) {
+          if (event.outcome === "tip_hit") strike.tip = event.amount;
+          if (event.outcome === "ignited") strike.ignited = event.amount;
+          if (event.outcome === "retreat" || event.outcome === "retreat_blocked") {
+            strike.retreat = Math.round(event.amount);
+            strike.blocked = event.outcome === "retreat_blocked";
+          }
         } else if (strike && event.type === "enemy_hit") {
           if (event.action_id === "journey_" + strike.id) {
             strike.targets.add(event.target_id);
@@ -382,6 +390,8 @@
         } else return;
         if (strike) message.textContent = strike.name + " · 释放｜直击 " + strike.targets.size +
           " 个目标 · 伤害 " + Math.round(strike.damage) + (strike.burn ? " · 灼烧累计 " + Math.round(strike.burn) : "") +
+          (strike.tip ? " · 剑尖 +" + strike.tip : "") + (strike.ignited ? " · 挂火 " + strike.ignited + " 秒" : "") +
+          (strike.retreat !== undefined ? " · 实际后撤 " + strike.retreat + (strike.blocked ? "（地形截停）" : "") : "") +
           (thrustDemo ? " · 消耗 " + compiled.skills[slot].cost + " 剑意" : "");
       });
       practice.draw();
@@ -420,6 +430,13 @@
         button.setAttribute("aria-pressed", String(group === thrustGroup));
         groupButtons.set(group, button);
       }
+    }
+    if (skill?.id === "retreat_slash") {
+      control("切换至贴墙试招", event => {
+        retreatWall = !retreatWall;
+        event.currentTarget.textContent = retreatWall ? "切换至开阔试招" : "切换至贴墙试招";
+        reset();
+      }).dataset.retreatTerrain = "";
     }
     control("重置木桩和资源", reset).id = "cultivation-practice-reset";
     if (skill) control("转身", () => {

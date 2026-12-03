@@ -3,7 +3,7 @@
 // 局内事实通知：不拥有战斗判定、帧循环或持久化。
 (function (root) {
   let battleSequence = 0;
-  const types = new Set(["slash_started", "skill_released", "enemy_hit", "player_blocked", "player_parried", "player_hurt", "battle_ended", "action_cancelled", "player_guard_broken", "wood_fire_mark", "wood_fire_ignite"]);
+  const types = new Set(["slash_started", "skill_released", "skill_detail", "enemy_hit", "player_blocked", "player_parried", "player_hurt", "battle_ended", "action_cancelled", "player_guard_broken", "wood_fire_mark", "wood_fire_ignite"]);
   const number = value => Number.isFinite(value) ? value : 0;
   const text = value => typeof value === "string" ? value : null;
   function createChannel() {

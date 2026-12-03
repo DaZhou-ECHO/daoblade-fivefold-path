@@ -91,6 +91,93 @@ test("thrust keeps release timing, mirrored range and cost for both enhancements
   }
 });
 
+const refined = [
+  {...skills[0], vertical_reach:40, tip_start:.75, tip_bonus:4},
+  {...skills[1], range:124, vertical_reach:46, max_targets:1},
+  {...skills[2], range:144, vertical_reach:46, retreat_first:true},
+  skills[3],
+];
+
+test("refined thrust rewards only the first tip target, mirrored with exact height and distance boundaries", () => {
+  for (const face of [-1, 1]) {
+    for (const range of [300,330]) {
+      const {g,target} = make({skills:[{...refined[0],range}, ...refined.slice(1)]});
+      const p = g.player;
+      p.x = 460; p.face = face;
+      const place = (dx, dy = 0) => {
+        const enemy = target(0);
+        enemy.x = p.x + p.w / 2 + dx * face - enemy.w / 2;
+        enemy.y = p.y + p.h / 2 - enemy.h / 2 + dy;
+        return enemy;
+      };
+      const offPlane = place(40,41), tip = place(range*.75,40);
+      const second = place(range), outside = place(range+.01), rear = place(-10);
+      const events = hits(g,"journey_metal_thrust");
+      cast(g,"dao");
+      assert.deepEqual(events.map(event=>[event.target_id,event.amount]), [[tip.id,22],[second.id,18]]);
+      assert.equal(g.events.recent.filter(event=>event.outcome==="tip_hit").length,1);
+      assert.ok([offPlane,outside,rear].every(enemy=>enemy.hp===10000));
+      assert.equal(p.swordMomentum,10);
+    }
+  }
+});
+
+test("refined fire brands the nearest valid target only, refreshes ticks and clears naturally", () => {
+  const {g,target} = make({skills:[refined[1],refined[0],...refined.slice(2)]});
+  const high = target(374), near = target(405), farther = target(450);
+  high.y -= 64;
+  cast(g,"dao");
+  assert.equal(near.hp,9982);
+  assert.equal(farther.hp,10000);
+  assert.equal(high.hp,10000);
+  assert.equal(near.fireBrandMark,3);
+  advance(g,90);
+  assert.equal(near.hp,9978);
+  cast(g,"dao");
+  assert.ok(near.labBurn>2.8 && near.labBurnTick>.8);
+  advance(g,180);
+  assert.equal(near.labBurn,0);
+  assert.equal(near.hp,9948);
+  assert.equal(g.player.swordMomentum,20);
+});
+
+test("refined retreat steps before release and strikes from the open or blocked stop", () => {
+  for (const face of [-1,1]) {
+    for (const wall of [false,true]) {
+      const {g,target} = make({skills:refined});
+      const p = g.player;
+      const start = 460;
+      p.x=start;p.face=face;
+      if (wall) g.platforms.push({id:"wall",x:face===1 ? start-40 : start+p.w+20,y:374,w:20,h:106,collision:"solid"});
+      const near=target(0), far=target(0);
+      near.x=start+p.w/2+face*55-near.w/2;
+      far.x=start+p.w/2+face*100-far.w/2;
+      const events=hits(g,"journey_retreat_slash");
+      g.performAction("dao3");advance(g,5);
+      assert.ok((start-p.x)*face>0);
+      assert.equal(events.length,0);
+      advance(g,7);
+      assert.equal(Math.round((start-p.x)*face),wall?20:72);
+      assert.deepEqual(events.map(event=>event.target_id),wall?[near.id,far.id]:[near.id]);
+      assert.equal(p.invuln,0);
+      assert.equal(g.events.recent.find(event=>event.action_id==="retreat_slash" && event.type==="skill_detail").outcome,
+        wall?"retreat_blocked":"retreat");
+    }
+  }
+});
+
+test("refined retreat interruption keeps actual movement but never releases or hits", () => {
+  const {g,target} = make({skills:refined});
+  const p=g.player, start=p.x, front=target(410);
+  g.performAction("dao3");advance(g,5);
+  assert.ok(p.x<start);
+  assert.equal(p.invuln,0);
+  g.damagePlayer(12,front.x,front.id,"slash");
+  advance(g,30);
+  assert.equal(front.hp,10000);
+  assert.equal(g.events.recent.filter(event=>event.action_id==="retreat_slash" && event.type==="skill_released").length,0);
+});
+
 test("new fire skill burns and ticks without adding extra momentum", () => {
   const {g,target}=make();
   const front=target(460);

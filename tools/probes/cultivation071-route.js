@@ -5,12 +5,17 @@ async function clearCultivationRoute071(game, until, check, progress) {
   const hits = {};
   const retreat = { count: 0, farthest: 0 };
   let retreatStart = null;
+  const refinedRetreat = game.lab.skills.some(skill => skill?.id === 'retreat_slash' && skill.retreat_first);
   let previousMomentum = 0;
   let ultimateSpent = false;
   const unsubscribe = game.events.subscribe(event => {
     if (event.type === 'enemy_hit') {
       hits[event.action_id] = (hits[event.action_id] || 0) + 1;
-      if (event.action_id === 'journey_retreat_slash') retreatStart = player.x;
+      if (!refinedRetreat && event.action_id === 'journey_retreat_slash') retreatStart = player.x;
+    }
+    if (event.type === 'skill_detail' && event.action_id === 'retreat_slash') {
+      retreat.count += 1;
+      retreat.farthest = Math.max(retreat.farthest, event.amount);
     }
   });
   const hold = (code, down) => {

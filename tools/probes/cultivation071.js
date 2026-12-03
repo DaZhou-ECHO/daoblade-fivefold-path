@@ -147,7 +147,7 @@ async function checkCultivation071(older) {
 
       const demonstrations = [
         ['metal_thrust', 0, 2],
-        ['fire_brand', 1, 2],
+        ['fire_brand', 1, 1],
         ['retreat_slash', 2, 1],
         ['sword_ultimate', 3, 4],
       ];
@@ -196,6 +196,7 @@ async function checkCultivation071(older) {
         if (desktop) await until(() => window.__cultivation075Shots.some(item => item.name === id), 'capture release ' + id);
         if (id === 'fire_brand') {
           await until(() => $('cultivation-practice-result').textContent.includes('灼烧累计'), 'real burn tick');
+          check($('cultivation-practice-result').textContent.includes('挂火 3 秒'), 'single target fire mark');
         }
         if (id === 'sword_ultimate') {
           await until(() => $('cultivation-practice-status').textContent.includes('剑势 0/100'), 'spent demo momentum');
@@ -207,6 +208,12 @@ async function checkCultivation071(older) {
         }
         await until(() => ['windup', 'release', 'recovery'].every(phase => phaseProof[id].has(phase)),
           'character drew three cast stages ' + id);
+        if (id === 'retreat_slash') {
+          check($('cultivation-practice-result').textContent.includes('实际后撤 72'), 'open retreat readout');
+          document.querySelector('[data-retreat-terrain]').click();
+          cast.click();
+          await until(() => $('cultivation-practice-result').textContent.includes('实际后撤 20（地形截停）'), 'real wall stop');
+        }
         await click('cultivation-practice-close');
       }
       DaoBladeCharacterArt.renderer.drawState = paintPlayer;
@@ -270,6 +277,9 @@ async function checkCultivation071(older) {
             check(JSON.stringify(landed) === JSON.stringify(indices.map(i => game.enemies[i].id)), 'thrust target order and exclusions');
             check($('cultivation-practice-result').textContent.includes('直击 ' + indices.length + ' 个目标')
               && $('cultivation-practice-result').textContent.includes('消耗 ' + cost), 'player-facing thrust result');
+            const tipHit = enhancement === 'long' && group === 'far';
+            check(Boolean(effect.tipImpact) === tipHit
+              && $('cultivation-practice-result').textContent.includes('剑尖 +4') === tipHit, 'tip mirrors and matches damage flag');
             await until(() => !game.swordEffects.includes(effect) && !game.player.qiCast, 'trace and recovery expire');
             proof.thrust.push({enhancement, group, facing, cost, range, targets:indices,
               sprite:renderer.status === 'ready'});

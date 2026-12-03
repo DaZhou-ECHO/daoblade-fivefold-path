@@ -3,6 +3,8 @@
 (function(root){
   const center=e=>e.x+e.w/2;
   const CAST_WINDUP = .12;
+  const RETREAT_STEP_START = .025;
+  const RANGE_EPSILON = .000001;
   const LI_RELEASE_POSE = .055;
   const WOOD_MARK_DURATION = 4;
   const BURNING_BRANCH_DURATION = 2;
@@ -87,6 +89,23 @@
       left-=Math.abs(move);if(Math.abs(p.x-old)<.1)break;
     }
   }
+  function stepRetreat(g, cast) {
+    if (cast.retreatBlocked) return;
+    const p = g.player;
+    const progress = Math.min(1, Math.max(0, 1 - cast.remaining / (CAST_WINDUP - RETREAT_STEP_START)));
+    const due = progress * (cast.skill.retreat_distance ?? 72) - cast.retreatMoved;
+    if (due <= RANGE_EPSILON) return;
+    const x = p.x;
+    const grounded = p.onGround;
+    shift(g, -cast.face * due, true, true);
+    const moved = Math.max(0, (x - p.x) * cast.face);
+    cast.retreatMoved += moved;
+    cast.retreatBlocked = moved < due - RANGE_EPSILON;
+    if (grounded && Math.floor(cast.retreatMoved / 14) > Math.floor((cast.retreatMoved - moved) / 14)) {
+      effect(g, {kind:"retreat_dust", x:x + p.w / 2, y:p.y + p.h, face:cast.face, duration:.22});
+    }
+  }
+
   function cultivationCast(g, cast) {
     const p = g.player;
     const { skill } = cast;
@@ -95,24 +114,40 @@
     const face = skill.id === "retreat_slash" ? cast.face : p.face;
     if (isUltimate) p.swordMomentum = 0;
     g.emitBattleEvent("skill_released", {action_id:skill.id, phase:"release", element:skill.element, position:[x,y]});
+    if (skill.retreat_first) g.emitBattleEvent("skill_detail", {action_id:skill.id,
+      outcome:cast.retreatBlocked ? "retreat_blocked" : "retreat", amount:cast.retreatMoved, position:[x,y]});
+    const verticalReach = skill.vertical_reach ?? 105;
+    const distanceTo = enemy => (center(enemy) - x) * face;
+    const tolerance = skill.vertical_reach ? RANGE_EPSILON : 0;
     const targets = g.enemies.filter(enemy => {
-      const distance = (center(enemy) - x) * face;
-      return !enemy.dead && distance >= 0 && distance <= skill.range
-        && Math.abs(enemy.y + enemy.h / 2 - y) <= 105;
+      const distance = distanceTo(enemy);
+      return !enemy.dead && distance >= -tolerance && distance <= skill.range + tolerance
+        && Math.abs(enemy.y + enemy.h / 2 - y) <= verticalReach + tolerance;
     }).sort((a,b) => Math.abs(center(a)-x) - Math.abs(center(b)-x)
       || String(a.id).localeCompare(String(b.id), "en"));
-    let hitTarget = false;
+    let hitTarget = false, tipImpact = null;
     for (const enemy of targets.slice(0, skill.max_targets ?? targets.length)) {
       if (g.finished) break;
-      g.hitEnemy(enemy, skill.damage, false, false, "journey_" + skill.id, skill.element);
+      const tip = skill.tip_bonus && !tipImpact && distanceTo(enemy) >= skill.range * skill.tip_start - tolerance;
+      g.hitEnemy(enemy, skill.damage + (tip ? skill.tip_bonus : 0), false, false, "journey_" + skill.id, skill.element);
       hitTarget = true;
+      if (tip) {
+        tipImpact = [center(enemy), enemy.y + enemy.h / 2];
+        g.emitBattleEvent("skill_detail", {action_id:skill.id, outcome:"tip_hit", target_id:enemy.id,
+          amount:skill.tip_bonus, position:tipImpact});
+      }
       if (skill.id === "fire_brand" && !enemy.dead) {
         enemy.labBurn = skill.burn_duration;
         enemy.labBurnTick = 1;
+        if (skill.max_targets === 1) {
+          enemy.fireBrandMark = skill.burn_duration;
+          g.emitBattleEvent("skill_detail", {action_id:skill.id, outcome:"ignited", target_id:enemy.id,
+            amount:skill.burn_duration, position:[center(enemy),enemy.y]});
+        }
       }
     }
     if (!isUltimate && hitTarget) gainMomentum(g);
-    if (skill.id === "retreat_slash") shift(g, -face * (skill.retreat_distance ?? 72), true, true);
+    if (skill.id === "retreat_slash" && !skill.retreat_first) shift(g, -face * (skill.retreat_distance ?? 72), true, true);
     let kind = skill.id === "fire_brand" ? "li_release" : "cultivation_blades";
     let origin;
     if (skill.id === "metal_thrust") {
@@ -123,7 +158,16 @@
         manifest?.animations.idle.frames[0].hand, manifest?.foot) ?? [20,-28];
       origin = [Math.round(x) + grip[0] * face, Math.round(p.y + p.h) + grip[1]];
     }
-    effect(g, {kind, skillId:skill.id, x, y, face, range:skill.range, origin,
+    if (skill.retreat_first) {
+      const art = root.DaoBladeCharacterArt;
+      const manifest = g.characterArt?.manifest;
+      const grip = art?.thrustGrip(art.retreatPose("release", 0, 0),
+        manifest?.animations.idle.frames[0].hand, manifest?.foot) ?? [16,-37];
+      kind = "retreat_crescent";
+      origin = [Math.round(x) + grip[0] * face, Math.round(p.y + p.h) + grip[1]];
+    }
+    effect(g, {kind, skillId:skill.id, x, y, face, range:skill.range, origin, tipImpact,
+      tipStart:skill.tip_start, branded:skill.id === "fire_brand" && skill.max_targets === 1,
       color:elementColor(skill.element), duration:isUltimate ? .44 : .25});
   }
 
@@ -209,6 +253,7 @@
     p.qiCast=.34;p.castDuration=.34;p.skillPose=skill.id;p.swordPose=context?g.lab.combo.id:skill.id==="fire_brand"?"li":skill.id;
     g.swordCharge=null;p.swordCharging=false;
     g.swordCast={skill,slot,context,face:p.face,remaining:CAST_WINDUP,damage:skill.damage+(g.lab.minds.includes("li")?1+g.journeyMindLevel("li"):0)};
+    if (skill.retreat_first) g.swordCast.retreatMoved = 0;
     return true;
   }
   function shieldHit(g,amount,sourceX,sourceId){
@@ -251,6 +296,7 @@
     if(g.swordShield){g.swordShield.remaining-=dt;if(g.swordShield.remaining<=0||p.shield<=0)g.swordShield=null;}
     if(g.swordCast){
       g.swordCast.remaining-=dt;
+      if (g.swordCast.skill.retreat_first) stepRetreat(g, g.swordCast);
       if(g.swordCast.remaining<=0){const c=g.swordCast;g.swordCast=null;if(g.lab.cultivation_version===1)cultivationCast(g,c);else if(c.context)combine(g,c);else base(g,c);}
     }
     const s=g.swordStrike;
@@ -291,7 +337,7 @@
     // 刃光短于攻击半径，贴近挥剑剪影；命中仍在目标处由现有事件反馈。
     const opacity = 1 - effect.elapsed / .15;
     if (opacity <= 0) return;
-    const tip = Math.round(Math.min(effect.range, 103));
+    const tip = Math.round(effect.branded ? effect.range : Math.min(effect.range, 103));
     ctx.save();
     try {
       ctx.translate(Math.round(effect.x), Math.round(effect.y));
@@ -407,6 +453,52 @@
     ctx.fillRect(Math.max(0, Math.round(tip) - 25), -6, Math.min(22, Math.round(tip)), 11);
     ctx.fillStyle = "#fffdf0";
     ctx.fillRect(Math.max(0, Math.round(tip) - 28), -2, Math.min(28, Math.round(tip)), 4);
+    if (effect.tipStart) {
+      const tipZone = reach - effect.range * (1 - effect.tipStart);
+      if (tip >= tipZone) {
+        ctx.fillStyle = "#f0c170";
+        ctx.fillRect(Math.round(tipZone), 6, Math.round(tip - tipZone), 2);
+        ctx.beginPath();ctx.moveTo(tipZone, 5);ctx.lineTo(tip, -10);ctx.lineTo(tip, 7);ctx.fill();
+      }
+    }
+    ctx.restore();
+    if (effect.tipImpact) {
+      const [hitX, hitY] = effect.tipImpact;
+      ctx.save();
+      ctx.globalAlpha *= (1 - t) ** 2;
+      ctx.translate(Math.round(hitX), Math.round(hitY));
+      ctx.scale(effect.face, 1);
+      ctx.fillStyle = "#fff0b3";
+      ctx.fillRect(-8, -2, 25, 4);
+      ctx.beginPath();ctx.moveTo(-8, 0);ctx.lineTo(0, -11);ctx.lineTo(9, 0);ctx.lineTo(0, 11);ctx.closePath();ctx.fill();
+      ctx.fillStyle = "#985b33";
+      ctx.fillRect(-2, -2, 4, 4);
+      ctx.restore();
+    }
+  }
+
+  function drawRetreat(ctx, effect) {
+    const t = effect.elapsed / effect.duration;
+    ctx.save();
+    ctx.globalAlpha *= (1 - t) ** 1.6;
+    ctx.scale(effect.face, 1);
+    if (effect.kind === "retreat_dust") {
+      ctx.fillStyle = "#a49583";
+      for (let i = 0; i < 3; i++) {
+        ctx.fillRect(effect.face * effect.x + Math.round((i + 1) * t * 12), effect.y - 3 - i * 2, 6 - i, 2);
+      }
+    } else {
+      const [x, y] = effect.origin;
+      ctx.translate(effect.face * Math.round(x), Math.round(y));
+      const reach = effect.range - (x - effect.x) * effect.face;
+      ctx.fillStyle = "#c79156";
+      ctx.beginPath();ctx.moveTo(7,-27);ctx.lineTo(reach * .46,-19);ctx.lineTo(reach,8);
+      ctx.lineTo(reach * .68,28);ctx.lineTo(reach * .32,30);ctx.lineTo(reach * .56,12);
+      ctx.lineTo(reach * .37,-4);ctx.closePath();ctx.fill();
+      ctx.fillStyle = "#fff2b6";
+      ctx.beginPath();ctx.moveTo(10,-23);ctx.lineTo(reach * .48,-16);ctx.lineTo(reach,8);
+      ctx.lineTo(reach * .69,23);ctx.lineTo(reach * .86,8);ctx.lineTo(reach * .45,-8);ctx.closePath();ctx.fill();
+    }
     ctx.restore();
   }
 
@@ -432,6 +524,16 @@
         if (enemy.dead || !(enemy.labBurn > 0)) continue;
         ctx.save();
         ctx.translate(Math.round(center(enemy)), Math.round(enemy.y - 8));
+        if (enemy.fireBrandMark) {
+          ctx.fillStyle = "#512825";
+          ctx.fillRect(-9, -22, 18, 18);
+          ctx.fillStyle = "#f68b54";
+          ctx.fillRect(-4, -15, 8, 7);
+          ctx.fillRect(-1, -19, 3, 7);
+          ctx.fillStyle = "#ffdda1";
+          ctx.fillRect(-1, -12, 3, 4);
+          ctx.fillRect(-8, -5, Math.ceil(16 * enemy.labBurn / enemy.fireBrandMark), 2);
+        }
         for (let i = -1; i <= 1; i++) {
           const rise = (g.elapsed * 36 + (i + 1) * 6) % 17;
           ctx.fillStyle = i ? "#ed7c4e" : "#ffce83";
@@ -447,6 +549,10 @@
       ctx.font="12px sans-serif";ctx.fillText(progress>=1?"满蓄 · 松开出剑":"蓄剑",p.x-24,p.y-27);ctx.restore();
     }
     for(const e of g.swordEffects||[]){
+      if (e.kind === "retreat_dust" || e.kind === "retreat_crescent") {
+        drawRetreat(ctx, e);
+        continue;
+      }
       if (e.kind === "thrust_trace") {
         drawThrustTrace(ctx, e);
         continue;
