@@ -560,10 +560,19 @@ try:
     try:
         portfile = profile/'DevToolsActivePort'
         for _ in range(100):
-            if portfile.exists():
+            if process.poll() is not None:
+                raise SystemExit(f'Chrome exited before DevTools was ready: {process.returncode}')
+            try:
+                lines = portfile.read_text(encoding='utf-8').splitlines()
+            except (FileNotFoundError, PermissionError):
+                # Windows may expose the path before Chrome releases the write handle.
+                lines = []
+            if lines and lines[0].isdigit():
+                port = lines[0]
                 break
             time.sleep(.1)
-        port = portfile.read_text().splitlines()[0]
+        else:
+            raise SystemExit('Chrome did not provide a readable DevTools port within 10 seconds.')
         node = os.environ.get('SCENE_CDP_NODE', 'node')
         result = subprocess.run([node, '--experimental-websocket', str(ROOT/'tools/shanhe-cdp.cjs'), port,
             f'http://127.0.0.1:{server.server_port}/_048-smoke?screen={screen}'+('&baseline=1' if os.environ.get('DAOBLADE_PERF_BASELINE')=='1' else '')+('&compositorTrace=1' if TRACE_PERFORMANCE else '')+os.environ.get('DAOBLADE_PREVIEW_QUERY',''), width, height, str(shot), os.environ.get('DAOBLADE_DPR','1')], capture_output=True, timeout=120)

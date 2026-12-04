@@ -18,3 +18,9 @@
 - e9634f0 已推送并开 PR #11。首次 CI 的 feedback 步骤通过，缺图步骤失败。
 - 更新测试夹具覆盖首式的实际候选图。真实缺图仍出招和造成伤害，重进同局恢复，本机 Chrome asset-recovery、fallback、readability 通过。
 - 重新推送，用 PR 上该提交的 GitHub Actions 结果决定合并。
+
+## 2026-12-04 12:07 Asia/Shanghai · PR 复查
+
+- 五境浏览器断言现在按普攻配置校验元素，本机五境通过。
+- PR CI 确认冷素材和缺图恢复通过，随后在 DevToolsActivePort 的 Windows 文件共享锁上停止。回归脚本等待端口可读，正常与故障注入各通过一次。
+- 等待该提交的完整 PR CI 后按合并提交发布。
