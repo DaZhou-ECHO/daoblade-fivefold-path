@@ -96,19 +96,21 @@
     queueMicrotask(()=>{
       if(!document.querySelector("#panel-game.active"))return;
       const locked=game.cultivation && (game.lab.element_pair?.[0]!=="metal"||game.lab.element_pair?.[1]!=="fire");
+      const arrayStatus=game.swordArray ? (game.swordArray.ready ? "可收剑" : "剑阵已布") :
+        game.swordCast?.array ? "聚剑中" : "";
       $("skill-hud").innerHTML=skills.map((skill,i)=>{
         const cooldown=p.skillCooldowns[i]||0,ultimate=i===3;
         const status=!skill?(locked?"待完成":"未装备")
-          : ultimate?`剑势 ${p.swordMomentum}/100`
+          : ultimate?(arrayStatus || `剑势 ${p.swordMomentum}/100`)
             : cooldown>0?`${cooldown.toFixed(1)}s · ${skill.cost}剑意`:`${skill.cost}剑意`;
-        const ready=skill&&(ultimate?p.swordMomentum>=100:cooldown===0&&p.qi>=skill.cost);
-        const progress=skill?(ultimate?100-p.swordMomentum:Math.min(100,cooldown/skill.cooldown*100)):0;
+        const ready=skill&&(ultimate?(game.swordArray ? game.swordArray.ready : !arrayStatus&&p.swordMomentum>=100):cooldown===0&&p.qi>=skill.cost);
+        const progress=skill?(ultimate?(arrayStatus ? 0 : 100-p.swordMomentum):Math.min(100,cooldown/skill.cooldown*100)):0;
         return `<span class="scene-skill ${ready?"ready":"unready"}" style="--cool:${progress}%"><b>${esc(root.DaoBladeKeyLabel(i))}</b><strong>${esc(skill?.name||(ultimate?"终极":"基础招式"))}</strong><small>${esc(status)}</small></span>`;
       }).join("")+`<small>${game.cultivation?esc("修行 "+palaceName(game.lab,homeData?.config)+"宫"):esc("心法 "+(game.lab.minds.map(id=>homeData?.config.palaces.find(p=>p.id===id)?.name||id).join("／")||"无"))}</small>`;
       skills.forEach((skill,i)=>{
         const touch=document.querySelector(`[data-touch="${touchSkills[i]}"]`);
         if(touch)touch.textContent=(skill?.name||(locked?"待完成":"未装备"))
-          +(i===3&&skill?` ${p.swordMomentum}/100`:p.skillCooldowns[i]>0?" "+p.skillCooldowns[i].toFixed(1)+"s":game.cultivation&&skill?" "+skill.cost+"气":"");
+          +(i===3&&skill?` ${arrayStatus || p.swordMomentum+"/100"}`:p.skillCooldowns[i]>0?" "+p.skillCooldowns[i].toFixed(1)+"s":game.cultivation&&skill?" "+skill.cost+"气":"");
       });
     });
   }

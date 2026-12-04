@@ -138,7 +138,7 @@ async function connect(debuggerUrl){
  }
  const skillShots=await evaluate('window.__cultivation075Shots||[]');
  for(const item of skillShots){
-  if(['metal_thrust','fire_brand','retreat_slash','sword_ultimate','thrust-long-left'].includes(item.name)&&item.png.startsWith('data:image/png;base64,'))
+  if(['metal_thrust','fire_brand','retreat_slash','sword_ultimate','thrust-long-left','array-ready'].includes(item.name)&&item.png.startsWith('data:image/png;base64,'))
    fs.writeFileSync(require('node:path').join(require('node:path').dirname(shot),(item.name==='thrust-long-left'?'076-':'075-')+item.name+'.png'),Buffer.from(item.png.split(',')[1],'base64'));
  }
  const goldShots=await evaluate('window.__goldActionShots||[]');

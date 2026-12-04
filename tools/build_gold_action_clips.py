@@ -106,7 +106,7 @@ def build(clips=CUTS, phase_counts=None):
         clip = {"src": f"/static/sprites/player/{filename}", "frameCount": len(keys), "fps": 20, "frames": frames}
         if phase_counts and name in phase_counts:
             clip["phaseFrames"] = phase_counts[name]
-        elif len(keys) == 6:
+        elif phase_counts is None and len(keys) == 6:
             clip["phaseFrames"] = [2, 2, 2]
         manifest["clips"][name] = clip
     path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2)+"\n", "utf-8")

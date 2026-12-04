@@ -1,0 +1,120 @@
+{
+  "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+  "mode": "fresh",
+  "label": "已保存构筑普攻 · 青锋四式",
+  "practice": "点击画面后使用战斗按键，或点击下方招式。试招不计入存档。 演武普攻 · 青锋四式 · 在地面按节奏点按普攻。前三式收势可格挡或闪避。",
+  "trial": "journey-10ab5effeab14564887d5510c2b7b64a",
+  "attacks": {
+    "mode": "finisher",
+    "opening": {
+      "enemy": "enemy-1",
+      "phase": "recover",
+      "time": 3.460666666666098
+    },
+    "forms": [
+      "zhaoxi",
+      "huilan",
+      "qifeng",
+      "luoyue"
+    ],
+    "events": [
+      {
+        "type": "slash_started",
+        "action_id": "slash",
+        "sword_form": "zhaoxi",
+        "outcome": null,
+        "target_id": null,
+        "amount": 0,
+        "time": 3.4689999999994314
+      },
+      {
+        "type": "enemy_hit",
+        "action_id": "slash",
+        "sword_form": "zhaoxi",
+        "outcome": "gold_metal",
+        "target_id": "enemy-1",
+        "amount": 13.35,
+        "time": 3.5189999999994312
+      },
+      {
+        "type": "slash_started",
+        "action_id": "slash",
+        "sword_form": "huilan",
+        "outcome": null,
+        "target_id": null,
+        "amount": 0,
+        "time": 3.6929999999994307
+      },
+      {
+        "type": "enemy_hit",
+        "action_id": "slash",
+        "sword_form": "huilan",
+        "outcome": "gold_metal",
+        "target_id": "enemy-1",
+        "amount": 14.952000000000002,
+        "time": 3.7429999999994306
+      },
+      {
+        "type": "slash_started",
+        "action_id": "slash",
+        "sword_form": "qifeng",
+        "outcome": null,
+        "target_id": null,
+        "amount": 0,
+        "time": 3.9336666666660967
+      },
+      {
+        "type": "enemy_hit",
+        "action_id": "slash",
+        "sword_form": "qifeng",
+        "outcome": "gold_metal",
+        "target_id": "enemy-1",
+        "amount": 16.287,
+        "time": 4.008666666666097
+      },
+      {
+        "type": "slash_started",
+        "action_id": "slash",
+        "sword_form": "luoyue",
+        "outcome": null,
+        "target_id": null,
+        "amount": 0,
+        "time": 4.249333333332776
+      },
+      {
+        "type": "enemy_hit",
+        "action_id": "slash",
+        "sword_form": "luoyue",
+        "outcome": "gold_finisher",
+        "target_id": "enemy-1",
+        "amount": 20.6925,
+        "time": 4.399333333332783
+      }
+    ]
+  },
+  "settlement": {
+    "begin": 498.60848826562693,
+    "end": 3028,
+    "elapsed": 27.3,
+    "hp": 84,
+    "hits": {
+      "journey_metal_thrust": 10,
+      "journey_fire_brand": 6,
+      "slash": 10,
+      "lab_burn": 6
+    },
+    "retreat": {
+      "count": 0,
+      "farthest": 0
+    },
+    "ultimateSpent": false,
+    "defeated": [
+      "enemy-1",
+      "enemy-2",
+      "enemy-3",
+      "enemy-4",
+      "enemy-6"
+    ],
+    "cultivationVictories": 1
+  }
+}

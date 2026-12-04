@@ -30,6 +30,23 @@ test("五类战斗音色短促有别，无声音资源和DOM依赖",()=>{
   }
 });
 
+test("金火 V1 的四招音色不同，归宗的主击声只由阵结算触发",()=>{
+  const context=audioContext(), audio=createPlayer({createContext:()=>context});
+  const skills=["metal_thrust","fire_brand","retreat_slash","sword_ultimate"];
+  const frequencies=[];
+  skills.forEach((action_id,i)=>{
+    const start=context.oscillators.length;
+    assert.equal(audio.play({...event("skill_released",i+1),action_id,outcome:"gold_fire_v1"}),true);
+    frequencies.push(context.oscillators[start].frequency.values[0][0]);
+    context.oscillators[start].onended();
+  });
+  assert.equal(new Set(frequencies).size,4);
+  for(let i=5;i<=8;i++) assert.equal(audio.play({...event("enemy_hit",i),outcome:"sword_array_impact"}),false);
+  assert.equal(audio.play({...event("skill_detail",9),action_id:"sword_ultimate",outcome:"array_hit"}),true);
+  assert.equal(audio.status.active_voices,1);
+  assert.equal(audio.play({...event("skill_detail",9),action_id:"sword_ultimate",outcome:"array_hit"}),false);
+});
+
 test("事件去重、同类限频、持续伤害和未知类型不制造重复声音",()=>{
   const context=audioContext(),audio=createPlayer({createContext:()=>context});
   assert.equal(audio.play(event("enemy_hit",1)),true);

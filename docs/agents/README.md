@@ -6,6 +6,9 @@
 
 | 任务ID | 任务目标 | 状态 | 当前接续Agent | 分支/基线 | 最新交接链接 | 依赖或阻塞 |
 |---|---|---|---|---|---|---|
+| 083-gold-fire-v1 | 主金副火 V1 四槽实现 | 待验收 | agent-20261204-0655-skills | work/083-gold-fire-v1 / 3b90f37 | [交接](083-gold-fire-v1/agents/agent-20261204-0655-skills/HANDOFF.md) | 本机自动和 Chrome 联验，真人与实体设备待验 |
+| 082-sword-guard | 架锋、回锋及重挡后闪 | 待验收 | agent-20261204-0211-guard | work/082-sword-guard / a04f975＋082 | [交接](082-sword-guard/agents/agent-20261204-0211-guard/HANDOFF.md) | Chrome 演武、正式结算、冻结旧档及自动回归通过；真人待验 |
+| 081-formal-playtest | 正式试玩入口与存档兼容 | 待验收 | agent-20261204-0148-formal | work/081-formal-playtest / cc5a2f6 | [交接](081-formal-playtest/agents/agent-20261204-0148-formal/HANDOFF.md) | 旧档三连、新局四式及 SQLite 结算通过；集成终端与真人待验 |
 | 080-qingfeng-archive | 5003 青锋四式归档、测试与 GitHub 集成 | 待验收 | agent-20261203-2255-archive | work/080-qingfeng-archive / aa5db53 | [交接](080-qingfeng-archive/agents/agent-20261203-2255-archive/HANDOFF.md) | 用户已认可 5003；本地回归通过；GitHub 集成状态见 PR |
 | 079-qingfeng | 青锋四式动作、收势防守和金火落岳 | 待验收 | agent-20261203-2208-qingfeng | work/079-qingfeng / 42bcf5d | [交接](079-qingfeng/agents/agent-20261203-2208-qingfeng/HANDOFF.md) | 自动和正式路线通过；真人盲辨待验 |
 | 078-gold-action-cycle | 金火三连、前后闪、剑气与动作表现 | 待验收 | agent-20261203-2103-gold-recovery | work/078-gold-action-cycle / e9cb71f | [交接](078-gold-action-cycle/agents/agent-20261203-2103-gold-recovery/HANDOFF.md) | 六项已接续，自动验收通过，真人手感待验 |

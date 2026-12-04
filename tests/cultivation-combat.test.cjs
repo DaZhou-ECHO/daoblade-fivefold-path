@@ -44,6 +44,253 @@ function hits(g, action) {
   return found;
 }
 
+const v1 = (slots=skills) => ({
+  gold_fire_skill_profile:"gold_fire_skills_v1",
+  action_profile:"gold_fire_v1", normal_sword_profile:"qingfeng_v1", sword_guard_profile:"sword_guard_v1",
+  skills:slots,
+});
+
+const thrustV1 = {...skills[0], startup:.11, active:.05, recovery:.17, vertical_reach:40,
+  tip_distance:180, tip_bonus:4};
+const fireV1 = {...skills[1], startup:.08, active:.05, recovery:.15, cooldown:2,
+  range:124, max_targets:1, vertical_reach:46, burn_duration:3};
+const retreatV1 = {...skills[2], startup:.12, active:.05, recovery:.20, range:144, vertical_reach:46,
+  retreat_distance:72, retreat_first:true, defend_after:.27, defend_min_retreat:24};
+const ultimateV1 = {...skills[3], startup:.24, active:.07, recovery:.14, range:330, vertical_reach:65,
+  damage:34, recall_buffer:.34, recall_open:.42, recall_auto:.62};
+const v1Skills = [thrustV1,fireV1,retreatV1,ultimateV1];
+
+test("V1 thrust locks facing and gives only the first eligible center at 180 the tip bonus", () => {
+  for (const face of [-1,1]) {
+    const {g,target}=make(v1([thrustV1,...skills.slice(1)]));
+    g.player.x=500;
+    g.player.face=face;
+    const at = d => {
+      const e=target(0);
+      e.x=g.player.x+g.player.w/2+face*d-e.w/2;
+      return e;
+    };
+    const near=at(179.9), tip=at(180), far=at(300);
+    const events=hits(g,"journey_metal_thrust");
+    g.performAction("dao");
+    advance(g,1);
+    g.keys.add(face>0 ? "left" : "right");
+    g.stats.speed=0;
+    advance(g,10);
+    assert.deepEqual(events.map(event=>[event.target_id,event.amount]),[[near.id,18],[tip.id,22]]);
+    assert.equal(far.hp,10000);
+    assert.equal(g.player.swordMomentum,10);
+  }
+});
+
+test("V1 thrust clips against solids at a tie and ignores one-way ledges", () => {
+  const {g,target}=make(v1([{...thrustV1, range:330, cost:10},...skills.slice(1)]));
+  const p=g.player, origin=p.x+p.w/2, y=p.y+p.h/2;
+  g.platforms.push(
+    {x:origin+180,y:y-50,w:10,h:100,collision:"oneway"},
+    {x:origin+260,y:y-50,w:10,h:100,collision:"solid"},
+  );
+  const at = d => {
+    const e=target(0);
+    e.x=origin+d-e.w/2;
+    return e;
+  };
+  const tip=at(180);
+  at(260); at(300);
+  const events=hits(g,"journey_metal_thrust");
+  cast(g,"dao");
+  assert.deepEqual(events.map(event=>[event.target_id,event.amount]),[[tip.id,22]]);
+  assert.equal(g.player.qi,90);
+  assert.equal(g.swordEffects.find(effect=>effect.kind==="thrust_trace").range,260);
+});
+
+for (const hz of [30,60,120]) test(`V1 fire preserves three ticks at ${hz} Hz after thrust cashes one`, () => {
+  const {g,target}=make(v1([thrustV1,fireV1,...skills.slice(2)]));
+  const e=target(g.player.x+95);
+  const natural=hits(g,"lab_burn"), cash=hits(g,"fire_brand_cashout");
+  const run = seconds => { for(let i=0;i<Math.round(seconds*hz);i++) g.update(1/hz); };
+  g.performAction("dao2");
+  run(.4);
+  assert.ok(e.fireBrandUntil > g.elapsed);
+  e.x+=105;
+  g.performAction("dao");
+  run(.4);
+  assert.equal(cash.length,1);
+  assert.equal(cash[0].periodic,true);
+  assert.equal(natural.length,0);
+  assert.equal(e.fireBrandUntil,undefined);
+  assert.equal(g.player.swordMomentum,20);
+  run(3.1);
+  assert.equal(natural.length,2);
+  assert.equal(natural.reduce((sum,event)=>sum+event.amount,cash[0].amount),3*g.lab.skill.burn_damage);
+});
+
+test("V1 thrust will not cash ordinary fire or pass the tip right to a second marked target", () => {
+  const {g,target}=make(v1([thrustV1,fireV1,...skills.slice(2)]));
+  const first=target(g.player.x+190), second=target(g.player.x+240);
+  for(const enemy of [first,second]) {
+    enemy.labBurn=3;
+    enemy.labBurnTick=1;
+  }
+  second.fireBrandUntil=3;
+  const cash=hits(g,"fire_brand_cashout");
+  cast(g,"dao");
+  assert.equal(cash.length,0);
+  assert.equal(second.fireBrandUntil,3);
+});
+
+test("V1 retreat only opens a late defensive cancel after an actual retreat and hit", () => {
+  for(const blocked of [false,true]){
+    const {g,target}=make(v1([thrustV1,fireV1,retreatV1,skills[3]]));
+    const p=g.player;
+    if(blocked) g.platforms.push({x:p.x-18,y:p.y,w:18,h:p.h,collision:"solid"});
+    const e=target(p.x+48);
+    const impact=hits(g,"journey_retreat_slash");
+    g.performAction("dao3");
+    advance(g,10);
+    assert.equal(impact[0].target_id,e.id);
+    assert.equal(p.invuln,0);
+    assert.equal(p.retreatDefendAt!==undefined,!blocked);
+    advance(g,3);
+    assert.equal(g.player.dashCharges,3);
+    g.performAction("dash_back");
+    advance(g,5);
+    assert.equal(g.player.dashCharges,blocked ? 3 : 2);
+    if(!blocked) assert.equal(p.qiCast,0);
+  }
+});
+
+test("V1 ultimate freezes its world line, samples live positions, and cashes at most two ticks on one enemy", () => {
+  const {g,target}=make(v1(v1Skills));
+  const p=g.player, origin=p.x+p.w/2;
+  const incoming=target(p.x+440), leaving=target(p.x+32);
+  const marked=target(p.x+115), other=target(p.x+180);
+  const fourth=target(p.x+230), fifth=target(p.x+285);
+  for(const e of [marked,other]){
+    e.labBurn=e.fireBrandUntil=3;
+    e.labBurnTick=1;
+  }
+  const direct=hits(g,"journey_sword_ultimate"), cash=hits(g,"fire_brand_cashout");
+  p.swordMomentum=99;
+  cast(g,"ultimate",16);
+  assert.equal(g.swordArray,null);
+  assert.equal(p.swordMomentum,99);
+  p.swordMomentum=100;
+  cast(g,"ultimate",16);
+  assert.equal(g.swordArray.x,origin);
+  assert.equal(p.swordMomentum,0);
+  assert.equal(direct.length,0);
+  g.keys.add("left");
+  advance(g,6);
+  assert.ok(p.x+p.w/2<origin);
+  assert.equal(g.swordArray.x,origin);
+  leaving.x=origin-100;
+  incoming.x=origin+55;
+  cast(g,"ultimate",6);
+  assert.deepEqual(direct.map(e=>e.target_id),[incoming.id,marked.id,other.id,fourth.id]);
+  assert.deepEqual(direct.map(e=>e.amount),[34,34,34,34]);
+  assert.equal(cash.length,1);
+  assert.equal(cash[0].target_id,marked.id);
+  assert.equal(cash[0].amount,2*g.lab.skill.burn_damage);
+  assert.equal(fifth.hp,10000);
+  advance(g,25);
+  assert.equal(direct.length,4);
+  assert.equal(p.qiCast,0);
+  assert.equal(p.swordMomentum,0);
+});
+
+test("V1 ultimate cancels on accepted dodge or real damage, but preserves the pre-deploy meter", () => {
+  for(const mode of ["startup","damage","dash","empty-dash"]){
+    const {g,target}=make(v1(v1Skills)), p=g.player;
+    target(p.x+120);
+    const direct=hits(g,"journey_sword_ultimate");
+    p.swordMomentum=100;
+    cast(g,"ultimate",mode==="startup" ? 10 : 16);
+    if(mode.endsWith("dash")){
+      if(mode==="empty-dash")p.dashCharges=0;
+      g.performAction("dash_back");
+    }else{
+      g.damagePlayer(9,p.x+200,"enemy","slash");
+    }
+    advance(g,48);
+    assert.equal(p.swordMomentum,mode==="startup" ? 100 : 0);
+    assert.equal(direct.length,mode==="empty-dash" ? 1 : 0);
+    assert.ok(!g.swordArray && p.qiCast===0);
+  }
+});
+
+test("V1 manual and automatic recalls each settle once over 100 replays", () => {
+  const {g,target}=make(v1(v1Skills)), p=g.player;
+  target(p.x+110);
+  const impacts=hits(g,"journey_sword_ultimate");
+  let deployments=0, releases=0;
+  g.events.subscribe(event=>{
+    if(event.outcome==="array_deployed") deployments++;
+    if(event.type==="skill_released" && event.action_id==="sword_ultimate") releases++;
+  });
+  for(const mode of ["manual","automatic"]){
+    for(let replay=0;replay<100;replay++){
+      const before=impacts.length;
+      p.swordMomentum=100;
+      cast(g,"ultimate",22);
+      assert.equal(p.swordMomentum,0);
+      assert.ok(g.swordArray);
+      if(mode==="manual"){
+        g.performAction("ultimate");
+        g.performAction("ultimate");
+        advance(g,5);
+        assert.equal(impacts.length,before+1);
+      }else{
+        advance(g,5);
+        assert.equal(impacts.length,before);
+      }
+      advance(g,30);
+      assert.equal(impacts.length,before+1);
+      assert.equal(p.qiCast,0);
+      assert.equal(g.swordArray,null);
+    }
+  }
+  assert.equal(deployments,200);
+  assert.equal(releases,200);
+});
+
+test("V1 paused array retains its position and timeout but discards a buffered recall", () => {
+  const {g,target}=make(v1(v1Skills)), p=g.player;
+  target(p.x+90);
+  const impact=hits(g,"journey_sword_ultimate");
+  p.swordMomentum=100;
+  cast(g,"ultimate",22);
+  g.performAction("ultimate");
+  assert.equal(g.swordArray.requested,true);
+  const elapsed=g.elapsed, array=g.swordArray;
+  g.setPause(true);
+  advance(g,60);
+  assert.equal(g.elapsed,elapsed);
+  assert.equal(g.swordArray,array);
+  g.setPause(false);
+  advance(g,8);
+  assert.equal(impact.length,0);
+  advance(g,18);
+  assert.equal(impact.length,1);
+});
+
+for(const [pressed,expected] of [[.339,.62],[.340,.42],[.419,.42],[.420,.42],[.619,.62],[.620,.62]]){
+  test(`V1 recall input at ${pressed*1000}ms resolves around ${expected*1000}ms only once`,()=>{
+    const {g,target}=make(v1(v1Skills));
+    target(g.player.x+90);
+    const impact=hits(g,"journey_sword_ultimate");
+    g.player.swordMomentum=100;
+    g.performAction("ultimate");
+    g.update(1/120);
+    const launched=g.swordCast.started;
+    g.update(pressed);
+    g.performAction("ultimate");
+    g.update(.7-pressed);
+    assert.equal(impact.length,1);
+    assert.ok(Math.abs(impact[0].time-launched-expected) <= 1/120+1e-6);
+  });
+}
+
 test("new metal skill picks two front targets and earns ten meter once", () => {
   const {g,target}=make();
   const far=target(600), first=target(450), second=target(490), rear=target(245);

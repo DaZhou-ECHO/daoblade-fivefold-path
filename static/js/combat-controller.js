@@ -16,11 +16,66 @@
       {id:"zhaoxi", name:"照隙", windup:.045, active:.065, recovery:.110, range:86, bands:[[29,43]], targets:1, multiplier:1, push:48},
       {id:"huilan", name:"回澜", windup:.050, active:.080, recovery:.110, range:68, bands:[[15,54]], targets:2, multiplier:1.12, push:48},
       {id:"qifeng", name:"起锋", windup:.075, active:.095, recovery:.140, range:80, bands:[[15,43],[30,63]], targets:2, multiplier:1.22, push:48},
-      {id:"luoyue", name:"淬锋落岳", windup:.150, active:.100, recovery:.185, range:104, bands:[[35,68],[12,50]], targets:2, multiplier:1.55, push:105, finisher:true},
+      {id:"luoyue", name:"淬锋落岳", windup:.150, active:.100, recovery:.185, range:104, bands:[[35,68],[12,50]], targets:2, multiplier:gold.finisherScale, push:105, finisher:true},
     ],
   });
+  const swordGuard = freeze({id:"sword_guard_v1", perfect:.090, window:.220, miss:.120, light:.110,
+    cooldown:1.5, refund:8, stagger:.240, retreatStep:.085, retreat:[12,16],
+    riposte:{range:92, bands:[[16,60]], windup:.070, active:.075, recovery:.125, multiplier:gold.finisherScale}});
   const EPS = 1e-8;
   const isDash = action => action === "dash" || action === "dash_back";
+  const heavyBossMoves=new Set(["slash","slam","rock","thrust","pierce","wave","delayed_slash"]);
+
+  function usesGoldAction(compiled, combatVersion) {
+    return combatVersion === 3 && Boolean(compiled?.campaign) && compiled.cultivation_version === 1 &&
+      compiled.element_pair?.[0] === "metal" && compiled.element_pair[1] === "fire" &&
+      compiled.action_profile === "gold_fire_v1";
+  }
+
+  function usesQingfeng(compiled, combatVersion) {
+    return usesGoldAction(compiled, combatVersion) && compiled.normal_sword_profile === qingfeng.id;
+  }
+
+  function usesSwordGuard(compiled, combatVersion) {
+    return usesGoldAction(compiled, combatVersion) && compiled.sword_guard_profile === swordGuard.id;
+  }
+
+  function guardResult(p, incoming) {
+    const action=p.guardAction;
+    if (action?.kind!=="ready" || incoming?.from!==action.facing || !incoming.instance) return null;
+    const age=p.animTime-action.started;
+    if (age>=swordGuard.window-EPS) return null;
+    return age<swordGuard.perfect-EPS ? "perfect" : incoming.heavy ? "heavy" : "light";
+  }
+
+  function heavyEnemyAttack(enemy, move) {
+    return move==="dash" || (enemy.variant==="crusher" && move==="slash") ||
+      (enemy.kind==="boss" && heavyBossMoves.has(move));
+  }
+
+  function staggerVelocity(action, end, dt) {
+    const age=end-action.started, start=age-dt, step=swordGuard.retreatStep;
+    const distance=swordGuard.retreat.reduce((sum, stride, i)=>
+      sum+stride*Math.max(0,Math.min(age,step*(i+1))-Math.max(start,step*i))/step,0);
+    return -action.facing*distance/dt;
+  }
+
+  function guardCanvasGrip(p) {
+    const action=p.guardAction, age=p.animTime-action.started;
+    const progress=Math.max(0,Math.min(1,age/action.duration));
+    const angle=action.kind==="riposte" ? age<swordGuard.riposte.windup ? -.65 : .75+1.3*progress
+      : action.kind==="stagger" ? .25-.6*progress : .25+.62*progress;
+    return {offset:[14,-35],angle};
+  }
+
+  function guardBladeContact(p, impact, pose=guardCanvasGrip(p)) {
+    const facing=p.guardAction.facing;
+    const base=[Math.round(p.x+p.w/2)+facing*pose.offset[0],Math.round(p.y+p.h)+pose.offset[1]];
+    const axis=[facing*Math.sin(pose.angle),-Math.cos(pose.angle)];
+    const point=impact || [base[0]+facing*20,base[1]-16];
+    const along=Math.max(8,Math.min(51,(point[0]-base[0])*axis[0]+(point[1]-base[1])*axis[1]));
+    return [base[0]+along*axis[0],base[1]+along*axis[1]];
+  }
 
   function formFor(p) {
     return qingfeng.forms[p.qingfengStrike?.stage-1] || null;
@@ -31,20 +86,23 @@
     if (g.intents.slash?.qingfengLink) delete g.intents.slash;
   }
 
-  function swordRegions(p, platforms, form=formFor(p)) {
+  function swordRegions(p, platforms, form=formFor(p), face=p.qingfengStrike?.facing) {
     if (!form) return [];
-    const strike=p.qingfengStrike;
-    const face=strike.facing, origin=p.x+(face>0 ? p.w : 0), foot=p.y+p.h;
+    const origin=p.x+(face>0 ? p.w : 0), foot=p.y+p.h;
     const elapsed=p.slashDuration-p.slash;
     const second=form.bands.length>1 && elapsed>=form.windup+form.active/2-EPS;
     const [low,high]=form.bands[second?1:0];
     const top=foot-high, bottom=foot-low;
+    return bladeBands(origin,face,top,bottom,form.range,platforms);
+  }
+
+  function bladeBands(origin, face, top, bottom, range, platforms) {
     const walls=[];
     for (const wall of platforms) {
       if (wall.collision!=="solid" || wall.y>=bottom || wall.y+wall.h<=top) continue;
       const far=face>0 ? wall.x+wall.w-origin : origin-wall.x;
       const near=face>0 ? wall.x-origin : origin-wall.x-wall.w;
-      if (far<=EPS || near>form.range) continue;
+      if (far<=EPS || near>range) continue;
       walls.push({reach:Math.max(0,near), top:Math.max(wall.y,top), bottom:Math.min(wall.y+wall.h,bottom)});
     }
     // An obstacle clips only the portion of the blade's height that it occupies.
@@ -52,27 +110,37 @@
     return edges.slice(1).map((end,i)=>{
       const start=edges[i];
       const blockers=walls.filter(wall=>wall.top<end && wall.bottom>start);
-      return {origin, face, top:start, bottom:end, reach:Math.min(form.range,...blockers.map(wall=>wall.reach)),
+      return {origin, face, top:start, bottom:end, reach:Math.min(range,...blockers.map(wall=>wall.reach)),
         blocked:blockers.length>0};
     });
+  }
+
+  function bladeContact(enemy, regions) {
+    const {origin,face}=regions[0];
+    const far=face>0 ? enemy.x+enemy.w-origin : origin-enemy.x;
+    if (far<=0) return null;
+    const distance=Math.max(0,face>0 ? enemy.x-origin : origin-enemy.x-enemy.w);
+    const region=regions.find(band=>enemy.y<band.bottom && enemy.y+enemy.h>band.top &&
+      (band.blocked ? distance<band.reach-EPS : distance<=band.reach+EPS));
+    if (!region) return null;
+    return {enemy,distance,position:[origin+face*distance,
+      (Math.max(enemy.y,region.top)+Math.min(enemy.y+enemy.h,region.bottom))/2]};
+  }
+
+  function riposteContact(p, platforms, target, facing) {
+    if (!target || target.dead || (target.x+target.w/2-p.x-p.w/2)*facing<=0) return null;
+    return bladeContact(target,swordRegions(p,platforms,swordGuard.riposte,facing));
   }
 
   function swordContacts(p, platforms, enemies) {
     const form=formFor(p), strike=p.qingfengStrike;
     if (!form || strike.hits.size>=form.targets) return [];
     const regions=swordRegions(p,platforms,form);
-    const {origin,face}=regions[0];
     const contacts=[];
     for (const enemy of enemies) {
       if (enemy.dead || strike.hits.has(enemy.id)) continue;
-      const far=face>0 ? enemy.x+enemy.w-origin : origin-enemy.x;
-      if (far<=0) continue;
-      const distance=Math.max(0,face>0 ? enemy.x-origin : origin-enemy.x-enemy.w);
-      const region=regions.find(band=>enemy.y<band.bottom && enemy.y+enemy.h>band.top &&
-        (band.blocked ? distance<band.reach-EPS : distance<=band.reach+EPS));
-      if (region) contacts.push({enemy,distance,position:[
-        origin+face*distance,(Math.max(enemy.y,region.top)+Math.min(enemy.y+enemy.h,region.bottom))/2,
-      ]});
+      const contact=bladeContact(enemy,regions);
+      if (contact) contacts.push(contact);
     }
     return contacts.sort((a,b)=>a.distance-b.distance || (String(a.enemy.id)<String(b.enemy.id)?-1:Number(a.enemy.id!==b.enemy.id)))
       .slice(0,form.targets-strike.hits.size);
@@ -125,12 +193,17 @@
   }
   function permit(p,action){
     if(p.hp<=0)return {status:"rejected",reason:"dead"};
+    if(p.guardAction)return {status:"rejected",reason:"guard_action"};
+    if(action==="block" && p.animTime+EPS < p.guardReadyAt)return {status:"rejected",reason:"guard_cooldown"};
     if(action==="dash_back"&&!p.goldAction)return {status:"rejected",reason:"disabled"};
     if(p.goldAction&&isDash(action)&&p.dashCharges<=0)return {status:"rejected",reason:"empty"};
     if(p.goldAction&&action==="slash"&&p.dash>0&&(p.dashKind==="back"||p.dash>gold.prebuffer+1e-8))
       return {status:"rejected",reason:"dash_window"};
     if(p.hurt>0||p.guardBreak>0)return {status:"buffered",reason:"hurt"};
-    if(p.dash>0||p.qiCast>0)return {status:"buffered",reason:"committed"};
+    if(p.swordArrayOpen && !isDash(action))return {status:"buffered",reason:"sword_array"};
+    const retreatDefend=(action==="block"||isDash(action)) && p.retreatDefendAt!==undefined &&
+      p.qiCast<=p.retreatDefendAt+EPS;
+    if(p.dash>0||(p.qiCast>0&&!retreatDefend))return {status:"buffered",reason:"committed"};
     const form=formFor(p);
     const canDefend=(action==="block"||isDash(action)) && (form ? !form.finisher : p.combo!==3);
     if(p.slash>0 && !(canDefend&&phase(p)==="recovery"))
@@ -146,8 +219,17 @@
   const isSkill=action=>skillActions.includes(action);
   function enqueue(g,action){
     if(["down","left","right"].includes(action))return;
+    const guard=g.player.guardAction;
+    if(guard){
+      if(guard.kind==="stagger" && action==="dash_back" && g.player.dashCharges>0){
+        guard.backstep=true;
+        return {status:"buffered",reason:"stagger"};
+      }
+      return {status:"rejected",reason:"guard_action"};
+    }
     if(action==="jump"){g.player.jumpBuffer=config.jumpBuffer;g.player.jumpReleased=!g.keys.has("jump");return;}
     const state=permit(g.player,action);
+    if(g.swordGuard && action==="block" && state.status!=="accepted")return state;
     if(state.reason==="dead" || (state.status==="rejected" && (g.goldAction || action==="dash_back")))return state;
     const key=isSkill(action)?"skill":isDash(action)?"dash":action;
     let remaining=action==="slash"?.2:.18;
@@ -174,7 +256,7 @@
     const p=g.player;
     for(const [key,v] of Object.entries(g.intents)){
       v.remaining-=dt;
-      if(v.action==="block"){
+      if(v.action==="block" && !g.swordGuard){
         if(!g.keys.has("block")){delete g.intents[key];continue;}
       }else if(v.remaining < -1e-8){delete g.intents[key];continue;}
     }
@@ -188,7 +270,13 @@
       }
       const result=permit(p,action);g.lastActionResult={action,...result};
       if(result.status==="rejected"){delete g.intents[key];continue;}
-      if(result.status!=="accepted"){if(action==="block")request.ordinary=true;continue;}
+      if(result.status!=="accepted"){
+        if(action==="block"){
+          if(g.swordGuard)delete g.intents[key];
+          else request.ordinary=true;
+        }
+        continue;
+      }
       if(isSkill(action)){
         const slot=skillActions.indexOf(action), skill=g.lab?.skills?.[slot];
         const insufficient=slot===3 ? p.swordMomentum<100 : p.qi<skill?.cost;
@@ -205,7 +293,12 @@
         if (action !== "slash") g.goldFollow = null;
       }
       if(g.combatVersion===3&&(action==="block"||action==="slash"||isDash(action)))root.DaoBladeSword.cancel(g);
-      if(action==="block"){g.beginBlock(request.ordinary);delete g.intents.slash;delete g.intents.skill;return;}
+      if(action==="block"){
+        g.beginBlock(request.ordinary,request.time);
+        if(g.swordGuard)g.intents={};
+        else {delete g.intents.slash;delete g.intents.skill;}
+        return;
+      }
       p.blocking=false;p.parryArmed=0;
       // Only one combat action is accepted per simulation tick. Discard lower-priority
       // simultaneous requests, rather than unexpectedly executing them after a dash.
@@ -247,7 +340,7 @@
     if(!s||s.collision!=="oneway")return false;
     p.dropPlatform=s.id;p.onGround=false;p.coyote=0;p.jumpBuffer=0;p.vy=60;p.y+=2;return true;
   }
-  const api=freeze({config,gold,qingfeng,formFor,swordRegions,swordContacts,clearQingfengChain,advanceDashCharges,firstContact,applyGoldBurn,skillActions,phase,permit,enqueue,consume,releaseJump,physics,drop,rects});
+  const api=freeze({config,gold,qingfeng,swordGuard,usesGoldAction,usesQingfeng,usesSwordGuard,guardResult,heavyEnemyAttack,staggerVelocity,guardCanvasGrip,guardBladeContact,riposteContact,formFor,bladeBands,swordRegions,swordContacts,clearQingfengChain,advanceDashCharges,firstContact,applyGoldBurn,skillActions,phase,permit,enqueue,consume,releaseJump,physics,drop,rects});
   root.DaoBladeController=api;
   if(typeof module!=="undefined"&&module.exports)module.exports=api;
 })(typeof globalThis!=="undefined"?globalThis:window);

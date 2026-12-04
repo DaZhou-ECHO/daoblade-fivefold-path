@@ -7,7 +7,9 @@
   const number = (value, fallback = 0) => Number.isFinite(value) ? value : fallback;
   function selectAction(player) {
     if (player.hp <= 0) return "death";
+    if (player.guardAction?.kind==="stagger") return "guardStagger";
     if (player.hurt > 0 || player.guardBreak > 0) return "hurt";
+    if (player.guardAction) return player.guardAction.kind==="riposte" ? "guardRiposte" : "swordGuard";
     if (player.dash > 0) return "dash";
     if (player.slash > 0) return "slash";
     if (player.blocking) return "block";
@@ -18,7 +20,15 @@
   function createActionState(player, skillView) {
     const action = selectAction(player);
     let progress = 0, phase = "visual";
-    if (action === "slash") {
+    const guard=["guardStagger","guardRiposte","swordGuard"].includes(action) ? player.guardAction : null;
+    if (guard) {
+      const age=player.animTime-guard.started;
+      progress=clamp01(age/guard.duration);
+      if (action==="guardRiposte") {
+        const {windup,active}=root.DaoBladeController.swordGuard.riposte;
+        phase=age<windup-1e-8 ? "windup" : age<windup+active-1e-8 ? "active" : "recovery";
+      } else phase=guard.kind==="ready" ? "hold" : "recovery";
+    } else if (action === "slash") {
       progress = clamp01(1 - number(player.slash) / (number(player.slashDuration) || .28));
       phase = player.combatVersion>=2&&root.DaoBladeController?root.DaoBladeController.phase(player):progress <= .18 ? "windup" : progress < .78 ? "active" : "recovery";
     } else if (action === "death") {
@@ -39,10 +49,11 @@
       ? skillView.castPhase : null;
     const strike=action==="slash" ? player.qingfengStrike : null;
     const form=strike ? root.DaoBladeController?.formFor(player) : null;
-    const facing = form ? strike.facing : castPhase ? skillView.castFacing ?? player.face
+    const facing = guard ? guard.facing : form ? strike.facing : castPhase ? skillView.castFacing ?? player.face
       : liPhase === "release" ? skillView.liFacing ?? player.face : player.face;
     return Object.freeze({
       version: 1, action_id: action, phase, progress,
+      ...(guard && {guard_pose:guard.kind}),
       ...(form && {normal_sword:Object.freeze({
         stage:strike.stage, id:form.id, finisher:Boolean(form.finisher),
         from_ready:Boolean(strike.resumedFromReady), returning:strike.linkPose===false,

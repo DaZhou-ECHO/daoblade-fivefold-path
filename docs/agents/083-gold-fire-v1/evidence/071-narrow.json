@@ -1,0 +1,939 @@
+{
+  "width": 390,
+  "height": 844,
+  "dpr": 1,
+  "proof": {
+    "older": false,
+    "observed": [
+      "fresh v2",
+      "fire/metal saved with locked tree",
+      "metal/fire saved via UI",
+      "draft slot exchange and four live skill previews, including burn and reversed ultimate miss",
+      "enhancement: compare range/cost and Q slot; select without write; save long; discard and restore; fit 390px",
+      "four actual D07 route victories with one server settlement per trial",
+      "retreat, enhancement and ultimate unlocked in sequence; ultimate spent earned momentum in combat",
+      "real drops activated and then removed the three-piece bonus; one palace passive; gold preset restored",
+      "four non-overlapping skill cards in both locked and active trees at 390px"
+    ],
+    "goldAction": [
+      {
+        "action_id": "dash_back",
+        "outcome": "started",
+        "amount": 2,
+        "combo": 0,
+        "time": 0.008333333333333333
+      },
+      {
+        "action_id": "dash_back",
+        "outcome": "completed",
+        "amount": 113.99999999999972,
+        "combo": 0,
+        "time": 0.15
+      },
+      {
+        "action_id": "gold_qi",
+        "outcome": "back_follow",
+        "amount": 20,
+        "combo": 0,
+        "time": 0.15833333333333333
+      },
+      {
+        "action_id": "gold_qi",
+        "outcome": "vulnerable",
+        "amount": 3,
+        "combo": 0,
+        "time": 0.3583333333333336
+      },
+      {
+        "action_id": "dash_front",
+        "outcome": "started",
+        "amount": 1,
+        "combo": 0,
+        "time": 0.416666666666667
+      },
+      {
+        "action_id": "dash_front",
+        "outcome": "completed",
+        "amount": 113.99999999999977,
+        "combo": 0,
+        "time": 0.5650000000000004
+      },
+      {
+        "action_id": "slash",
+        "outcome": "front_follow",
+        "amount": 0,
+        "combo": 1,
+        "time": 0.5733333333333337
+      },
+      {
+        "action_id": "slash",
+        "outcome": "vulnerability_used",
+        "amount": 0.2,
+        "combo": 0,
+        "time": 0.6300000000000002
+      },
+      {
+        "action_id": "slash",
+        "outcome": null,
+        "amount": 0,
+        "combo": 2,
+        "time": 0.9523333333333323
+      },
+      {
+        "action_id": "slash",
+        "outcome": null,
+        "amount": 0,
+        "combo": 3,
+        "time": 1.3263333333333307
+      },
+      {
+        "action_id": "gold_qi",
+        "outcome": "charged",
+        "amount": 28,
+        "combo": 0,
+        "time": 2.6863333333333252
+      },
+      {
+        "action_id": "gold_qi",
+        "outcome": "vulnerable",
+        "amount": 3,
+        "combo": 0,
+        "time": 2.6863333333333252
+      },
+      {
+        "action_id": "gold_qi",
+        "outcome": "ignited",
+        "amount": 2,
+        "combo": 0,
+        "time": 2.6863333333333252
+      }
+    ],
+    "qingfeng": {
+      "full": [
+        {
+          "type": "slash_started",
+          "sword_form": "zhaoxi",
+          "finisher": false,
+          "target_id": null,
+          "amount": 0,
+          "position": [
+            379,
+            445
+          ]
+        },
+        {
+          "type": "enemy_hit",
+          "sword_form": "zhaoxi",
+          "finisher": false,
+          "target_id": "enemy-6",
+          "amount": 13.35,
+          "position": [
+            428,
+            444
+          ]
+        },
+        {
+          "type": "slash_started",
+          "sword_form": "huilan",
+          "finisher": false,
+          "target_id": null,
+          "amount": 0,
+          "position": [
+            381.37017390451234,
+            445
+          ]
+        },
+        {
+          "type": "enemy_hit",
+          "sword_form": "huilan",
+          "finisher": false,
+          "target_id": "enemy-6",
+          "amount": 14.952000000000002,
+          "position": [
+            428,
+            445.5
+          ]
+        },
+        {
+          "type": "enemy_hit",
+          "sword_form": "huilan",
+          "finisher": false,
+          "target_id": "enemy-7",
+          "amount": 14.952000000000002,
+          "position": [
+            451,
+            445.5
+          ]
+        },
+        {
+          "type": "slash_started",
+          "sword_form": "qifeng",
+          "finisher": false,
+          "target_id": null,
+          "amount": 0,
+          "position": [
+            383.7888213550149,
+            445
+          ]
+        },
+        {
+          "type": "enemy_hit",
+          "sword_form": "qifeng",
+          "finisher": false,
+          "target_id": "enemy-6",
+          "amount": 16.287,
+          "position": [
+            428,
+            451
+          ]
+        },
+        {
+          "type": "enemy_hit",
+          "sword_form": "qifeng",
+          "finisher": false,
+          "target_id": "enemy-7",
+          "amount": 16.287,
+          "position": [
+            451,
+            451
+          ]
+        },
+        {
+          "type": "slash_started",
+          "sword_form": "luoyue",
+          "finisher": true,
+          "target_id": null,
+          "amount": 0,
+          "position": [
+            386.2188416940275,
+            445
+          ]
+        },
+        {
+          "type": "enemy_hit",
+          "sword_form": "luoyue",
+          "finisher": true,
+          "target_id": "enemy-6",
+          "amount": 20.6925,
+          "position": [
+            428,
+            431.5
+          ]
+        },
+        {
+          "type": "enemy_hit",
+          "sword_form": "luoyue",
+          "finisher": true,
+          "target_id": "enemy-7",
+          "amount": 20.6925,
+          "position": [
+            451,
+            431.5
+          ]
+        }
+      ],
+      "wallBlocked": true,
+      "mirrorMiss": true,
+      "frontThenSecond": true,
+      "decorationIndependent": true,
+      "preview": null
+    },
+    "castPhases": {
+      "metal_thrust": [
+        "windup",
+        "release",
+        "recovery"
+      ],
+      "fire_brand": [
+        "windup",
+        "release",
+        "recovery"
+      ],
+      "retreat_slash": [
+        "windup",
+        "release",
+        "recovery"
+      ],
+      "sword_ultimate": [
+        "windup",
+        "release",
+        "recovery"
+      ]
+    },
+    "thrust": [
+      {
+        "enhancement": "long",
+        "group": "near",
+        "facing": 1,
+        "cost": 12,
+        "range": 330,
+        "targets": [
+          0,
+          1
+        ],
+        "sprite": true
+      },
+      {
+        "enhancement": "long",
+        "group": "far",
+        "facing": 1,
+        "cost": 12,
+        "range": 330,
+        "targets": [
+          0,
+          1
+        ],
+        "sprite": true
+      },
+      {
+        "enhancement": "long",
+        "group": "far",
+        "facing": -1,
+        "cost": 12,
+        "range": 330,
+        "targets": [
+          0,
+          1
+        ],
+        "sprite": true
+      },
+      {
+        "enhancement": "long",
+        "group": "miss",
+        "facing": -1,
+        "cost": 12,
+        "range": 330,
+        "targets": [],
+        "sprite": true
+      },
+      {
+        "enhancement": "light",
+        "group": "near",
+        "facing": 1,
+        "cost": 10,
+        "range": 300,
+        "targets": [
+          0,
+          1
+        ],
+        "sprite": true
+      },
+      {
+        "enhancement": "light",
+        "group": "far",
+        "facing": 1,
+        "cost": 10,
+        "range": 300,
+        "targets": [
+          0
+        ],
+        "sprite": true
+      },
+      {
+        "enhancement": "light",
+        "group": "far",
+        "facing": -1,
+        "cost": 10,
+        "range": 300,
+        "targets": [
+          0
+        ],
+        "sprite": false
+      },
+      {
+        "enhancement": "light",
+        "group": "miss",
+        "facing": -1,
+        "cost": 10,
+        "range": 300,
+        "targets": [],
+        "sprite": false
+      }
+    ],
+    "seed": 20261202,
+    "routes": [
+      {
+        "run": 1,
+        "trial": "journey-a7741a0e3fa54c4d871067ddb8248072",
+        "expected": [
+          "metal_thrust",
+          "fire_brand",
+          null,
+          null
+        ],
+        "qingfeng": {
+          "mode": "guard",
+          "opening": {
+            "enemy": "enemy-1",
+            "phase": "recover",
+            "time": 3.4555333333340683
+          },
+          "forms": [
+            "zhaoxi",
+            "huilan"
+          ],
+          "events": [
+            {
+              "type": "slash_started",
+              "action_id": "slash",
+              "sword_form": "zhaoxi",
+              "outcome": null,
+              "target_id": null,
+              "amount": 0,
+              "time": 3.4638666666674016
+            },
+            {
+              "type": "enemy_hit",
+              "action_id": "slash",
+              "sword_form": "zhaoxi",
+              "outcome": "gold_metal",
+              "target_id": "enemy-1",
+              "amount": 13.35,
+              "time": 3.5138666666674014
+            },
+            {
+              "type": "slash_started",
+              "action_id": "slash",
+              "sword_form": "huilan",
+              "outcome": null,
+              "target_id": null,
+              "amount": 0,
+              "time": 3.687866666667401
+            },
+            {
+              "type": "enemy_hit",
+              "action_id": "slash",
+              "sword_form": "huilan",
+              "outcome": "gold_metal",
+              "target_id": "enemy-1",
+              "amount": 14.952000000000002,
+              "time": 3.7378666666674008
+            },
+            {
+              "type": "action_cancelled",
+              "action_id": "slash",
+              "outcome": null,
+              "target_id": null,
+              "amount": 0,
+              "time": 3.828533333334067
+            },
+            {
+              "type": "player_parried",
+              "action_id": "slash",
+              "outcome": "perfect",
+              "target_id": "player",
+              "amount": 12,
+              "time": 5.336866666667467
+            },
+            {
+              "type": "skill_detail",
+              "action_id": "sword_riposte",
+              "outcome": "started",
+              "target_id": "enemy-1",
+              "amount": 0,
+              "time": 5.336866666667467
+            }
+          ]
+        },
+        "begin": 490.74157103119353,
+        "end": 3028,
+        "elapsed": 26.6,
+        "hp": 90,
+        "hits": {
+          "sword_riposte": 5,
+          "journey_fire_brand": 6,
+          "journey_metal_thrust": 7,
+          "slash": 10,
+          "lab_burn": 6
+        },
+        "retreat": {
+          "count": 0,
+          "farthest": 0
+        },
+        "ultimateSpent": false,
+        "defeated": [
+          "enemy-1",
+          "enemy-2",
+          "enemy-3",
+          "enemy-4",
+          "enemy-6"
+        ],
+        "outcome": "victory",
+        "arrayEvents": [],
+        "basicHits": [
+          {
+            "action": "journey_fire_brand",
+            "kind": "melee"
+          },
+          {
+            "action": "journey_metal_thrust",
+            "kind": "charger"
+          },
+          {
+            "action": "journey_fire_brand",
+            "kind": "charger"
+          },
+          {
+            "action": "journey_metal_thrust",
+            "kind": "melee"
+          },
+          {
+            "action": "journey_metal_thrust",
+            "kind": "ranged"
+          },
+          {
+            "action": "journey_fire_brand",
+            "kind": "ranged"
+          },
+          {
+            "action": "journey_metal_thrust",
+            "kind": "boss"
+          },
+          {
+            "action": "journey_fire_brand",
+            "kind": "boss"
+          }
+        ],
+        "receipt": 1
+      },
+      {
+        "run": 2,
+        "trial": "journey-b1d5eee5a6dd4c8d8ba231ec61fe298f",
+        "expected": [
+          "metal_thrust",
+          "fire_brand",
+          "retreat_slash",
+          null
+        ],
+        "qingfeng": {
+          "mode": "dodge",
+          "opening": {
+            "enemy": "enemy-1",
+            "phase": "recover",
+            "time": 3.2557000000029714
+          },
+          "forms": [
+            "zhaoxi",
+            "huilan",
+            "qifeng"
+          ],
+          "events": [
+            {
+              "type": "slash_started",
+              "action_id": "slash",
+              "sword_form": "zhaoxi",
+              "outcome": null,
+              "target_id": null,
+              "amount": 0,
+              "time": 3.2640333333363047
+            },
+            {
+              "type": "enemy_hit",
+              "action_id": "slash",
+              "sword_form": "zhaoxi",
+              "outcome": "gold_metal",
+              "target_id": "enemy-1",
+              "amount": 13.85,
+              "time": 3.3140333333363046
+            },
+            {
+              "type": "slash_started",
+              "action_id": "slash",
+              "sword_form": "huilan",
+              "outcome": null,
+              "target_id": null,
+              "amount": 0,
+              "time": 3.488033333336304
+            },
+            {
+              "type": "enemy_hit",
+              "action_id": "slash",
+              "sword_form": "huilan",
+              "outcome": "gold_metal",
+              "target_id": "enemy-1",
+              "amount": 15.512,
+              "time": 3.538033333336304
+            },
+            {
+              "type": "slash_started",
+              "action_id": "slash",
+              "sword_form": "qifeng",
+              "outcome": null,
+              "target_id": null,
+              "amount": 0,
+              "time": 3.72870000000297
+            },
+            {
+              "type": "enemy_hit",
+              "action_id": "slash",
+              "sword_form": "qifeng",
+              "outcome": "gold_metal",
+              "target_id": "enemy-1",
+              "amount": 16.897,
+              "time": 3.8037000000029697
+            },
+            {
+              "type": "action_cancelled",
+              "action_id": "slash",
+              "outcome": null,
+              "target_id": null,
+              "amount": 0,
+              "time": 3.9110333333363028
+            },
+            {
+              "type": "skill_detail",
+              "action_id": "dash_back",
+              "outcome": "started",
+              "target_id": null,
+              "amount": 2,
+              "time": 3.9110333333363028
+            }
+          ]
+        },
+        "begin": 456.3354874327906,
+        "end": 3025,
+        "elapsed": 30,
+        "hp": 47,
+        "hits": {
+          "journey_metal_thrust": 8,
+          "journey_fire_brand": 5,
+          "slash": 10,
+          "lab_burn": 6,
+          "sword_riposte": 3,
+          "journey_retreat_slash": 2
+        },
+        "retreat": {
+          "count": 11,
+          "farthest": 72
+        },
+        "ultimateSpent": false,
+        "defeated": [
+          "enemy-1",
+          "enemy-2",
+          "enemy-3",
+          "enemy-4",
+          "enemy-6"
+        ],
+        "outcome": "victory",
+        "arrayEvents": [],
+        "basicHits": [
+          {
+            "action": "journey_metal_thrust",
+            "kind": "melee"
+          },
+          {
+            "action": "journey_metal_thrust",
+            "kind": "charger"
+          },
+          {
+            "action": "journey_fire_brand",
+            "kind": "charger"
+          },
+          {
+            "action": "journey_retreat_slash",
+            "kind": "melee"
+          },
+          {
+            "action": "journey_metal_thrust",
+            "kind": "ranged"
+          },
+          {
+            "action": "journey_fire_brand",
+            "kind": "ranged"
+          },
+          {
+            "action": "journey_metal_thrust",
+            "kind": "boss"
+          },
+          {
+            "action": "journey_fire_brand",
+            "kind": "boss"
+          },
+          {
+            "action": "journey_retreat_slash",
+            "kind": "boss"
+          }
+        ],
+        "receipt": 2
+      },
+      {
+        "run": 3,
+        "trial": "journey-f3024c352a6141b68a25212ad5543c6a",
+        "expected": [
+          "metal_thrust",
+          "fire_brand",
+          "retreat_slash",
+          null
+        ],
+        "qingfeng": {
+          "mode": "finisher",
+          "opening": {
+            "enemy": "enemy-1",
+            "phase": "recover",
+            "time": 3.0511666666666586
+          },
+          "forms": [
+            "zhaoxi",
+            "huilan",
+            "qifeng",
+            "luoyue"
+          ],
+          "events": [
+            {
+              "type": "slash_started",
+              "action_id": "slash",
+              "sword_form": "zhaoxi",
+              "outcome": null,
+              "target_id": null,
+              "amount": 0,
+              "time": 3.059499999999992
+            },
+            {
+              "type": "enemy_hit",
+              "action_id": "slash",
+              "sword_form": "zhaoxi",
+              "outcome": "gold_metal",
+              "target_id": "enemy-1",
+              "amount": 25.1125,
+              "time": 3.1094999999999917
+            },
+            {
+              "type": "slash_started",
+              "action_id": "slash",
+              "sword_form": "huilan",
+              "outcome": null,
+              "target_id": null,
+              "amount": 0,
+              "time": 3.284499999999991
+            },
+            {
+              "type": "enemy_hit",
+              "action_id": "slash",
+              "sword_form": "huilan",
+              "outcome": "gold_metal",
+              "target_id": "enemy-1",
+              "amount": 16.072000000000003,
+              "time": 3.334499999999991
+            },
+            {
+              "type": "slash_started",
+              "action_id": "slash",
+              "sword_form": "qifeng",
+              "outcome": null,
+              "target_id": null,
+              "amount": 0,
+              "time": 3.525166666666657
+            },
+            {
+              "type": "enemy_hit",
+              "action_id": "slash",
+              "sword_form": "qifeng",
+              "outcome": "gold_metal",
+              "target_id": "enemy-1",
+              "amount": 17.506999999999998,
+              "time": 3.6001666666666567
+            },
+            {
+              "type": "slash_started",
+              "action_id": "slash",
+              "sword_form": "luoyue",
+              "outcome": null,
+              "target_id": null,
+              "amount": 0,
+              "time": 3.8408333333333227
+            },
+            {
+              "type": "enemy_hit",
+              "action_id": "slash",
+              "sword_form": "luoyue",
+              "outcome": "gold_finisher",
+              "target_id": "enemy-1",
+              "amount": 22.2425,
+              "time": 3.990833333333322
+            }
+          ]
+        },
+        "begin": 498.41855647147406,
+        "end": 3026,
+        "elapsed": 28.1,
+        "hp": 68,
+        "hits": {
+          "journey_metal_thrust": 9,
+          "journey_fire_brand": 5,
+          "sword_riposte": 4,
+          "slash": 7,
+          "journey_retreat_slash": 2,
+          "lab_burn": 4
+        },
+        "retreat": {
+          "count": 10,
+          "farthest": 72
+        },
+        "ultimateSpent": false,
+        "defeated": [
+          "enemy-1",
+          "enemy-2",
+          "enemy-3",
+          "enemy-4",
+          "enemy-6"
+        ],
+        "outcome": "victory",
+        "arrayEvents": [],
+        "basicHits": [
+          {
+            "action": "journey_metal_thrust",
+            "kind": "charger"
+          },
+          {
+            "action": "journey_fire_brand",
+            "kind": "charger"
+          },
+          {
+            "action": "journey_retreat_slash",
+            "kind": "melee"
+          },
+          {
+            "action": "journey_metal_thrust",
+            "kind": "melee"
+          },
+          {
+            "action": "journey_metal_thrust",
+            "kind": "ranged"
+          },
+          {
+            "action": "journey_fire_brand",
+            "kind": "ranged"
+          },
+          {
+            "action": "journey_metal_thrust",
+            "kind": "boss"
+          },
+          {
+            "action": "journey_fire_brand",
+            "kind": "boss"
+          },
+          {
+            "action": "journey_retreat_slash",
+            "kind": "boss"
+          }
+        ],
+        "receipt": 3
+      },
+      {
+        "run": 4,
+        "trial": "journey-ddf0bf5ad8f8441a8a9511bf256b3960",
+        "expected": [
+          "metal_thrust",
+          "fire_brand",
+          "retreat_slash",
+          "sword_ultimate"
+        ],
+        "begin": 120,
+        "end": 3026,
+        "elapsed": 26.9,
+        "hp": 90,
+        "hits": {
+          "journey_metal_thrust": 9,
+          "journey_fire_brand": 4,
+          "sword_riposte": 6,
+          "slash": 6,
+          "journey_retreat_slash": 2,
+          "journey_sword_ultimate": 3,
+          "lab_burn": 3,
+          "fire_brand_cashout": 1
+        },
+        "retreat": {
+          "count": 10,
+          "farthest": 72
+        },
+        "ultimateSpent": true,
+        "defeated": [
+          "enemy-1",
+          "enemy-2",
+          "enemy-3",
+          "enemy-4",
+          "enemy-6"
+        ],
+        "outcome": "victory",
+        "arrayEvents": [
+          "array_windup",
+          "array_deployed",
+          "array_ready",
+          "array_hit",
+          "array_windup",
+          "array_deployed",
+          "array_ready",
+          "fire_brand_cashout",
+          "array_hit"
+        ],
+        "basicHits": [
+          {
+            "action": "journey_metal_thrust",
+            "kind": "melee"
+          },
+          {
+            "action": "journey_fire_brand",
+            "kind": "melee"
+          },
+          {
+            "action": "journey_metal_thrust",
+            "kind": "charger"
+          },
+          {
+            "action": "journey_fire_brand",
+            "kind": "charger"
+          },
+          {
+            "action": "journey_retreat_slash",
+            "kind": "melee"
+          },
+          {
+            "action": "journey_sword_ultimate",
+            "kind": "melee"
+          },
+          {
+            "action": "journey_sword_ultimate",
+            "kind": "ranged"
+          },
+          {
+            "action": "journey_metal_thrust",
+            "kind": "ranged"
+          },
+          {
+            "action": "journey_metal_thrust",
+            "kind": "boss"
+          },
+          {
+            "action": "journey_fire_brand",
+            "kind": "boss"
+          },
+          {
+            "action": "journey_sword_ultimate",
+            "kind": "boss"
+          },
+          {
+            "action": "journey_retreat_slash",
+            "kind": "boss"
+          }
+        ],
+        "receipt": 3
+      }
+    ],
+    "saved": {
+      "goldSlots": [
+        "metal_thrust",
+        "fire_brand",
+        "retreat_slash",
+        "sword_ultimate"
+      ],
+      "palace": "qian",
+      "flameCount": 2,
+      "extraSetQi": 8
+    },
+    "sqlite": {
+      "victories": 3,
+      "route_clears": 4,
+      "receipts": 4
+    }
+  }
+}

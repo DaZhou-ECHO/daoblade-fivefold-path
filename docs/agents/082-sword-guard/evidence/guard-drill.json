@@ -1,0 +1,182 @@
+{
+  "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+  "mode": "guard-drill",
+  "label": "已保存构筑普攻 · 青锋四式",
+  "practice": "点击画面后使用战斗按键，或点击下方招式。试招不计入存档。 选格挡对手后点按 K 单次架剑。近身完美挡可回锋，普通挡重击可按 C 缓冲后闪。 演武普攻 · 青锋四式 · 在地面按节奏点按普攻。前三式收势可格挡或闪避。",
+  "guardDrills": {
+    "light": [
+      {
+        "version": 1,
+        "id": "battle-mx7vvrdb-2:1",
+        "battle_id": "battle-mx7vvrdb-2",
+        "sequence": 1,
+        "type": "player_parried",
+        "time": 0.9083333333333325,
+        "source_id": "enemy-9",
+        "target_id": "player",
+        "action_id": "slash",
+        "attack_id": 0,
+        "phase": "defense",
+        "element": "fire",
+        "position": [
+          397.59234422715895,
+          437.4316612517729
+        ],
+        "guard_cost": 0,
+        "amount": 12,
+        "critical": false,
+        "periodic": false,
+        "combo": 0,
+        "outcome": "perfect"
+      },
+      {
+        "version": 1,
+        "id": "battle-mx7vvrdb-2:2",
+        "battle_id": "battle-mx7vvrdb-2",
+        "sequence": 2,
+        "type": "skill_detail",
+        "time": 0.9083333333333325,
+        "source_id": "player",
+        "target_id": "enemy-9",
+        "action_id": "sword_riposte",
+        "attack_id": 0,
+        "phase": "windup",
+        "element": null,
+        "position": [
+          397.59234422715895,
+          437.4316612517729
+        ],
+        "guard_cost": 0,
+        "amount": 0,
+        "critical": false,
+        "periodic": false,
+        "combo": 0,
+        "outcome": "started"
+      },
+      {
+        "version": 1,
+        "id": "battle-mx7vvrdb-2:3",
+        "battle_id": "battle-mx7vvrdb-2",
+        "sequence": 3,
+        "type": "enemy_hit",
+        "time": 0.9816666666666657,
+        "source_id": "player",
+        "target_id": "enemy-9",
+        "action_id": "sword_riposte",
+        "attack_id": 0,
+        "phase": "impact",
+        "element": "metal",
+        "position": [
+          421.38333333333327,
+          442
+        ],
+        "guard_cost": 0,
+        "amount": 20.6925,
+        "critical": false,
+        "periodic": false,
+        "combo": 0,
+        "outcome": "gold_metal"
+      }
+    ],
+    "heavy": [
+      {
+        "version": 1,
+        "id": "battle-mx7vvrh2-3:1",
+        "battle_id": "battle-mx7vvrh2-3",
+        "sequence": 1,
+        "type": "player_blocked",
+        "time": 1.1499999999999984,
+        "source_id": "enemy-9",
+        "target_id": "player",
+        "action_id": "dash",
+        "attack_id": 0,
+        "phase": "defense",
+        "element": "fire",
+        "position": [
+          398.96736375530384,
+          438.5706829153879
+        ],
+        "guard_cost": 20,
+        "amount": 16,
+        "critical": false,
+        "periodic": false,
+        "combo": 0,
+        "outcome": "heavy"
+      },
+      {
+        "version": 1,
+        "id": "battle-mx7vvrh2-3:2",
+        "battle_id": "battle-mx7vvrh2-3",
+        "sequence": 2,
+        "type": "player_hurt",
+        "time": 1.1499999999999984,
+        "source_id": "enemy-9",
+        "target_id": "player",
+        "action_id": "dash",
+        "attack_id": 0,
+        "phase": "impact",
+        "element": "fire",
+        "position": [
+          379,
+          445
+        ],
+        "guard_cost": 0,
+        "amount": 3.63,
+        "critical": false,
+        "periodic": false,
+        "combo": 0,
+        "outcome": "sword_block"
+      },
+      {
+        "version": 1,
+        "id": "battle-mx7vvrh2-3:3",
+        "battle_id": "battle-mx7vvrh2-3",
+        "sequence": 3,
+        "type": "skill_detail",
+        "time": 1.3199999999999983,
+        "source_id": "player",
+        "target_id": null,
+        "action_id": "dash_back",
+        "attack_id": 0,
+        "phase": null,
+        "element": null,
+        "position": [
+          350.99999999999983,
+          445
+        ],
+        "guard_cost": 0,
+        "amount": 2,
+        "critical": false,
+        "periodic": false,
+        "combo": 0,
+        "outcome": "started"
+      }
+    ],
+    "shot": [
+      {
+        "version": 1,
+        "id": "battle-mx7vvria-4:1",
+        "battle_id": "battle-mx7vvria-4",
+        "sequence": 1,
+        "type": "player_parried",
+        "time": 2.0749999999999953,
+        "source_id": "enemy-9",
+        "target_id": "player",
+        "action_id": "fireball",
+        "attack_id": 0,
+        "phase": "defense",
+        "element": "fire",
+        "position": [
+          395.6678967371265,
+          435.4579626757732
+        ],
+        "guard_cost": 0,
+        "amount": 10,
+        "critical": false,
+        "periodic": false,
+        "combo": 0,
+        "outcome": "perfect"
+      }
+    ]
+  }
+}

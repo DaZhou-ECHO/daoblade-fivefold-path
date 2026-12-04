@@ -154,6 +154,16 @@ async function verifyQingfengFormal079(game, mode, check) {
       io.until(()=>DaoBladeController.phase(p)==="recovery","second recovery");
       io.down("KeyK");
       io.until(()=>p.blocking,"guard from second recovery");
+      if (game.swordGuard) {
+        check(events.some(event=>event.type==="action_cancelled" && event.phase==="recovery"),"second cut recovery cancelled into guard");
+        io.until(()=>!p.guardAction,"single press finishes even with K held");
+        io.up("KeyK");
+        if (!events.some(event=>["player_blocked","player_parried"].includes(event.type))) {
+          io.until(()=>target.attackState==="windup" && target.attackTimer<=.055 && !p.hurt && !p.invuln &&
+            !(p.guardReadyAt>p.animTime),"re-arm guard near actual impact",720);
+          io.tap("KeyK");
+        }
+      }
       io.until(()=>events.some(event=>["player_blocked","player_parried"].includes(event.type)),
         "real enemy attack defended",360);
       snapshot(mode);
