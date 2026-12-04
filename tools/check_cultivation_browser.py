@@ -20,7 +20,7 @@ class Quiet(WSGIRequestHandler):
         pass
 
 
-def check(output, older, viewport=(1366, 768), touch=False):
+def check(output, older, viewport=(1366, 768), touch=False, mixed=False):
     # Set the path before importing app.py because the module also creates an app.
     # Chrome descendants can briefly hold their disposable cache on Windows.
     with tempfile.TemporaryDirectory(prefix="daoblade-071-", ignore_cleanup_errors=True) as folder:
@@ -75,6 +75,8 @@ def check(output, older, viewport=(1366, 768), touch=False):
                     url = f"http://127.0.0.1:{server.server_port}/"
                     if touch:
                         url += "?screen=cultivation-touch"
+                    elif mixed:
+                        url += "?routes=mixed"
                     result = subprocess.run(
                         ["node", "--experimental-websocket", str(ROOT / "tools/shanhe-cdp.cjs"),
                          port, url, str(viewport[0]), str(viewport[1]), str(output)],
@@ -105,7 +107,12 @@ def verify_persisted_progress(db, proof):
     state = json.loads(save["state_json"])
     build = state["cultivation_v2"]
     assert state["active_trial"] is None
-    assert state["progress"]["route_clears"]["fire:ridge"] == 4
+    expected_routes = {
+        f"fire:{variant}": sum(route["map"] == variant for route in proof["routes"])
+        for variant in ("ridge", "hollow")
+    }
+    assert all(state["progress"]["route_clears"][route] == count
+               for route, count in expected_routes.items())
     assert build["victories"] == 3 and build["enhancement"] == "light"
     assert [build["primary"], build["secondary"]] == ["metal", "fire"]
     assert build["slots"] == proof["saved"]["goldSlots"] and build["palace"] == "qian"
@@ -118,14 +125,15 @@ def verify_persisted_progress(db, proof):
     assert len(results) == 4
     for route in proof["routes"]:
         receipt = results[route["trial"]]
-        assert receipt["outcome"] == "victory"
+        assert receipt["outcome"] == "victory" and receipt["map_id"] == route["map"]
         assert receipt["cultivation_victories"] == min(route["run"], 3)
-    proof["sqlite"] = {"victories": build["victories"], "route_clears": 4, "receipts": len(results)}
+    proof["sqlite"] = {"victories": build["victories"], "route_clears": expected_routes, "receipts": len(results)}
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--touch", action="store_true", help="run the isolated four-slot multi-touch checks")
+    parser.add_argument("--mixed-routes", action="store_true", help="run fresh desktop progression with both fire routes")
     args = parser.parse_args()
     destination = ROOT / "work/cultivation-071"
     destination.mkdir(parents=True, exist_ok=True)
@@ -135,6 +143,8 @@ if __name__ == "__main__":
     if args.touch:
         check(run / "071-touch-portrait.png", False, viewport=(390, 844), touch=True)
         check(run / "071-touch-landscape.png", False, viewport=(844, 390), touch=True)
+    elif args.mixed_routes:
+        check(run / "084-two-routes.png", False, mixed=True)
     else:
         check(run / "071-legacy.png", True)
         check(run / "071-fresh.png", False)

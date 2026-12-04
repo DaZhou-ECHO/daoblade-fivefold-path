@@ -11,7 +11,8 @@ module.exports = async function cultivationTouch071({call, evaluate, key, pause}
       goldAction:game.goldAction, charges:p.dashCharges, dash:p.dash, dashKind:p.dashKind, face:p.face,
       qingfeng:game.qingfeng, stage:p.qingfengStrike?.stage, phase:DaoBladeController.phase(p), attackId:p.attackId,
       arrayReady:game.swordArray?.ready ?? false,
-      ultimateLabel:document.querySelector('[data-touch="ultimate"]').textContent};
+      ultimateLabel:document.querySelector('[data-touch="ultimate"]').textContent,
+      skillCue:document.getElementById("battle-skill-cue").textContent};
   })()`);
   async function waitFor(predicate, label) {
     for (let attempt = 0; attempt < 60; attempt += 1) {
@@ -75,7 +76,7 @@ module.exports = async function cultivationTouch071({call, evaluate, key, pause}
   await waitFor(s => s.momentum === 0 && /剑阵已布|可收剑/.test(s.ultimateLabel)
     && hitCount(s,'journey_sword_ultimate')===0, 'touch deploys without damage');
   await send('touchEnd');
-  await waitFor(s => s.arrayReady && /可收剑/.test(s.ultimateLabel), 'touch recall cue');
+  await waitFor(s => s.arrayReady && /^收/.test(s.ultimateLabel) && /自动/.test(s.skillCue), 'touch recall cue');
   await send('touchStart', ultimate);
   const spent = await waitFor(s => s.momentum === 0 && hitCount(s, 'journey_sword_ultimate') === 1
     && /0\/100/.test(s.ultimateLabel), 'full-meter touch ultimate hits and spends');
@@ -124,7 +125,8 @@ module.exports = async function cultivationTouch071({call, evaluate, key, pause}
       await send("touchStart",slash);
       await waitFor(s=>s.stage===stage && s.attackId===before.attackId+stage,"touch enters sword stage "+stage);
       if(stage===1)
-        await waitFor(s=>s.stage===1 && s.phase==="recovery" && s.attackId===before.attackId+1,
+        await waitFor(s=>s.attackId===before.attackId+1 &&
+          (s.stage===undefined || s.stage===1 && s.phase==="recovery"),
           "holding the first touch does not auto-repeat");
       await send("touchEnd");
       if(stage<4)await waitFor(s=>s.stage===stage && s.phase==="recovery" || s.stage===undefined,

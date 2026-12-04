@@ -292,7 +292,7 @@
         g.goldShot = null;
         if (action !== "slash") g.goldFollow = null;
       }
-      if(g.combatVersion===3&&(action==="block"||action==="slash"||isDash(action)))root.DaoBladeSword.cancel(g);
+      if(g.combatVersion===3&&(action==="block"||action==="slash"||isDash(action)))root.DaoBladeSword.cancel(g,false,isDash(action)?"dash":"");
       if(action==="block"){
         g.beginBlock(request.ordinary,request.time);
         if(g.swordGuard)g.intents={};

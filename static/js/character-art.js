@@ -386,7 +386,11 @@
     }
 
     guardGrip(player) {
-      const frame=this.frame(player);
+      return this.gripForState(actions?.createActionState(player));
+    }
+
+    gripForState(state) {
+      const frame=this.frameFromState(state);
       if (!frame) return undefined;
       const foot=this.manifest.foot;
       if (frame.rig) return {offset:thrustGrip(frame,frame.hand,foot),angle:frame.weaponAngle+frame.lean};
@@ -416,6 +420,16 @@
         const base=state.action_variant==="front_follow"?"qingfengLunge":"qingfeng"+sword.stage;
         const returning=sword.returning && state.phase==="recovery" ? base+"Return" : base;
         key=[returning,base,sword.stage===4?"goldSlash3":key,legacy].find(name=>this.images["clip:"+name]);
+      }
+      const skillClip = state.skill_clip && this.manifest.clips?.[state.skill_clip];
+      if (skillClip && this.images["clip:"+state.skill_clip]) {
+        const phase=state.skill_phase==="windup"?0:state.skill_phase==="release"?1:2;
+        const counts=skillClip.phaseFrames;
+        const count=counts?.[phase] ?? skillClip.frameCount;
+        const start=counts?.slice(0,phase).reduce((a,b)=>a+b,0) ?? 0;
+        const index=start+Math.min(count-1,Math.floor(state.skill_frame_progress*count));
+        return {action,index,...skillClip.frames[index],imageKey:"clip:"+state.skill_clip,
+          rig:false,rootX:0,rootY:0,rootAngle:0};
       }
       const clip=this.manifest.clips?.[key];
       // 只有带离火阶段的独立施放能选离火帧，其他八宫与派生沿用原姿态。

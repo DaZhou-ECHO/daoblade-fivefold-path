@@ -656,3 +656,116 @@ test("gold/fire entry build defeats the fire ridge required enemies and reaches 
   assert.equal(settlement.exit_id,g.level.exit.id);
   assert.ok(g.level.required_ids.every(id=>settlement.defeated_ids.includes(id)));
 });
+
+test("084 thrust saves the same high and low bands used at the release sample", () => {
+  const {g,target}=make(v1(v1Skills));
+  const p=g.player, x=p.x+p.w/2, y=p.y+p.h/2;
+  g.platforms.push({x:x+156,y:y-5,w:12,h:45,collision:"solid"});
+  function at(distance,dy) {
+    const enemy=target(0);
+    enemy.x=x+distance-enemy.w/2;
+    enemy.y=y+dy-enemy.h/2;
+    enemy.kind="dummy";
+    return enemy;
+  }
+  const high=at(180.01,-25), low=at(180,13), late=at(380,-25);
+  const events=hits(g,"journey_metal_thrust");
+  g.performAction("dao");
+  let effect;
+  for(let step=0;step<30&&!effect;step++){
+    g.update(1/120);
+    effect=g.swordEffects.find(item=>item.kind==="thrust_trace");
+  }
+  assert.ok(effect,"the thrust released within the fixture window");
+  assert.deepEqual(events.map(e=>[e.target_id,e.amount]),[[high.id,22]]);
+  assert.equal(effect.bands.find(b=>y-25>b.top&&y-25<b.bottom).reach,300);
+  assert.equal(effect.bands.find(b=>y+13>b.top&&y+13<b.bottom).reach,156);
+  late.x=x+181-late.w/2;
+  advance(g,4);
+  assert.equal(events.length,1,"entering during the displayed release does not resample");
+  assert.ok(!events.some(e=>e.target_id===low.id||e.target_id===late.id));
+});
+
+test("084 retreat cue follows the real 24px boundary without extending the cancel window", () => {
+  for (const distance of [23.99,24,24.01]) {
+    const {g,target}=make(v1(v1Skills));
+    const p=g.player;
+    g.platforms.push({x:p.x-distance-18,y:p.y,w:18,h:p.h,collision:"solid"});
+    target(p.x+48);
+    g.performAction("dao3");
+    advance(g,12);
+    const effect=g.swordEffects.find(e=>e.kind==="retreat_crescent");
+    assert.ok(Math.abs(effect.retreatMoved-distance)<.001);
+    assert.equal(p.retreatDefendAt!==undefined,distance>=24);
+    assert.doesNotMatch(g.skillCue()?.text||"",/可转防/);
+    advance(g,6);
+    assert.equal(/可转防/.test(g.skillCue()?.text||""),distance>=24);
+  }
+});
+
+test("084 array cues project the original clock and manual recall remains single", () => {
+  const {g,target}=make(v1(v1Skills));
+  target(g.player.x+80);
+  g.player.swordMomentum=100;
+  const direct=hits(g,"journey_sword_ultimate");
+  g.performAction("ultimate");
+  advance(g,5);
+  assert.match(g.skillCue().text,/聚剑/);
+  advance(g,11);
+  const array=g.swordArray;
+  assert.ok(array);
+  assert.equal(g.skillCue().button,null);
+  assert.equal(direct.length,0);
+  advance(g,10);
+  const cue=g.skillCue(true);
+  assert.equal(cue.button,"收");
+  assert.match(cue.text,/自动/);
+  const time=g.elapsed;
+  const combat=require("../static/js/sword-combat.js");
+  const context=new Proxy({globalAlpha:1},{get:(target,key)=>target[key] ?? (()=>{})});
+  const before=JSON.stringify({
+    array:g.swordArray,qi:g.player.qi,momentum:g.player.swordMomentum,
+    health:g.enemies.map(e=>e.hp),events:g.events.recent,
+  });
+  for(const decorated of [true,false,false])combat.draw(g,context,decorated);
+  assert.equal(JSON.stringify({
+    array:g.swordArray,qi:g.player.qi,momentum:g.player.swordMomentum,
+    health:g.enemies.map(e=>e.hp),events:g.events.recent,
+  }),before);
+  assert.equal(g.skillCue(true).text,cue.text);
+  assert.equal(g.elapsed,time);
+  assert.equal(array.requested,false);
+  g.performAction("ultimate");
+  advance(g,4);
+  assert.equal(direct.length,1);
+  assert.match(g.skillCue().text,/命中 1/);
+});
+
+test("084 marked fire cannot be extended or paid twice through ordinary burns", () => {
+  const controller=require("../static/js/combat-controller.js");
+  for (const hz of [30,60,120]) {
+    const {g,target}=make(v1(v1Skills));
+    const e=target(g.player.x+92);
+    const run=seconds=>{for(let i=0;i<Math.round(seconds*hz);i++)g.update(1/hz);};
+    const natural=hits(g,"lab_burn"), paid=hits(g,"fire_brand_cashout");
+    controller.applyGoldBurn(e,2);
+    assert.equal(e.fireBrandUntil,undefined);
+    g.performAction("dao2");
+    run(.4);
+    const expires=e.fireBrandUntil;
+    controller.applyGoldBurn(e,2);
+    assert.equal(e.fireBrandUntil,expires);
+    e.x+=104;
+    g.performAction("dao");
+    run(.4);
+    assert.equal(e.fireBrandUntil,undefined);
+    assert.equal(paid.length,1);
+    g.player.swordMomentum=100;
+    g.performAction("ultimate");
+    run(.8);
+    assert.equal(paid.length,1);
+    run(2.4);
+    assert.equal(natural.length,2);
+    assert.equal([...natural,...paid].reduce((sum,event)=>sum+event.amount,0),3*g.lab.skill.burn_damage);
+  }
+});

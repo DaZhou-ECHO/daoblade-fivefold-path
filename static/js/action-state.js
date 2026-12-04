@@ -49,8 +49,9 @@
       ? skillView.castPhase : null;
     const strike=action==="slash" ? player.qingfengStrike : null;
     const form=strike ? root.DaoBladeController?.formFor(player) : null;
-    const facing = guard ? guard.facing : form ? strike.facing : castPhase ? skillView.castFacing ?? player.face
-      : liPhase === "release" ? skillView.liFacing ?? player.face : player.face;
+    const poseClip = (castPhase || action==="idle") && skillView?.poseClip;
+    const facing = poseClip && skillView.poseFacing ? skillView.poseFacing : guard ? guard.facing : form ? strike.facing : castPhase ? skillView.castFacing ?? player.face
+      : liPhase ? skillView.liFacing ?? player.face : player.face;
     return Object.freeze({
       version: 1, action_id: action, phase, progress,
       ...(guard && {guard_pose:guard.kind}),
@@ -65,6 +66,8 @@
           : action === "slash" ? player.slashVariant : action === "qi" ? player.qiVariant : null }),
       ...(liPhase && {skill_phase:liPhase, skill_progress:clamp01(number(skillView.liProgress))}),
       ...(castPhase && {skill_phase:castPhase, skill_progress:clamp01(number(skillView.castProgress))}),
+      ...(poseClip && {skill_clip:poseClip,
+        skill_frame_progress:clamp01(number(skillView.poseProgress,number(skillView.castProgress)))}),
       facing: facing < 0 ? -1 : 1,
       anchor: Object.freeze({ foot: Object.freeze([
         number(player.x) + number(player.w, 38) / 2,

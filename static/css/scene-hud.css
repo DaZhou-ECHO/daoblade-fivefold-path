@@ -89,3 +89,8 @@ body.board-screen .bagua-element{font-size:11px}.scene-mobile-open{display:none}
   #panel-game #route-readout { max-height: none; overflow: visible; }
   #skill-hud { display: none; }
 }
+
+#battle-skill-cue{position:absolute;z-index:5;top:27%;left:50%;translate:-50% 0;max-width:90%;margin:0;padding:5px 10px 7px;color:#fff0bf;background:#122d38ee;border:1px solid #baa674;pointer-events:none;text-align:center;font-size:13px;white-space:nowrap}
+#battle-skill-cue::after{content:"";position:absolute;inset:auto auto 0 0;width:var(--recall-left,0%);height:2px;background:#f4db92}
+#battle-skill-cue[hidden]{display:none}
+@media(max-width:960px){#battle-skill-cue{top:auto;bottom:34%;font-size:12px}}

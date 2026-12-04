@@ -1,0 +1,246 @@
+{
+  "desktop": {
+    "viewport": [
+      1366,
+      768,
+      1
+    ],
+    "sqlite": {
+      "victories": 3,
+      "route_clears": {
+        "fire:ridge": 4,
+        "fire:hollow": 0
+      },
+      "receipts": 4
+    },
+    "routes": [
+      {
+        "run": 1,
+        "map": "ridge",
+        "outcome": "victory",
+        "receipt": 1,
+        "hp": 90,
+        "ultimateSpent": false
+      },
+      {
+        "run": 2,
+        "map": "ridge",
+        "outcome": "victory",
+        "receipt": 2,
+        "hp": 47,
+        "ultimateSpent": false
+      },
+      {
+        "run": 3,
+        "map": "ridge",
+        "outcome": "victory",
+        "receipt": 3,
+        "hp": 68,
+        "ultimateSpent": false
+      },
+      {
+        "run": 4,
+        "map": "ridge",
+        "outcome": "victory",
+        "receipt": 3,
+        "hp": 90,
+        "ultimateSpent": true
+      }
+    ],
+    "skillBodyAtlases": {
+      "metal_thrust": [
+        "clip:goldSkillThrust"
+      ],
+      "fire_brand": [
+        "clip:li"
+      ],
+      "retreat_slash": [
+        "clip:goldSkillRetreat",
+        "clip:goldRetreatBrace"
+      ],
+      "sword_ultimate": [
+        "clip:goldArrayGather",
+        "clip:goldArrayRecall"
+      ]
+    }
+  },
+  "narrow": {
+    "viewport": [
+      390,
+      844,
+      1
+    ],
+    "sqlite": {
+      "victories": 3,
+      "route_clears": {
+        "fire:ridge": 4,
+        "fire:hollow": 0
+      },
+      "receipts": 4
+    },
+    "routes": [
+      {
+        "run": 1,
+        "map": "ridge",
+        "outcome": "victory",
+        "receipt": 1,
+        "hp": 90,
+        "ultimateSpent": false
+      },
+      {
+        "run": 2,
+        "map": "ridge",
+        "outcome": "victory",
+        "receipt": 2,
+        "hp": 47,
+        "ultimateSpent": false
+      },
+      {
+        "run": 3,
+        "map": "ridge",
+        "outcome": "victory",
+        "receipt": 3,
+        "hp": 68,
+        "ultimateSpent": false
+      },
+      {
+        "run": 4,
+        "map": "ridge",
+        "outcome": "victory",
+        "receipt": 3,
+        "hp": 90,
+        "ultimateSpent": true
+      }
+    ],
+    "skillBodyAtlases": {
+      "metal_thrust": [
+        "clip:goldSkillThrust"
+      ],
+      "fire_brand": [
+        "clip:li"
+      ],
+      "retreat_slash": [
+        "clip:goldSkillRetreat",
+        "clip:goldRetreatBrace"
+      ],
+      "sword_ultimate": [
+        "clip:goldArrayGather",
+        "clip:goldArrayRecall"
+      ]
+    }
+  },
+  "legacy": {
+    "viewport": [
+      1366,
+      768,
+      1
+    ],
+    "observed": [
+      "legacy migrated, trial closed, assets retained",
+      "fire/metal saved with locked tree",
+      "metal/fire saved via UI",
+      "three isolated formal settlement fixtures",
+      "formal battle launched with frozen four-slot loadout",
+      "Q/E/R/J/T dispatched on formal Canvas battle; retreat, earned charge and spending confirmed"
+    ]
+  },
+  "mixed": {
+    "viewport": [
+      1366,
+      768,
+      1
+    ],
+    "sqlite": {
+      "victories": 3,
+      "route_clears": {
+        "fire:ridge": 3,
+        "fire:hollow": 1
+      },
+      "receipts": 4
+    },
+    "routes": [
+      {
+        "run": 1,
+        "map": "ridge",
+        "outcome": "victory",
+        "receipt": 1,
+        "hp": 90,
+        "ultimateSpent": false
+      },
+      {
+        "run": 2,
+        "map": "hollow",
+        "outcome": "victory",
+        "receipt": 2,
+        "hp": 40,
+        "ultimateSpent": false
+      },
+      {
+        "run": 3,
+        "map": "ridge",
+        "outcome": "victory",
+        "receipt": 3,
+        "hp": 76,
+        "ultimateSpent": false
+      },
+      {
+        "run": 4,
+        "map": "ridge",
+        "outcome": "victory",
+        "receipt": 3,
+        "hp": 83,
+        "ultimateSpent": true
+      }
+    ],
+    "skillBodyAtlases": {
+      "metal_thrust": [
+        "clip:goldSkillThrust"
+      ],
+      "fire_brand": [
+        "clip:li"
+      ],
+      "retreat_slash": [
+        "clip:goldSkillRetreat",
+        "clip:goldRetreatBrace"
+      ],
+      "sword_ultimate": [
+        "clip:goldArrayGather",
+        "clip:goldArrayRecall"
+      ]
+    }
+  },
+  "touch_portrait": {
+    "viewport": [
+      390,
+      844,
+      1
+    ],
+    "touch": [
+      "movement-plus-third",
+      "independent-release",
+      "ultimate-gate-deploy-and-recall",
+      "touchcancel",
+      "pause-resume",
+      "return-and-restore",
+      "front-and-back-dash-touch",
+      "four-sword-stages-touch"
+    ]
+  },
+  "touch_landscape": {
+    "viewport": [
+      844,
+      390,
+      1
+    ],
+    "touch": [
+      "movement-plus-third",
+      "independent-release",
+      "ultimate-gate-deploy-and-recall",
+      "touchcancel",
+      "pause-resume",
+      "return-and-restore",
+      "front-and-back-dash-touch",
+      "four-sword-stages-touch"
+    ]
+  }
+}

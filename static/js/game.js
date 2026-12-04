@@ -730,8 +730,11 @@ globalThis.DaoBladeCreateSwordPractice = (compiled,canvas,target="pounce",option
         dummy.x = 480 + distance * face - dummy.w / 2;
         return dummy;
       });
-      if(options.thrustGroup==="wall"){
-        g.platforms.push({id:"thrust-wall",x:480+245*face-(face<0 ? 12 : 0),y:374,w:12,h:106,collision:"solid"});
+      if(options.thrustGroup==="wall" || options.thrustGroup==="height"){
+        const partial=options.thrustGroup==="height";
+        g.platforms.push({id:"thrust-wall",x:480+(partial?152:245)*face-(face<0?12:0),
+          y:partial?446:374,w:12,h:partial?34:106,collision:"solid"});
+        if(partial)g.enemies[2].y-=30;
       }
     } else if (positions) {
       g.skillDemo = true;
@@ -2280,7 +2283,7 @@ class BattleGame {
     this.goldFollow=null; this.goldQiRequest=null; this.goldShot=null;
     CONTROLLER.clearQingfengChain(this); p.qingfengStrike=null;
     p.hurt = Math.max(.2,p.guardBreak||0); p.queuedSlash = 0; p.jumpBuffer = 0; p.slash = 0; p.dash = 0; p.qiCast = 0; p.blocking = false; p.skillGuard = 0; p.skillParry = false;
-    if(this.swordArray || this.swordCast?.array) globalThis.DaoBladeSword.cancel(this);
+    if(this.swordArray || this.swordCast?.array) globalThis.DaoBladeSword.cancel(this,false,"hurt");
     this.emitBattleEvent("player_hurt", { source_id: sourceId, target_id: "player", action_id: actionId, element: this.realmKey, phase: "impact", amount });
     if (p.hp <= 0) this.finish(false);
     return true;
@@ -2495,8 +2498,24 @@ class BattleGame {
     return ` · ${hazard.label}${phase} ${seconds}s · 地面危险，跳跃或上高台避开`;
   }
 
+  skillCue(touch=false) {
+    return globalThis.DaoBladeSword?.cues?.(this,{
+      recall:touch?"点「收」":"再按 "+globalThis.DaoBladeKeyLabel(3),
+      defend:[controls.block,controls.dash,controls.dash_back].map(keyLabel).join("/"),
+    });
+  }
+
   updateHud() {
     if(this.swordPractice)return;
+    const cueElement=$("#battle-skill-cue");
+    if(cueElement){
+      const cue=this.skillCue(globalThis.matchMedia?.("(any-pointer: coarse)").matches);
+      cueElement.hidden=!cue;
+      if(cue){
+        if(cueElement.textContent!==cue.text)cueElement.textContent=cue.text;
+        cueElement.style.setProperty?.("--recall-left",Math.round((cue.progress||0)*100)+"%");
+      }
+    }
     if (!this.practice) {
       const objective = this.level.version===2
         ? (this.level.sections.find(s=>this.player.x>=s.x&&this.player.x<s.end)?.label||"秘境")
@@ -2631,7 +2650,7 @@ class BattleGame {
       ctx.restore();
     });
     this.particles.forEach(particle => { ctx.globalAlpha = clamp(particle.life * 2, 0, 1); ctx.fillStyle = particle.color; ctx.fillRect(Math.round(particle.x), Math.round(particle.y), 4, 4); }); ctx.globalAlpha = 1;
-    if(this.combatVersion===3)globalThis.DaoBladeSword.draw(this,ctx);
+    if(this.combatVersion===3)globalThis.DaoBladeSword.draw(this,ctx,feedback.particles!==false);
     if(this.goldAction && feedback.particles!==false) {
       for(const ghost of this.dashGhosts||[]) if(ghost.expires>this.elapsed) {
         ctx.save();

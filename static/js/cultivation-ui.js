@@ -367,6 +367,8 @@
     $("cultivation-practice-detail").textContent = skill
       ? skillDetails(skill, draft, !unlocked) + "。可移动、转身后再出招。试招不计入存档。"
       : "点击画面后使用战斗按键，或点击下方招式。试招不计入存档。";
+    if (!skill && compiled.gold_fire_skill_profile) $("cultivation-practice-detail").textContent +=
+      " 退斩从落脚点取144。贯锋的剑尖从180开始；近身用退斩后转防，挂符后也可走位或后闪取剑尖。";
     if (compiled.skills[3]?.recall_open) $("cultivation-practice-detail").textContent +=
       " 满剑势按 " + keyLabel(3) + " 布剑，剑线亮起后再点按收剑，也可等待自动收剑。";
     const thrustDemo = skill?.id === "metal_thrust";
@@ -481,7 +483,7 @@
       }).dataset.practiceSlot = i;
     });
     if (thrustDemo) {
-      for (const [group, label] of [["near", "近桩组"], ["far", "远桩组"], ["wall", "墙体对照"]]) {
+      for (const [group, label] of [["near", "近桩组"], ["far", "远桩组"], ["wall", "墙体对照"], ["height", "高低桩与矮墙"]]) {
         const button = control(label, () => {
           thrustGroup = group;
           for (const [id, item] of groupButtons) item.setAttribute("aria-pressed", String(id === group));
@@ -586,9 +588,11 @@
       practice.draw();
       last = now;
       const p = practice.player;
+      const cue=practice.skillCue()?.text;
       $("cultivation-practice-status").textContent = "气血 " + Math.ceil(p.hp) + " · 剑意 " + Math.floor(p.qi) +
         " · 剑势 " + (p.swordMomentum || 0) + "/100" + (practice.goldAction ? " · "+practice.goldDashHud() : "") +
-        (practice.swordGuard ? " · "+practice.swordGuardHud() : "") + (practice.pause ? " · 已暂停" : "");
+        (practice.swordGuard ? " · "+practice.swordGuardHud() : "") +
+        (cue ? " · "+cue : "") + (practice.pause ? " · 已暂停" : "");
       practiceFrame = requestAnimationFrame(tick);
     };
     practiceFrame = requestAnimationFrame(tick);

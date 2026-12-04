@@ -1524,6 +1524,231 @@
           "weaponAngle": 1.15
         }
       ]
+    },
+    "goldSkillThrust": {
+      "src": "/static/sprites/player/combat/goldSkillThrust.png",
+      "frameCount": 6,
+      "fps": 20,
+      "frames": [
+        {
+          "hand": [
+            39,
+            47
+          ],
+          "weaponAngle": 1.51
+        },
+        {
+          "hand": [
+            44,
+            49
+          ],
+          "weaponAngle": 1.54
+        },
+        {
+          "hand": [
+            59,
+            46
+          ],
+          "weaponAngle": 1.57
+        },
+        {
+          "hand": [
+            61,
+            45
+          ],
+          "weaponAngle": 1.56
+        },
+        {
+          "hand": [
+            51,
+            53
+          ],
+          "weaponAngle": 1.71
+        },
+        {
+          "hand": [
+            47,
+            52
+          ],
+          "weaponAngle": 1.15
+        }
+      ],
+      "phaseFrames": [
+        2,
+        2,
+        2
+      ]
+    },
+    "goldSkillRetreat": {
+      "src": "/static/sprites/player/combat/goldSkillRetreat.png",
+      "frameCount": 6,
+      "fps": 20,
+      "frames": [
+        {
+          "hand": [
+            45,
+            41
+          ],
+          "weaponAngle": 0.65
+        },
+        {
+          "hand": [
+            38,
+            31
+          ],
+          "weaponAngle": 0.18
+        },
+        {
+          "hand": [
+            36,
+            31
+          ],
+          "weaponAngle": -0.47
+        },
+        {
+          "hand": [
+            54,
+            48
+          ],
+          "weaponAngle": 1.54
+        },
+        {
+          "hand": [
+            53,
+            60
+          ],
+          "weaponAngle": 2.29
+        },
+        {
+          "hand": [
+            47,
+            52
+          ],
+          "weaponAngle": 1.15
+        }
+      ],
+      "phaseFrames": [
+        3,
+        1,
+        2
+      ]
+    },
+    "goldRetreatBrace": {
+      "src": "/static/sprites/player/combat/goldRetreatBrace.png",
+      "frameCount": 2,
+      "fps": 20,
+      "frames": [
+        {
+          "hand": [
+            36,
+            31
+          ],
+          "weaponAngle": -0.47
+        },
+        {
+          "hand": [
+            37,
+            32
+          ],
+          "weaponAngle": -0.4
+        }
+      ]
+    },
+    "goldArrayGather": {
+      "src": "/static/sprites/player/combat/goldArrayGather.png",
+      "frameCount": 4,
+      "fps": 20,
+      "frames": [
+        {
+          "hand": [
+            47,
+            52
+          ],
+          "weaponAngle": 1.15
+        },
+        {
+          "hand": [
+            42,
+            47
+          ],
+          "weaponAngle": 0.28
+        },
+        {
+          "hand": [
+            43,
+            51
+          ],
+          "weaponAngle": -0.15
+        },
+        {
+          "hand": [
+            47,
+            44
+          ],
+          "weaponAngle": 0.02
+        }
+      ]
+    },
+    "goldArrayHold": {
+      "src": "/static/sprites/player/combat/goldArrayHold.png",
+      "frameCount": 2,
+      "fps": 20,
+      "frames": [
+        {
+          "hand": [
+            49,
+            43
+          ],
+          "weaponAngle": 0.02
+        },
+        {
+          "hand": [
+            47,
+            46
+          ],
+          "weaponAngle": 0.1
+        }
+      ]
+    },
+    "goldArrayRecall": {
+      "src": "/static/sprites/player/combat/goldArrayRecall.png",
+      "frameCount": 4,
+      "fps": 20,
+      "frames": [
+        {
+          "hand": [
+            56,
+            43
+          ],
+          "weaponAngle": 1.12
+        },
+        {
+          "hand": [
+            54,
+            56
+          ],
+          "weaponAngle": 1.68
+        },
+        {
+          "hand": [
+            38,
+            58
+          ],
+          "weaponAngle": 2.25
+        },
+        {
+          "hand": [
+            47,
+            52
+          ],
+          "weaponAngle": 1.15
+        }
+      ],
+      "phaseFrames": [
+        1,
+        1,
+        2
+      ]
     }
   }
 }

@@ -197,7 +197,7 @@ async function checkCultivation071(older) {
         ['retreat_slash', 2, 1],
         ['sword_ultimate', 3, 4],
       ];
-      const phaseProof = {};
+      const phaseProof = {}, bodyProof = {};
       const desktop = innerWidth >= 900;
       const practiceCanvas = $('cultivation-practice-canvas');
       const paintPlayer = DaoBladeCharacterArt.renderer.drawState;
@@ -206,6 +206,8 @@ async function checkCultivation071(older) {
         const drawn = paintPlayer.call(this, ctx, state, ...args);
         if (drawn && ctx.canvas === practiceCanvas && state.skill_id && state.skill_phase) {
           phaseProof[state.skill_id]?.add(state.skill_phase);
+          const frame=this.frameFromState(state);
+          if(frame?.imageKey) bodyProof[state.skill_id]?.add(frame.imageKey);
         }
         return drawn;
       };
@@ -233,6 +235,7 @@ async function checkCultivation071(older) {
       };
       for (const [id, slot, targets] of demonstrations) {
         phaseProof[id] = new Set();
+        bodyProof[id] = new Set();
         const card = document.querySelector('[data-cultivation-demo="' + id + '"]');
         check(!card.disabled, 'missing demo ' + id);
         card.click();
@@ -271,6 +274,11 @@ async function checkCultivation071(older) {
       DaoBladeCharacterArt.renderer.drawState = paintPlayer;
       window.DaoBladeCreateSwordPractice = makePractice;
       if (desktop) check(window.__cultivation075Shots.length === 5, 'missing live effect frames');
+      for(const [id, expected] of Object.entries({
+        metal_thrust:["goldSkillThrust"],fire_brand:["li"],retreat_slash:["goldSkillRetreat","goldRetreatBrace"],
+        sword_ultimate:["goldArrayGather","goldArrayRecall"],
+      })) check(expected.every(name=>bodyProof[id].has("clip:"+name)), "actual skill atlas used: "+id);
+      proof.skillBodyAtlases=Object.fromEntries(Object.entries(bodyProof).map(([id, keys])=>[id,[...keys]]));
       proof.castPhases = Object.fromEntries(Object.entries(phaseProof).map(([id, phases]) => [id, [...phases]]));
       const afterDemo = await read();
       check(afterDemo.revision === beforeDemo.revision
@@ -373,9 +381,10 @@ async function checkCultivation071(older) {
       async function verifyMilestone(victories) {
         const data = await read();
         const {compiled, state} = data;
+        const matchesRoutes=["ridge","hollow"].every(map=>
+          state.progress.route_clears["fire:"+map]===proof.routes.filter(route=>route.map===map).length);
         check(state.cultivation_v2.victories === Math.min(3, victories)
-          && state.progress.route_clears['fire:ridge'] === victories && !state.active_trial,
-        'persisted route and cultivation victories ' + victories);
+          && matchesRoutes && !state.active_trial, 'persisted route and cultivation victories ' + victories);
         const retreatAvailable = victories >= 1, ultimateAvailable = victories >= 3;
         check(compiled.skill_unlocks.retreat_slash === retreatAvailable
           && compiled.skill_unlocks.sword_ultimate === ultimateAvailable, 'compiled milestone ' + victories);
@@ -391,23 +400,26 @@ async function checkCultivation071(older) {
       };
 
       await verifyMilestone(0);
+      const mixedRoutes=new URLSearchParams(location.search).get("routes")==="mixed";
       for (let run = 1; run <= 4; run += 1) {
+        const map=mixedRoutes && run===2 ? "hollow" : "ridge";
         document.querySelector('.village-hud [data-go=atlas]').click();
         const region = await until(() => document.querySelector('[data-realm=fire]'), 'fire region');
         region.click();
         const route = await until(() => {
-          const item = document.querySelector('[data-enter-route=ridge]');
+          const item = document.querySelector('[data-enter-route='+map+']');
           return item && !item.disabled && item;
-        }, 'fire ridge entry');
+        }, 'fire route entry '+map);
         route.click();
         const game = await until(() => activeGame?.journey && !activeGame.labPending && activeGame, 'formal game not launched');
         const expected = ['metal_thrust', 'fire_brand', run >= 2 ? 'retreat_slash' : null,
           run >= 4 ? 'sword_ultimate' : null];
         check(game.level.layout_revision === 'd07' && expected.every((id, i) => (game.lab.skills[i]?.id ?? null) === id),
           'frozen D07 build ' + run);
-        const progress = { run, trial: game.labTrial.id, expected };
+        check(game.labTrial.map_id===map,"frozen route "+map);
+        const progress = { run, map, trial: game.labTrial.id, expected };
         check(game.qingfeng && game.lab.normal_sword_profile==="qingfeng_v1","formal qingfeng profile frozen");
-        if(run<=3)progress.qingfeng=await verifyQingfengFormal079(game,["guard","dodge","finisher"][run-1],check);
+        if(run<=3 && map==="ridge")progress.qingfeng=await verifyQingfengFormal079(game,["guard","dodge","finisher"][run-1],check);
         proof.routes.push(progress);
         await clearCultivationRoute071(game, until, check, progress);
         const settlement = proof.posts.filter(([action, status, , , receipt]) => action === 'settle'

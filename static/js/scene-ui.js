@@ -109,6 +109,11 @@
       }).join("")+`<small>${game.cultivation?esc("修行 "+palaceName(game.lab,homeData?.config)+"宫"):esc("心法 "+(game.lab.minds.map(id=>homeData?.config.palaces.find(p=>p.id===id)?.name||id).join("／")||"无"))}</small>`;
       skills.forEach((skill,i)=>{
         const touch=document.querySelector(`[data-touch="${touchSkills[i]}"]`);
+        if(i===3 && touch) {
+          const recall=game.skillCue?.(true)?.button;
+          touch.setAttribute("aria-label",recall?"收剑":"终极技能");
+          if(recall){touch.textContent="收 · 可收剑";return;}
+        }
         if(touch)touch.textContent=(skill?.name||(locked?"待完成":"未装备"))
           +(i===3&&skill?` ${arrayStatus || p.swordMomentum+"/100"}`:p.skillCooldowns[i]>0?" "+p.skillCooldowns[i].toFixed(1)+"s":game.cultivation&&skill?" "+skill.cost+"气":"");
       });
