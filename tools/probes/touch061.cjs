@@ -24,8 +24,16 @@ module.exports = async function touch061({call, evaluate, key, pause}) {
         && rect.right <= innerWidth + 0.5 && rect.bottom <= innerHeight + 0.5,
       target: document.elementFromPoint(x,y)?.closest('[data-touch]') === button };
   })`);
-  const expectedControls = await evaluate('__touchGame.cultivation ? 13 : 11');
-  assert(layout.length === expectedControls, 'visible control count must match the battle rules');
+  const {cultivation, goldAction} = await evaluate(
+    '({cultivation: __touchGame.cultivation, goldAction: __touchGame.goldAction})');
+  const expectedControls = ['left', 'right', 'down', 'jump', 'interact', 'dash',
+    'slash', 'block', 'qi', 'dao', 'dao2'];
+  if (cultivation) expectedControls.push('dao3', 'ultimate');
+  if (goldAction) expectedControls.push('dash_back');
+  const actualControls = new Set(layout.map(button => button.action));
+  assert(layout.length === expectedControls.length &&
+    expectedControls.every(action => actualControls.has(action)),
+    'visible controls must match the battle rules: ' + [...actualControls].join(', '));
   for (const button of layout) {
     assert(button.visible && button.target && button.width >= 44 && button.height >= 44,
       'unreachable or undersized control: ' + JSON.stringify(button));
