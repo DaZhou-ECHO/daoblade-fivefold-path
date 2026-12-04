@@ -61,7 +61,7 @@ def main() -> int:
             print("Chrome 调试端口未就绪")
             return 3
         result = subprocess.run(
-            ["node", str(ROOT / "tools/wood-ink-cdp.cjs"), port,
+            ["node", "--experimental-websocket", str(ROOT / "tools/wood-ink-cdp.cjs"), port,
              f"http://127.0.0.1:{server.server_port}", str(WORK)],
             capture_output=True, timeout=120)
         output = result.stdout.decode("utf-8", errors="replace").strip()

@@ -1,0 +1,37 @@
+{
+  "source_commit": "5ccf86a",
+  "build": {
+    "skills": ["li", "gen"],
+    "skill_damage": [22, 22],
+    "skill_cost": [12, 12],
+    "skill_cooldown": [1.5, 1.5],
+    "skill_range": [170, 170]
+  },
+  "q": {
+    "enemy_hp": 9978,
+    "player_qi": 88,
+    "cooldowns": [1.108, 0],
+    "burn": 0,
+    "events": ["enemy_hit:journey_li:impact:fire"]
+  },
+  "e": {
+    "enemy_hp": 9978,
+    "player_qi": 88,
+    "cooldowns": [0, 1.108],
+    "burn": 0,
+    "events": ["enemy_hit:journey_gen:impact:earth"]
+  },
+  "third_slash": {
+    "enemy_hp": 9955.539,
+    "player_qi": 100,
+    "combo": 3,
+    "events": [
+      "slash_started:slash:windup:none",
+      "enemy_hit:slash:impact:none",
+      "slash_started:slash:windup:none",
+      "enemy_hit:slash:impact:none",
+      "slash_started:slash:windup:none",
+      "enemy_hit:slash:impact:none"
+    ]
+  }
+}

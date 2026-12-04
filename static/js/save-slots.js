@@ -15,7 +15,7 @@
   }
   function button(text,fn){const b=document.createElement('button');b.type='button';b.className='pixel-button';b.textContent=text;b.onclick=()=>Promise.resolve().then(fn).catch(e=>$('save-error').textContent=e.message);return b;}
   function draftChoice(){return new Promise(resolve=>{
-    const dialog=document.createElement('dialog');dialog.className='pixel-dialog';dialog.innerHTML='<h2>八宫有未保存草稿</h2><p>请选择保存后返回选档、放弃本次草稿，或留在当前征程。</p>';
+    const dialog=document.createElement('dialog');dialog.className='pixel-dialog';dialog.innerHTML='<h2>本命剑有未保存草稿</h2><p>请选择保存后返回选档、放弃本次草稿，或留在当前征程。</p>';
     const finish=value=>{dialog.close();dialog.remove();resolve(value);};
     for(const [label,value] of [['保存并选档','save'],['放弃草稿并选档','discard'],['取消','cancel']]){
       const b=document.createElement('button');b.className='pixel-button';b.type='button';b.textContent=label;b.onclick=()=>finish(value);dialog.append(b);
@@ -35,7 +35,7 @@
         const save=data.saves.find(s=>s.position===position),card=document.createElement('article');card.className='save-card';cards.append(card);
         const h=document.createElement('h4');h.textContent=save?.name||`空存档位 ${position}`;card.append(h);
         if(!save){card.append(button('创建征程',async()=>{const name=prompt('为这段征程命名（1至20字）',`征程${position}`);if(name===null)return;await request('/api/saves','POST',{name});await open(user,token);}));continue;}
-        const p=document.createElement('p');p.textContent=`${save.rank} · 调查 ${save.clears}/5 · ${save.chapter}\n${save.active_trial?'有未完成挑战 · 进入村中可恢复':'暂无进行中挑战'}${save.updated_at?'\n更新 '+save.updated_at+' UTC':''}`;card.append(p);
+        const p=document.createElement('p');p.textContent=`${save.rank} · 调查 ${save.clears}/5 · ${save.chapter}\n${save.active_trial?'有未完成挑战 · 进档后查看续关状态':'暂无进行中挑战'}${save.updated_at?'\n更新 '+save.updated_at+' UTC':''}`;card.append(p);
         card.append(button('进入征程',async()=>{
           if(current!==generation||selecting)return;selecting=true;
           try{selected=save.id;root.DaoBladeJourneyUI.reset();await root.DaoBladeJourneyUI.load();

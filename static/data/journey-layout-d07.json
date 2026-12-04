@@ -1,0 +1,773 @@
+{
+  "wood:ridge": {
+    "title": "林间山径",
+    "platforms": [
+      {
+        "id": "floor",
+        "x": 0,
+        "y": 474,
+        "w": 3200,
+        "h": 80,
+        "collision": "floor"
+      },
+      {
+        "id": "cover",
+        "x": 1250,
+        "y": 430,
+        "w": 80,
+        "h": 44,
+        "collision": "solid"
+      },
+      {
+        "id": "root-overlook",
+        "x": 1250,
+        "y": 335,
+        "w": 210,
+        "h": 18,
+        "collision": "oneway"
+      },
+      {
+        "id": "route-1",
+        "x": 470,
+        "y": 408,
+        "w": 220,
+        "h": 22,
+        "collision": "oneway"
+      },
+      {
+        "id": "route-2",
+        "x": 730,
+        "y": 356,
+        "w": 170,
+        "h": 22,
+        "collision": "oneway"
+      },
+      {
+        "id": "route-3",
+        "x": 1180,
+        "y": 348,
+        "w": 185,
+        "h": 22,
+        "collision": "oneway"
+      },
+      {
+        "id": "route-4",
+        "x": 1420,
+        "y": 402,
+        "w": 190,
+        "h": 22,
+        "collision": "oneway"
+      },
+      {
+        "id": "route-5",
+        "x": 1780,
+        "y": 352,
+        "w": 165,
+        "h": 22,
+        "collision": "oneway"
+      },
+      {
+        "id": "route-6",
+        "x": 2120,
+        "y": 400,
+        "w": 200,
+        "h": 22,
+        "collision": "oneway"
+      },
+      {
+        "id": "route-7",
+        "x": 2480,
+        "y": 356,
+        "w": 180,
+        "h": 22,
+        "collision": "oneway"
+      },
+      {
+        "id": "altar-step-1",
+        "x": 742,
+        "y": 410,
+        "w": 105,
+        "h": 18,
+        "collision": "oneway"
+      },
+      {
+        "id": "altar-step-2",
+        "x": 1792,
+        "y": 406,
+        "w": 105,
+        "h": 18,
+        "collision": "oneway"
+      }
+    ],
+    "altars": [
+      {
+        "id": "altar-1",
+        "x": 790,
+        "y": 356
+      },
+      {
+        "id": "altar-2",
+        "x": 1840,
+        "y": 352
+      }
+    ],
+    "hazards": [
+      {
+        "id": "hazard-1",
+        "x": 1100,
+        "w": 80
+      },
+      {
+        "id": "hazard-2",
+        "x": 2350,
+        "w": 90
+      }
+    ],
+    "shortcuts": [
+      {
+        "id": "return-path",
+        "label": "回环栈桥",
+        "x": 835,
+        "y": 356,
+        "platform": {
+          "id": "return-bridge",
+          "x": 900,
+          "y": 381,
+          "w": 310,
+          "h": 18,
+          "collision": "oneway",
+          "shortcut_id": "return-path"
+        }
+      }
+    ],
+    "encounter_x": [
+      620,
+      1130,
+      1480,
+      2200,
+      2200,
+      2860
+    ],
+    "optional_ground": 400
+  },
+  "fire:ridge": {
+    "title": "熔岩山口",
+    "platforms": [
+      {
+        "id": "floor",
+        "x": 0,
+        "y": 474,
+        "w": 3200,
+        "h": 80,
+        "collision": "floor"
+      },
+      {
+        "id": "cover",
+        "x": 1220,
+        "y": 430,
+        "w": 80,
+        "h": 44,
+        "collision": "solid"
+      },
+      {
+        "id": "route-1",
+        "x": 440,
+        "y": 406,
+        "w": 210,
+        "h": 22,
+        "collision": "oneway"
+      },
+      {
+        "id": "route-2",
+        "x": 720,
+        "y": 350,
+        "w": 175,
+        "h": 22,
+        "collision": "oneway"
+      },
+      {
+        "id": "route-3",
+        "x": 1010,
+        "y": 410,
+        "w": 200,
+        "h": 22,
+        "collision": "oneway"
+      },
+      {
+        "id": "route-4",
+        "x": 1300,
+        "y": 348,
+        "w": 190,
+        "h": 22,
+        "collision": "oneway"
+      },
+      {
+        "id": "route-5",
+        "x": 1590,
+        "y": 352,
+        "w": 175,
+        "h": 22,
+        "collision": "oneway"
+      },
+      {
+        "id": "route-6",
+        "x": 1900,
+        "y": 406,
+        "w": 205,
+        "h": 22,
+        "collision": "oneway"
+      },
+      {
+        "id": "route-7",
+        "x": 2320,
+        "y": 350,
+        "w": 190,
+        "h": 22,
+        "collision": "oneway"
+      },
+      {
+        "id": "route-8",
+        "x": 2600,
+        "y": 404,
+        "w": 180,
+        "h": 22,
+        "collision": "oneway"
+      },
+      {
+        "id": "altar-step-1",
+        "x": 732,
+        "y": 404,
+        "w": 105,
+        "h": 18,
+        "collision": "oneway"
+      },
+      {
+        "id": "altar-step-2",
+        "x": 1602,
+        "y": 406,
+        "w": 105,
+        "h": 18,
+        "collision": "oneway"
+      }
+    ],
+    "altars": [
+      {
+        "id": "altar-1",
+        "x": 780,
+        "y": 350
+      },
+      {
+        "id": "altar-2",
+        "x": 1650,
+        "y": 352
+      }
+    ],
+    "hazards": [
+      {
+        "id": "hazard-1",
+        "x": 1160,
+        "w": 95
+      },
+      {
+        "id": "hazard-2",
+        "x": 2180,
+        "w": 90
+      }
+    ],
+    "shortcuts": [
+      {
+        "id": "return-path",
+        "label": "回环栈桥",
+        "x": 835,
+        "y": 350,
+        "platform": {
+          "id": "return-bridge",
+          "x": 900,
+          "y": 375,
+          "w": 310,
+          "h": 18,
+          "collision": "oneway",
+          "shortcut_id": "return-path"
+        }
+      }
+    ],
+    "encounter_x": [
+      610,
+      1080,
+      1460,
+      2280,
+      2035,
+      2860
+    ],
+    "optional_ground": 406
+  },
+  "earth:ridge": {
+    "title": "山门遗迹",
+    "platforms": [
+      {
+        "id": "floor",
+        "x": 0,
+        "y": 474,
+        "w": 3200,
+        "h": 80,
+        "collision": "floor"
+      },
+      {
+        "id": "cover",
+        "x": 1190,
+        "y": 430,
+        "w": 140,
+        "h": 44,
+        "collision": "solid"
+      },
+      {
+        "id": "courtyard-step",
+        "x": 1790,
+        "y": 438,
+        "w": 150,
+        "h": 36,
+        "collision": "solid"
+      },
+      {
+        "id": "route-1",
+        "x": 460,
+        "y": 422,
+        "w": 220,
+        "h": 22,
+        "collision": "oneway"
+      },
+      {
+        "id": "route-2",
+        "x": 760,
+        "y": 368,
+        "w": 165,
+        "h": 22,
+        "collision": "oneway"
+      },
+      {
+        "id": "route-3",
+        "x": 960,
+        "y": 322,
+        "w": 185,
+        "h": 22,
+        "collision": "oneway"
+      },
+      {
+        "id": "route-4",
+        "x": 1300,
+        "y": 408,
+        "w": 210,
+        "h": 22,
+        "collision": "oneway"
+      },
+      {
+        "id": "route-5",
+        "x": 1620,
+        "y": 360,
+        "w": 170,
+        "h": 22,
+        "collision": "oneway"
+      },
+      {
+        "id": "route-6",
+        "x": 2000,
+        "y": 404,
+        "w": 220,
+        "h": 22,
+        "collision": "oneway"
+      },
+      {
+        "id": "route-7",
+        "x": 2400,
+        "y": 356,
+        "w": 175,
+        "h": 22,
+        "collision": "oneway"
+      },
+      {
+        "id": "altar-step-1",
+        "x": 782,
+        "y": 422,
+        "w": 105,
+        "h": 18,
+        "collision": "oneway"
+      },
+      {
+        "id": "altar-step-2",
+        "x": 1632,
+        "y": 414,
+        "w": 105,
+        "h": 18,
+        "collision": "oneway"
+      }
+    ],
+    "altars": [
+      {
+        "id": "altar-1",
+        "x": 830,
+        "y": 368
+      },
+      {
+        "id": "altar-2",
+        "x": 1680,
+        "y": 360
+      }
+    ],
+    "hazards": [
+      {
+        "id": "hazard-1",
+        "x": 1120,
+        "w": 85
+      },
+      {
+        "id": "hazard-2",
+        "x": 2280,
+        "w": 95
+      }
+    ],
+    "shortcuts": [
+      {
+        "id": "return-path",
+        "label": "回环栈桥",
+        "x": 835,
+        "y": 368,
+        "platform": {
+          "id": "return-bridge",
+          "x": 900,
+          "y": 393,
+          "w": 310,
+          "h": 18,
+          "collision": "oneway",
+          "shortcut_id": "return-path"
+        }
+      }
+    ],
+    "encounter_x": [
+      650,
+      1030,
+      1480,
+      2290,
+      2150,
+      2860
+    ],
+    "optional_ground": 404
+  },
+  "metal:ridge": {
+    "title": "剑冢",
+    "platforms": [
+      {
+        "id": "floor",
+        "x": 0,
+        "y": 474,
+        "w": 3200,
+        "h": 80,
+        "collision": "floor"
+      },
+      {
+        "id": "cover",
+        "x": 1260,
+        "y": 430,
+        "w": 80,
+        "h": 44,
+        "collision": "solid"
+      },
+      {
+        "id": "sidestep-ledge",
+        "x": 2320,
+        "y": 420,
+        "w": 160,
+        "h": 18,
+        "collision": "oneway"
+      },
+      {
+        "id": "route-1",
+        "x": 430,
+        "y": 414,
+        "w": 200,
+        "h": 22,
+        "collision": "oneway"
+      },
+      {
+        "id": "route-2",
+        "x": 690,
+        "y": 356,
+        "w": 175,
+        "h": 22,
+        "collision": "oneway"
+      },
+      {
+        "id": "route-3",
+        "x": 960,
+        "y": 402,
+        "w": 220,
+        "h": 22,
+        "collision": "oneway"
+      },
+      {
+        "id": "route-4",
+        "x": 1280,
+        "y": 350,
+        "w": 180,
+        "h": 22,
+        "collision": "oneway"
+      },
+      {
+        "id": "route-5",
+        "x": 1600,
+        "y": 404,
+        "w": 200,
+        "h": 22,
+        "collision": "oneway"
+      },
+      {
+        "id": "route-6",
+        "x": 1900,
+        "y": 352,
+        "w": 180,
+        "h": 22,
+        "collision": "oneway"
+      },
+      {
+        "id": "route-7",
+        "x": 2240,
+        "y": 402,
+        "w": 210,
+        "h": 22,
+        "collision": "oneway"
+      },
+      {
+        "id": "route-8",
+        "x": 2560,
+        "y": 354,
+        "w": 170,
+        "h": 22,
+        "collision": "oneway"
+      },
+      {
+        "id": "altar-step-1",
+        "x": 702,
+        "y": 410,
+        "w": 105,
+        "h": 18,
+        "collision": "oneway"
+      },
+      {
+        "id": "altar-step-2",
+        "x": 1912,
+        "y": 406,
+        "w": 105,
+        "h": 18,
+        "collision": "oneway"
+      }
+    ],
+    "altars": [
+      {
+        "id": "altar-1",
+        "x": 750,
+        "y": 356
+      },
+      {
+        "id": "altar-2",
+        "x": 1960,
+        "y": 352
+      }
+    ],
+    "hazards": [
+      {
+        "id": "hazard-1",
+        "x": 1080,
+        "w": 90
+      },
+      {
+        "id": "hazard-2",
+        "x": 2460,
+        "w": 95
+      }
+    ],
+    "shortcuts": [
+      {
+        "id": "return-path",
+        "label": "回环栈桥",
+        "x": 835,
+        "y": 356,
+        "platform": {
+          "id": "return-bridge",
+          "x": 900,
+          "y": 381,
+          "w": 310,
+          "h": 18,
+          "collision": "oneway",
+          "shortcut_id": "return-path"
+        }
+      }
+    ],
+    "encounter_x": [
+      700,
+      1110,
+      1480,
+      2350,
+      2310,
+      2860
+    ],
+    "optional_ground": 402
+  },
+  "water:ridge": {
+    "title": "寒潭栈道",
+    "platforms": [
+      {
+        "id": "floor",
+        "x": 0,
+        "y": 474,
+        "w": 3200,
+        "h": 80,
+        "collision": "floor"
+      },
+      {
+        "id": "cover",
+        "x": 1200,
+        "y": 430,
+        "w": 80,
+        "h": 44,
+        "collision": "solid"
+      },
+      {
+        "id": "tide-rest",
+        "x": 1180,
+        "y": 395,
+        "w": 160,
+        "h": 18,
+        "collision": "oneway"
+      },
+      {
+        "id": "route-1",
+        "x": 480,
+        "y": 412,
+        "w": 190,
+        "h": 22,
+        "collision": "oneway"
+      },
+      {
+        "id": "route-2",
+        "x": 740,
+        "y": 356,
+        "w": 185,
+        "h": 22,
+        "collision": "oneway"
+      },
+      {
+        "id": "route-3",
+        "x": 1000,
+        "y": 404,
+        "w": 195,
+        "h": 22,
+        "collision": "oneway"
+      },
+      {
+        "id": "route-4",
+        "x": 1320,
+        "y": 350,
+        "w": 180,
+        "h": 22,
+        "collision": "oneway"
+      },
+      {
+        "id": "route-5",
+        "x": 1640,
+        "y": 356,
+        "w": 175,
+        "h": 22,
+        "collision": "oneway"
+      },
+      {
+        "id": "route-6",
+        "x": 1960,
+        "y": 404,
+        "w": 200,
+        "h": 22,
+        "collision": "oneway"
+      },
+      {
+        "id": "route-7",
+        "x": 2340,
+        "y": 352,
+        "w": 185,
+        "h": 22,
+        "collision": "oneway"
+      },
+      {
+        "id": "route-8",
+        "x": 2620,
+        "y": 404,
+        "w": 175,
+        "h": 22,
+        "collision": "oneway"
+      },
+      {
+        "id": "altar-step-1",
+        "x": 752,
+        "y": 410,
+        "w": 105,
+        "h": 18,
+        "collision": "oneway"
+      },
+      {
+        "id": "altar-step-2",
+        "x": 1652,
+        "y": 410,
+        "w": 105,
+        "h": 18,
+        "collision": "oneway"
+      }
+    ],
+    "altars": [
+      {
+        "id": "altar-1",
+        "x": 800,
+        "y": 356
+      },
+      {
+        "id": "altar-2",
+        "x": 1700,
+        "y": 356
+      }
+    ],
+    "hazards": [
+      {
+        "id": "hazard-1",
+        "x": 1160,
+        "w": 100
+      },
+      {
+        "id": "hazard-2",
+        "x": 2480,
+        "w": 95
+      }
+    ],
+    "shortcuts": [
+      {
+        "id": "return-path",
+        "label": "回环栈桥",
+        "x": 835,
+        "y": 356,
+        "platform": {
+          "id": "return-bridge",
+          "x": 900,
+          "y": 381,
+          "w": 310,
+          "h": 18,
+          "collision": "oneway",
+          "shortcut_id": "return-path"
+        }
+      }
+    ],
+    "encounter_x": [
+      590,
+      1060,
+      1490,
+      2250,
+      2090,
+      2860
+    ],
+    "optional_ground": 404
+  }
+}

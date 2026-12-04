@@ -7,7 +7,7 @@ from journey import default_journey, MAPS_V2, compile_journey
 
 @pytest.fixture
 def game(tmp_path):
-    app = create_app({'TESTING': True, 'SECRET_KEY': '048-test', 'DATABASE': str(tmp_path/'048.sqlite3')})
+    app = create_app({'TESTING': True, 'SECRET_KEY': '048-test', 'CULTIVATION_LEGACY_DIAGNOSTICS': True, 'DATABASE': str(tmp_path/'048.sqlite3')})
     return app, app.test_client()
 
 

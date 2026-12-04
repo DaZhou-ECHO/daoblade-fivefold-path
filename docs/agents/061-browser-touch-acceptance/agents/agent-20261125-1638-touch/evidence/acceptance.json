@@ -1,0 +1,889 @@
+{
+  "base": "91b9e3f",
+  "layout_failures_before_fix": {
+    "portrait": "FAIL_048 061 browser touch battle notices overlap",
+    "landscape": "FAIL_048 061 browser touch desktop skill cards cover the touch battle"
+  },
+  "targeted_node_passed": 125,
+  "chrome": {
+    "portrait_headed": {
+      "width": 390,
+      "height": 844,
+      "dpr": 2.0000000596046448,
+      "proof": {
+        "routes": [
+          "wood:ridge",
+          "wood:hollow",
+          "fire:ridge",
+          "fire:hollow",
+          "earth:ridge",
+          "earth:hollow",
+          "metal:ridge",
+          "metal:hollow",
+          "water:ridge",
+          "water:hollow"
+        ],
+        "combat": [],
+        "touch": {
+          "layout": [
+            {
+              "action": "left",
+              "x": 67.5,
+              "y": 760,
+              "width": 44,
+              "height": 44,
+              "visible": true,
+              "target": true
+            },
+            {
+              "action": "right",
+              "x": 118.5,
+              "y": 760,
+              "width": 44,
+              "height": 44,
+              "visible": true,
+              "target": true
+            },
+            {
+              "action": "down",
+              "x": 169.5,
+              "y": 760,
+              "width": 44,
+              "height": 44,
+              "visible": true,
+              "target": true
+            },
+            {
+              "action": "jump",
+              "x": 220.5,
+              "y": 760,
+              "width": 44,
+              "height": 44,
+              "visible": true,
+              "target": true
+            },
+            {
+              "action": "interact",
+              "x": 271.5,
+              "y": 760,
+              "width": 44,
+              "height": 44,
+              "visible": true,
+              "target": true
+            },
+            {
+              "action": "dash",
+              "x": 322.5,
+              "y": 760,
+              "width": 44,
+              "height": 44,
+              "visible": true,
+              "target": true
+            },
+            {
+              "action": "slash",
+              "x": 93,
+              "y": 814,
+              "width": 44,
+              "height": 44,
+              "visible": true,
+              "target": true
+            },
+            {
+              "action": "block",
+              "x": 144,
+              "y": 814,
+              "width": 44,
+              "height": 44,
+              "visible": true,
+              "target": true
+            },
+            {
+              "action": "qi",
+              "x": 195,
+              "y": 814,
+              "width": 44,
+              "height": 44,
+              "visible": true,
+              "target": true
+            },
+            {
+              "action": "dao",
+              "x": 246,
+              "y": 814,
+              "width": 44,
+              "height": 44,
+              "visible": true,
+              "target": true
+            },
+            {
+              "action": "dao2",
+              "x": 297,
+              "y": 814,
+              "width": 44,
+              "height": 44,
+              "visible": true,
+              "target": true
+            }
+          ],
+          "hud": {
+            "noticesStacked": true,
+            "noticesClearOfStats": true,
+            "noticeWidthShared": true,
+            "keyboardSkillBarHidden": true
+          },
+          "events": [
+            {
+              "type": "pointerdown",
+              "action": "right"
+            },
+            {
+              "type": "pointerdown",
+              "action": "jump"
+            },
+            {
+              "type": "pointerup",
+              "action": "jump"
+            },
+            {
+              "type": "pointerup",
+              "action": "right"
+            },
+            {
+              "type": "pointerdown",
+              "action": "block"
+            },
+            {
+              "type": "pointerdown",
+              "action": "dao"
+            },
+            {
+              "type": "pointerup",
+              "action": "block"
+            },
+            {
+              "type": "pointerup",
+              "action": "dao"
+            },
+            {
+              "type": "pointerdown",
+              "action": "qi"
+            },
+            {
+              "type": "pointercancel",
+              "action": "qi"
+            },
+            {
+              "type": "pointerdown",
+              "action": "qi"
+            },
+            {
+              "type": "pointerup",
+              "action": "qi"
+            },
+            {
+              "type": "pointerdown",
+              "action": "right"
+            },
+            {
+              "type": "pointerup",
+              "action": null
+            }
+          ],
+          "viewport": [
+            390,
+            844
+          ],
+          "chrome": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36",
+          "passed": [
+            "move-jump",
+            "independent-release",
+            "guard-skill",
+            "cancel-no-cast",
+            "release-cast",
+            "pause-resume"
+          ]
+        }
+      }
+    },
+    "landscape_headed": {
+      "width": 844,
+      "height": 390,
+      "dpr": 2.0000000596046448,
+      "proof": {
+        "routes": [
+          "wood:ridge",
+          "wood:hollow",
+          "fire:ridge",
+          "fire:hollow",
+          "earth:ridge",
+          "earth:hollow",
+          "metal:ridge",
+          "metal:hollow",
+          "water:ridge",
+          "water:hollow"
+        ],
+        "combat": [],
+        "touch": {
+          "layout": [
+            {
+              "action": "left",
+              "x": 147.5,
+              "y": 347,
+              "width": 48,
+              "height": 44,
+              "visible": true,
+              "target": true
+            },
+            {
+              "action": "right",
+              "x": 202.5,
+              "y": 347,
+              "width": 48,
+              "height": 44,
+              "visible": true,
+              "target": true
+            },
+            {
+              "action": "down",
+              "x": 257.5,
+              "y": 347,
+              "width": 48,
+              "height": 44,
+              "visible": true,
+              "target": true
+            },
+            {
+              "action": "jump",
+              "x": 312.5,
+              "y": 347,
+              "width": 48,
+              "height": 44,
+              "visible": true,
+              "target": true
+            },
+            {
+              "action": "interact",
+              "x": 367.5,
+              "y": 347,
+              "width": 48,
+              "height": 44,
+              "visible": true,
+              "target": true
+            },
+            {
+              "action": "dash",
+              "x": 422.5,
+              "y": 347,
+              "width": 48,
+              "height": 44,
+              "visible": true,
+              "target": true
+            },
+            {
+              "action": "slash",
+              "x": 476.5,
+              "y": 347,
+              "width": 48,
+              "height": 44,
+              "visible": true,
+              "target": true
+            },
+            {
+              "action": "block",
+              "x": 531.5,
+              "y": 347,
+              "width": 48,
+              "height": 44,
+              "visible": true,
+              "target": true
+            },
+            {
+              "action": "qi",
+              "x": 586.5,
+              "y": 347,
+              "width": 48,
+              "height": 44,
+              "visible": true,
+              "target": true
+            },
+            {
+              "action": "dao",
+              "x": 641.5,
+              "y": 347,
+              "width": 48,
+              "height": 44,
+              "visible": true,
+              "target": true
+            },
+            {
+              "action": "dao2",
+              "x": 696.5,
+              "y": 347,
+              "width": 48,
+              "height": 44,
+              "visible": true,
+              "target": true
+            }
+          ],
+          "hud": {
+            "noticesStacked": true,
+            "noticesClearOfStats": true,
+            "noticeWidthShared": true,
+            "keyboardSkillBarHidden": true
+          },
+          "events": [
+            {
+              "type": "pointerdown",
+              "action": "right"
+            },
+            {
+              "type": "pointerdown",
+              "action": "jump"
+            },
+            {
+              "type": "pointerup",
+              "action": "jump"
+            },
+            {
+              "type": "pointerup",
+              "action": "right"
+            },
+            {
+              "type": "pointerdown",
+              "action": "block"
+            },
+            {
+              "type": "pointerdown",
+              "action": "dao"
+            },
+            {
+              "type": "pointerup",
+              "action": "block"
+            },
+            {
+              "type": "pointerup",
+              "action": "dao"
+            },
+            {
+              "type": "pointerdown",
+              "action": "qi"
+            },
+            {
+              "type": "pointercancel",
+              "action": "qi"
+            },
+            {
+              "type": "pointerdown",
+              "action": "qi"
+            },
+            {
+              "type": "pointerup",
+              "action": "qi"
+            },
+            {
+              "type": "pointerdown",
+              "action": "right"
+            },
+            {
+              "type": "pointerup",
+              "action": "right"
+            }
+          ],
+          "viewport": [
+            844,
+            390
+          ],
+          "chrome": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36",
+          "passed": [
+            "move-jump",
+            "independent-release",
+            "guard-skill",
+            "cancel-no-cast",
+            "release-cast",
+            "pause-resume"
+          ]
+        }
+      }
+    },
+    "portrait_headless": {
+      "width": 390,
+      "height": 844,
+      "dpr": 2,
+      "proof": {
+        "routes": [
+          "wood:ridge",
+          "wood:hollow",
+          "fire:ridge",
+          "fire:hollow",
+          "earth:ridge",
+          "earth:hollow",
+          "metal:ridge",
+          "metal:hollow",
+          "water:ridge",
+          "water:hollow"
+        ],
+        "combat": [],
+        "touch": {
+          "layout": [
+            {
+              "action": "left",
+              "x": 67.5,
+              "y": 760,
+              "width": 44,
+              "height": 44,
+              "visible": true,
+              "target": true
+            },
+            {
+              "action": "right",
+              "x": 118.5,
+              "y": 760,
+              "width": 44,
+              "height": 44,
+              "visible": true,
+              "target": true
+            },
+            {
+              "action": "down",
+              "x": 169.5,
+              "y": 760,
+              "width": 44,
+              "height": 44,
+              "visible": true,
+              "target": true
+            },
+            {
+              "action": "jump",
+              "x": 220.5,
+              "y": 760,
+              "width": 44,
+              "height": 44,
+              "visible": true,
+              "target": true
+            },
+            {
+              "action": "interact",
+              "x": 271.5,
+              "y": 760,
+              "width": 44,
+              "height": 44,
+              "visible": true,
+              "target": true
+            },
+            {
+              "action": "dash",
+              "x": 322.5,
+              "y": 760,
+              "width": 44,
+              "height": 44,
+              "visible": true,
+              "target": true
+            },
+            {
+              "action": "slash",
+              "x": 93,
+              "y": 814,
+              "width": 44,
+              "height": 44,
+              "visible": true,
+              "target": true
+            },
+            {
+              "action": "block",
+              "x": 144,
+              "y": 814,
+              "width": 44,
+              "height": 44,
+              "visible": true,
+              "target": true
+            },
+            {
+              "action": "qi",
+              "x": 195,
+              "y": 814,
+              "width": 44,
+              "height": 44,
+              "visible": true,
+              "target": true
+            },
+            {
+              "action": "dao",
+              "x": 246,
+              "y": 814,
+              "width": 44,
+              "height": 44,
+              "visible": true,
+              "target": true
+            },
+            {
+              "action": "dao2",
+              "x": 297,
+              "y": 814,
+              "width": 44,
+              "height": 44,
+              "visible": true,
+              "target": true
+            }
+          ],
+          "hud": {
+            "noticesStacked": true,
+            "noticesClearOfStats": true,
+            "noticeWidthShared": true,
+            "keyboardSkillBarHidden": true
+          },
+          "events": [
+            {
+              "type": "pointerdown",
+              "action": "right"
+            },
+            {
+              "type": "pointerdown",
+              "action": "jump"
+            },
+            {
+              "type": "pointerup",
+              "action": "jump"
+            },
+            {
+              "type": "pointerup",
+              "action": "right"
+            },
+            {
+              "type": "pointerdown",
+              "action": "block"
+            },
+            {
+              "type": "pointerdown",
+              "action": "dao"
+            },
+            {
+              "type": "pointerup",
+              "action": "block"
+            },
+            {
+              "type": "pointerup",
+              "action": "dao"
+            },
+            {
+              "type": "pointerdown",
+              "action": "qi"
+            },
+            {
+              "type": "pointercancel",
+              "action": "qi"
+            },
+            {
+              "type": "pointerdown",
+              "action": "qi"
+            },
+            {
+              "type": "pointerup",
+              "action": "qi"
+            },
+            {
+              "type": "pointerdown",
+              "action": "right"
+            },
+            {
+              "type": "pointerup",
+              "action": null
+            }
+          ],
+          "viewport": [
+            390,
+            844
+          ],
+          "chrome": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/157.0.0.0 Safari/537.36",
+          "passed": [
+            "move-jump",
+            "independent-release",
+            "guard-skill",
+            "cancel-no-cast",
+            "release-cast",
+            "pause-resume"
+          ]
+        }
+      }
+    },
+    "landscape_headless": {
+      "width": 844,
+      "height": 390,
+      "dpr": 2,
+      "proof": {
+        "routes": [
+          "wood:ridge",
+          "wood:hollow",
+          "fire:ridge",
+          "fire:hollow",
+          "earth:ridge",
+          "earth:hollow",
+          "metal:ridge",
+          "metal:hollow",
+          "water:ridge",
+          "water:hollow"
+        ],
+        "combat": [],
+        "touch": {
+          "layout": [
+            {
+              "action": "left",
+              "x": 147.5,
+              "y": 347,
+              "width": 48,
+              "height": 44,
+              "visible": true,
+              "target": true
+            },
+            {
+              "action": "right",
+              "x": 202.5,
+              "y": 347,
+              "width": 48,
+              "height": 44,
+              "visible": true,
+              "target": true
+            },
+            {
+              "action": "down",
+              "x": 257.5,
+              "y": 347,
+              "width": 48,
+              "height": 44,
+              "visible": true,
+              "target": true
+            },
+            {
+              "action": "jump",
+              "x": 312.5,
+              "y": 347,
+              "width": 48,
+              "height": 44,
+              "visible": true,
+              "target": true
+            },
+            {
+              "action": "interact",
+              "x": 367.5,
+              "y": 347,
+              "width": 48,
+              "height": 44,
+              "visible": true,
+              "target": true
+            },
+            {
+              "action": "dash",
+              "x": 422.5,
+              "y": 347,
+              "width": 48,
+              "height": 44,
+              "visible": true,
+              "target": true
+            },
+            {
+              "action": "slash",
+              "x": 476.5,
+              "y": 347,
+              "width": 48,
+              "height": 44,
+              "visible": true,
+              "target": true
+            },
+            {
+              "action": "block",
+              "x": 531.5,
+              "y": 347,
+              "width": 48,
+              "height": 44,
+              "visible": true,
+              "target": true
+            },
+            {
+              "action": "qi",
+              "x": 586.5,
+              "y": 347,
+              "width": 48,
+              "height": 44,
+              "visible": true,
+              "target": true
+            },
+            {
+              "action": "dao",
+              "x": 641.5,
+              "y": 347,
+              "width": 48,
+              "height": 44,
+              "visible": true,
+              "target": true
+            },
+            {
+              "action": "dao2",
+              "x": 696.5,
+              "y": 347,
+              "width": 48,
+              "height": 44,
+              "visible": true,
+              "target": true
+            }
+          ],
+          "hud": {
+            "noticesStacked": true,
+            "noticesClearOfStats": true,
+            "noticeWidthShared": true,
+            "keyboardSkillBarHidden": true
+          },
+          "events": [
+            {
+              "type": "pointerdown",
+              "action": "right"
+            },
+            {
+              "type": "pointerdown",
+              "action": "jump"
+            },
+            {
+              "type": "pointerup",
+              "action": "jump"
+            },
+            {
+              "type": "pointerup",
+              "action": "right"
+            },
+            {
+              "type": "pointerdown",
+              "action": "block"
+            },
+            {
+              "type": "pointerdown",
+              "action": "dao"
+            },
+            {
+              "type": "pointerup",
+              "action": "block"
+            },
+            {
+              "type": "pointerup",
+              "action": "dao"
+            },
+            {
+              "type": "pointerdown",
+              "action": "qi"
+            },
+            {
+              "type": "pointercancel",
+              "action": "qi"
+            },
+            {
+              "type": "pointerdown",
+              "action": "qi"
+            },
+            {
+              "type": "pointerup",
+              "action": "qi"
+            },
+            {
+              "type": "pointerdown",
+              "action": "right"
+            },
+            {
+              "type": "pointerup",
+              "action": "right"
+            }
+          ],
+          "viewport": [
+            844,
+            390
+          ],
+          "chrome": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/157.0.0.0 Safari/537.36",
+          "passed": [
+            "move-jump",
+            "independent-release",
+            "guard-skill",
+            "cancel-no-cast",
+            "release-cast",
+            "pause-resume"
+          ]
+        }
+      }
+    },
+    "desktop_headed": {
+      "width": 1366,
+      "height": 768,
+      "dpr": 1.0000000298023224,
+      "proof": {
+        "routes": [
+          "wood:ridge",
+          "wood:hollow",
+          "fire:ridge",
+          "fire:hollow",
+          "earth:ridge",
+          "earth:hollow",
+          "metal:ridge",
+          "metal:hollow",
+          "water:ridge",
+          "water:hollow"
+        ],
+        "combat": [],
+        "acceptance": {
+          "native": {
+            "moved": true,
+            "jumped": true,
+            "slashed": true,
+            "qi": true,
+            "blocked": true,
+            "paused": true,
+            "frozen": true,
+            "resumed": true
+          },
+          "defeatPause": {
+            "paused": true,
+            "frozen": true,
+            "resumed": true
+          },
+          "trustedKeys": [
+            "KeyD",
+            "Space",
+            "KeyJ",
+            "KeyL",
+            "KeyK",
+            "Escape",
+            "Escape",
+            "Escape",
+            "Escape"
+          ],
+          "preview": {
+            "slash1": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "slash2": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "slash3": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "counter": [
+              0,
+              1,
+              2,
+              3
+            ]
+          },
+          "dpr": 1.0000000298023224,
+          "canvas": [
+            1366,
+            768
+          ]
+        }
+      }
+    }
+  }
+}

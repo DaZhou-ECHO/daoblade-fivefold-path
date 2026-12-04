@@ -40,3 +40,9 @@ test("关闭不补播，清空后旧事件也不会重新出现",()=>{
   layer.push(event("enemy_hit",2));assert.equal(layer.items.length,1);
   layer.clear();layer.push(event("enemy_hit",2));assert.equal(layer.items.length,0);
 });
+
+test("small nearby hits merge without swallowing critical or other targets",()=>{
+ const layer=createLayer();layer.push(event('enemy_hit',1,{amount:2}));layer.push(event('enemy_hit',2,{amount:3,time:1.05}));
+ assert.equal(layer.items.length,1);assert.equal(layer.items[0].text,'连击 5');
+ layer.push(event('enemy_hit',3,{amount:3,critical:true}));assert.equal(layer.items.length,2);
+});

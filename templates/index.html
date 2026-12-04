@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='css/scene-hud.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/shanhe.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/sword.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/cultivation.css') }}">
 </head>
 <body class="entry-locked">
   <section id="entry-screen" class="entry-screen" aria-label="行旅入口">
@@ -66,14 +67,14 @@
           <button type="button" data-go="journey" aria-label="打开师门修行"><span class="hud-icon" aria-hidden="true">诀</span><span>修行</span></button>
           <button type="button" data-go="shop" aria-label="打开剑坊商店"><span class="hud-icon" aria-hidden="true">剑</span><span>剑坊</span></button>
         </nav>
-        <section id="migration-panel" class="migration-panel" hidden><p class="eyebrow">一次性合档</p><h3>将旧修行与试验珠并入当前征程</h3><p>确认前可查看逐珠变化与舍弃的进行中挑战。确认后旧档删除。</p><button id="home-unify" class="pixel-button primary" type="button">预览合档</button></section>
+        <section id="migration-panel" class="migration-panel" hidden><p class="eyebrow">一次性合档</p><h3>升级到本命剑培养</h3><p>升级前可查看旧档的保留内容与进行中试炼的处理方式。</p><button id="home-unify" class="pixel-button primary" type="button">预览存档升级</button></section>
       </div>
       <div class="village-touch" aria-label="新手村触控"><button data-village-move="left" type="button">◀</button><button data-village-move="right" type="button">▶</button><button id="village-interact" type="button">交互</button></div>
       <p id="home-sync" class="home-fine" role="status"></p>
       <div class="home-progress" aria-label="正式征程概况">
         <article><small>当前境界</small><strong id="home-rank">读取中</strong></article>
         <article><small>五境首通</small><strong id="home-clears">0 / 5</strong></article>
-        <article><small>八宫灵珠</small><strong id="home-beads">0 / 40</strong></article>
+        <article><small>已收藏灵珠</small><strong id="home-beads">0 / 40</strong></article>
         <article><small>当前挑战</small><strong id="home-trial">无</strong></article>
       </div>
       <div class="home-understory"><div><p class="eyebrow">章节预留 · 逆脉妖潮</p><h3>山河异象的线索将在剧情系统接入后显示</h3><p>现阶段地图可自由选择；此处不会显示未获得的故事进度。</p></div><button class="pixel-button" data-go="atlas">查看十境</button></div>
@@ -81,7 +82,7 @@
 
     <section id="panel-atlas" class="panel atlas-panel">
       <div class="section-heading"><div><p class="eyebrow">可自由前往 · 五行双路</p><h2>青岚山川图</h2></div><p>选择一境，再看高径与回廊。两条路通往同一境的首领；画面地标、登台方向与折返提示各有不同。</p></div>
-      <div id="atlas-trial-banner" class="atlas-trial-banner" role="status"><span id="atlas-trial-copy">选择路线后即可进入关卡。</span><button id="atlas-reload" class="pixel-button" type="button" hidden>重读正式档</button><button id="atlas-unify" class="pixel-button" type="button" hidden>预览单档合并</button></div>
+      <div id="atlas-trial-banner" class="atlas-trial-banner" role="status"><span id="atlas-trial-copy">选择路线后即可进入关卡。</span><button id="atlas-reload" class="pixel-button" type="button" hidden>重读正式档</button><button id="atlas-unify" class="pixel-button" type="button" hidden>预览存档升级</button></div>
       <div class="atlas-layout"><div class="atlas-scroll"><div class="atlas-scroll-head"><span>青岚山川 · 道路相通</span><small>选择山中地标</small></div><div class="atlas-map-frame"><img class="atlas-landscape" src="/static/sprites/shanhe-atlas.svg" alt="青岚山川地理画卷：村落、商道、河流与五处调查地标"><div id="atlas-realms" class="atlas-realms" aria-label="青岚山川地区"></div></div><p class="atlas-note">五境可自由选择；路线推荐仅提示初次行旅方向。</p></div><div class="atlas-detail"><p class="eyebrow" id="atlas-region-label">选择五境</p><h3 id="atlas-region-title">正在读取</h3><p id="atlas-region-intro"></p><div id="atlas-routes" class="atlas-routes"></div><p id="atlas-current" role="status"></p><p id="atlas-error" role="alert"></p><div class="atlas-actions"><button id="atlas-start" class="pixel-button primary" type="button">进入所选路线</button><button id="atlas-resume" class="pixel-button" type="button">恢复当前挑战</button><button class="pixel-button" data-go="journey">调整出战构筑</button></div></div></div>
     </section>
 
@@ -95,7 +96,7 @@
           <p id="bag-equipped-sword" class="bag-sword-label"></p>
           <h3>当前出战</h3><div id="bag-loadout" class="bag-loadout"></div>
           <p id="bag-capacity" class="bag-capacity"></p>
-          <button id="bag-to-journey" class="pixel-button primary" type="button">前往师门调整八宫</button>
+          <button id="bag-to-journey" class="pixel-button primary" type="button">前往本命剑培养</button>
         </section>
         <section class="bag-inventory" aria-label="持有物品">
           <div class="bag-inventory-head"><h3>随身行囊</h3><span id="bag-count"></span></div>
@@ -115,23 +116,68 @@
     </section>
 
     <section id="panel-game" class="panel game-panel">
-      <div class="game-heading">
-        <button id="leave-run" class="pixel-button small">放弃闯关</button>
-        <div><span id="realm-name">秘境</span><small id="objective-text">击败所有敌人</small></div>
-        <div class="game-stats"><span>生命 <b id="hud-hp">100 / 100</b></span><span>剑意 <b id="hud-qi">100 / 100</b></span><span>敌人 <b id="hud-enemies">0</b></span><span id="skill-hud">Q / E 技能</span></div>
-        <button id="pause-run" class="pixel-button small">暂停</button>
+      <div class="battle-notices">
+        <div class="game-heading">
+          <button id="leave-run" class="pixel-button small">放弃闯关</button>
+          <div><span id="realm-name">秘境</span><small id="objective-text">击败所有敌人</small></div>
+          <div class="game-stats"><span>生命 <b id="hud-hp">100 / 100</b></span><span>剑意 <b id="hud-qi">100 / 100</b></span><span>敌人 <b id="hud-enemies">0</b></span><span id="hud-dash" hidden></span><span id="skill-hud">剑诀出战栏</span></div>
+          <button id="pause-run" class="pixel-button small">暂停</button>
+        </div>
+        <p id="enemy-readout" aria-live="off">靠近后观察敌人</p>
+        <p id="route-readout" aria-live="off" hidden></p>
       </div>
-      <p id="enemy-readout" aria-live="off">靠近后观察敌人</p>
-      <p id="route-readout" aria-live="off" hidden></p>
       <div class="canvas-wrap"><canvas id="game-canvas" width="960" height="540" aria-label="横版战斗画面"></canvas><div id="game-message" class="game-message hidden"></div><div id="pause-overlay" class="pause-overlay hidden"><h2>暂歇剑锋</h2><p>按 Esc 或继续按钮返回战斗</p><div><button id="resume-run" class="pixel-button primary">继续</button><button id="retry-run" class="pixel-button">重新挑战</button><button id="settings-run" class="pixel-button">按键设置</button><button id="quit-run" class="pixel-button">退出</button></div></div></div>
-      <div class="control-bar"><span><kbd data-control="left">A</kbd><kbd data-control="right">D</kbd> 移动</span><span><kbd data-control="jump">Space</kbd> 跳跃</span><span><kbd data-control="slash">J</kbd> 劈砍</span><span><kbd data-control="block">K</kbd> 格挡</span><span><kbd data-control="qi">L</kbd> 剑气</span><span><kbd data-control="dash">Shift</kbd> 闪避</span><span><kbd data-control="dao">Q</kbd> 技能一</span><span><kbd data-control="dao2">E</kbd> 技能二</span><span><kbd data-control="pause">Esc</kbd> 暂停</span></div>
-      <div class="touch-controls" aria-label="触屏操作"><div><button data-touch="left">◀</button><button data-touch="right">▶</button><button data-touch="down">下</button><button data-touch="jump">跃</button><button data-touch="interact">交互</button><button data-touch="dash">闪</button></div><div><button data-touch="slash">斩</button><button data-touch="block">御</button><button data-touch="qi">气</button><button data-touch="dao">一</button><button data-touch="dao2">二</button></div></div>
+      <div class="control-bar"><span><kbd data-control="left">A</kbd><kbd data-control="right">D</kbd> 移动</span><span><kbd data-control="jump">Space</kbd> 跳跃</span><span><kbd data-control="slash">J</kbd> 劈砍</span><span><kbd data-control="block">K</kbd> 格挡</span><span><kbd data-control="qi">L</kbd> 剑气</span><span><kbd data-control="dash">Shift</kbd> 闪避</span><span><kbd data-control="dao">Q</kbd> 技能一</span><span><kbd data-control="dao2">E</kbd> 技能二</span><span><kbd data-control="dao3">R</kbd> 技能三</span><span><kbd data-control="ultimate">T</kbd> 终极技</span><span><kbd data-control="pause">Esc</kbd> 暂停</span></div>
+      <div class="touch-controls" aria-label="触屏操作"><div><button data-touch="left">◀</button><button data-touch="right">▶</button><button data-touch="down">下</button><button data-touch="jump">跃</button><button data-touch="interact">交互</button><button data-touch="dash">前闪</button><button data-touch="dash_back" hidden>后闪</button></div><div><button data-touch="slash">斩</button><button data-touch="block">御</button><button data-touch="qi">气</button><button data-touch="dao">一</button><button data-touch="dao2">二</button><button data-touch="dao3">三</button><button data-touch="ultimate">终</button></div></div>
     </section>
 
     <section id="panel-journey" class="panel lab-panel">
-      <div class="section-heading"><div><p class="eyebrow">师父 · 修行与出战</p><h2>本命剑心</h2></div><p>研习师门三系身法，再调整八宫主动与心法出战。</p></div>
-      <nav id="bagua-tabs" class="bagua-tabs" aria-label="师门事务"><button type="button" data-bagua-tab="board">八宫阵盘</button><button type="button" data-bagua-tab="training">师门修习</button><button type="button" data-bagua-tab="breakthrough">筑基心劫</button></nav>
+      <div class="section-heading"><div><p class="eyebrow">师父 · 修行与出战</p><h2>本命剑心</h2></div><p>选择本命剑主副属性、修行倾向与出战剑诀。</p></div>
+      <nav id="bagua-tabs" class="bagua-tabs" aria-label="师门事务"><button type="button" data-bagua-tab="board">本命剑培养</button><button type="button" data-bagua-tab="training">师门修习</button><button type="button" data-bagua-tab="breakthrough">筑基心劫</button></nav>
       <div id="bagua-board-pane" class="bagua-pane">
+
+        <section id="cultivation-editor" class="cultivation-editor" aria-labelledby="cultivation-heading">
+          <header class="cultivation-head"><div><h2 id="cultivation-heading">本命剑培养</h2><p>选五行、装招式。镶珠增加数值，八宫提供修行倾向。</p></div><button type="button" class="pixel-button small" id="cultivation-reload">重读存档</button></header>
+          <p id="cultivation-loading" role="status">读取征程中……</p>
+          <p id="cultivation-error" role="alert"></p>
+          <section id="cultivation-migration" class="cultivation-block" hidden>
+            <h3>更新此档的本命剑培养</h3><p>查看原珠子与进度怎样保留后，再确认升级。</p>
+            <button type="button" id="cultivation-migration-open" class="pixel-button primary">预览存档升级</button>
+          </section>
+          <div id="cultivation-fields" hidden>
+            <section class="cultivation-block" aria-labelledby="cultivation-pair-label">
+              <div class="cultivation-pair"><label for="cultivation-primary">主属性<select id="cultivation-primary"></select></label><label for="cultivation-secondary">副属性<select id="cultivation-secondary"></select></label><strong id="cultivation-pair-label"></strong></div>
+              <p id="cultivation-status" role="status"></p>
+              <div class="cultivation-actions"><button type="button" id="cultivation-save" class="pixel-button primary">保存构筑</button><button type="button" id="cultivation-discard" class="pixel-button">放弃草稿</button><button data-go="atlas" type="button" class="pixel-button">前往山河图</button></div>
+            </section>
+            <section class="cultivation-block" aria-labelledby="cultivation-slots-label">
+              <div class="cultivation-head"><h3 id="cultivation-slots-label">四个出战槽</h3><button id="cultivation-practice" type="button" class="pixel-button small">试当前招式</button></div>
+              <div id="cultivation-slots" class="cultivation-slots"></div>
+            </section>
+            <section class="cultivation-block" aria-labelledby="cultivation-tree-label">
+              <h3 id="cultivation-tree-label">金火剑诀</h3><p id="cultivation-tree-note"></p>
+              <ol id="cultivation-milestones" class="cultivation-milestones" aria-label="剑诀成长节点"></ol>
+              <ol id="cultivation-tree" class="cultivation-tree"></ol>
+              <section id="cultivation-enhancements" aria-labelledby="cultivation-enhancements-title" hidden>
+                <h4 id="cultivation-enhancements-title">贯锋剑强化 · 二选一</h4>
+                <p id="cultivation-enhancement-current" role="status"></p>
+                <div class="cultivation-enhancement-options">
+                  <button class="pixel-button small" type="button" data-cultivation-enhancement="long"></button>
+                  <button class="pixel-button small" type="button" data-cultivation-enhancement="light"></button>
+                </div>
+                <p id="cultivation-enhancement-burn"></p>
+              </section>
+            </section>
+            <details class="cultivation-block"><summary>灵珠 · <span id="cultivation-bead-capacity"></span></summary><p id="cultivation-stat-summary" aria-live="polite"></p><ul id="cultivation-sets" class="cultivation-sets" aria-label="套装进度"></ul><div id="cultivation-inventory" class="cultivation-inventory"></div></details>
+            <details class="cultivation-block" id="cultivation-palace-section"><summary>八宫 · <span id="cultivation-palace-summary"></span></summary><p>上南下北，左东右西。八宫同时只生效一宫。</p><div id="cultivation-palaces" class="cultivation-compass" aria-label="后天八卦方位"></div></details>
+            <nav class="cultivation-actions" aria-label="其他修行"><button type="button" class="pixel-button" data-bagua-tab="training">师门修习</button><button type="button" class="pixel-button" data-bagua-tab="breakthrough">筑基心劫</button></nav>
+          </div>
+
+          <dialog id="cultivation-skill-dialog" class="pixel-dialog" aria-labelledby="cultivation-choose-copy"><h3 id="cultivation-choose-copy"></h3><p id="cultivation-choose-detail"></p><div id="cultivation-choose-slots" class="cultivation-choose-slots"></div><p id="cultivation-slot-change" aria-live="polite"></p><div class="cultivation-actions"><button id="cultivation-skill-confirm" type="button" class="pixel-button primary">配入草稿</button><button id="cultivation-skill-cancel" type="button" class="pixel-button">返回</button></div></dialog>
+          <dialog id="cultivation-practice-dialog" class="pixel-dialog cultivation-practice" aria-labelledby="cultivation-practice-title"><div class="cultivation-head"><h3 id="cultivation-practice-title">本命剑试招</h3><button id="cultivation-practice-close" type="button" class="pixel-button small">收剑 · Esc</button></div><canvas id="cultivation-practice-canvas" width="960" height="540" tabindex="0" aria-label="试招练习场"></canvas><p id="cultivation-practice-detail"></p><div id="cultivation-practice-controls" class="cultivation-actions"></div><p id="cultivation-practice-status"></p><p id="cultivation-practice-result" role="status"></p></dialog>
+        </section>
+        <div id="cultivation-previous-board" hidden>
+
         <div id="bagua-summary" class="bagua-summary"></div>
         <div class="bagua-workspace">
           <div class="bagua-chart-wrap"><div class="bagua-compass"><span>南 · 离火</span><small>上南下北 · 左东右西</small></div><div id="bagua-palaces" class="bagua-palaces" aria-label="后天八宫阵盘"></div><div class="bagua-legend"><span>◇ 草稿连通</span><span>━ 已保存生效</span><span>✦ 符牌出战</span><span>┄ 未连通</span></div></div>
@@ -141,16 +187,17 @@
         <div class="bagua-talismans"><p class="eyebrow">出战符牌 · 选择宫位后保存</p><div id="bagua-slots" class="bagua-slots" aria-label="两主动与两心法出战栏"></div></div>
         <section class="bagua-record"><h3>已保存 · 实际生效</h3><div id="bagua-saved"></div><div id="skill-comparison" role="status"></div><div id="skill-save-recap" hidden></div></section>
         <div id="bagua-actions" class="bagua-actions"></div>
+        </div>
       </div>
       <div id="bagua-training-pane" class="bagua-pane" hidden></div>
-      <div id="bagua-breakthrough-pane" class="bagua-pane" hidden><h3>筑基心劫</h3><p>修为达到 24、设置有效主动后可挑战。胜利才扣修为；进行中的挑战先恢复。</p><div id="bagua-break-status"></div><div id="bagua-break-actions" class="bagua-actions"></div></div>
+      <div id="bagua-breakthrough-pane" class="bagua-pane" hidden><h3>筑基心劫</h3><p>修为达到 24、确认本命剑构筑后可挑战。胜利才扣修为；进行中的挑战先恢复。</p><div id="bagua-break-status"></div><div id="bagua-break-actions" class="bagua-actions"></div></div>
       <section class="training-section" aria-labelledby="training-title"><div class="training-heading"><div><p class="eyebrow">师门传承</p><h3 id="training-title">剑术 · 身法 · 护体</h3></div><button id="training-reset" class="pixel-button" type="button">重置师门并返还修为</button></div><div id="training-tree" class="training-tree"></div><p id="training-status" role="status"></p></section>
       <p id="journey-draft" role="status"></p>
       <p id="journey-status" role="status">进入后读取</p><p id="journey-error" role="alert"></p>
       <p id="journey-goal" role="status"></p>
       <button id="journey-next" class="pixel-button">选择推荐秘境</button>
-      <div class="journey-build-focus"><div><p class="eyebrow">当前出战</p><h3>两主动 · 两心法</h3><p id="journey-compiled"></p></div><div id="journey-loadout" class="dialog-actions"></div><div class="dialog-actions"><button id="journey-save" class="pixel-button primary">保存全部改动</button><button id="journey-reload" class="pixel-button">重新读取服务存档</button></div></div>
-      <details><summary>首次游玩与存档说明</summary><p>在新手村按 A/D 行走、F 与山河图、师父或商人交互。关卡内空格跳、J近战、K格挡、L剑气、Shift闪避；Q/E施放两个主动。前三敌清场后可触碰剑碑，祭坛是可选支路。</p><p>师门研习消耗修为，可在村中重置并返还；八宫装配与出战栏修改后点击“保存全部改动”。游客档供本机共用，长期游玩可登录账号；游客正式档可导入空账号。</p></details>
+      <div class="journey-build-focus" hidden><div><p class="eyebrow">当前出战</p><h3>两主动 · 两心法</h3><p id="journey-compiled"></p></div><div id="journey-loadout" class="dialog-actions"></div><div class="dialog-actions"><button id="journey-save" class="pixel-button primary">保存全部改动</button><button id="journey-reload" class="pixel-button">重新读取服务存档</button></div></div>
+      <details><summary>首次游玩与存档说明</summary><p>在新手村按 A/D 行走、F 与山河图、师父或商人交互。关卡内空格跳、J近战、K格挡、L剑气、Shift闪避；Q/E/R 施放基础技能，T 施放终极技能。前三敌清场后可触碰剑碑，祭坛是可选支路。</p><p>师门研习消耗修为，可在村中重置并返还；本命剑装配修改后点击“保存构筑”。游客档供本机共用，长期游玩可登录账号；游客正式档可导入空账号。</p></details>
       <details class="journey-detail legacy-journey-detail" hidden><summary>旧版文字配置兼容区</summary>
       <h3>八宫阵盘 · 关外调整</h3>
       <div class="lab-palaces" id="journey-palaces" aria-label="后天八卦阵盘，上南下北左东右西"></div>
@@ -200,7 +247,7 @@
         <article><b>J</b><h3>劈砍</h3><p>稳定近战连击。金提高破甲，火附加燃烧，土增加击退。</p></article>
         <article><b>K</b><h3>格挡</h3><p>抵御正面伤害。完美格挡后按 J 主动反击。</p></article>
         <article><b>L</b><h3>远程剑气</h3><p>消耗剑意攻击远处敌人。五行主修决定穿透、灵种、寒滞、爆发或击退。</p></article>
-        <article><b>Q / E</b><h3>卦路技能</h3><p>修至第二层学习主动技能，第三层进阶。关外可装备两项主动技能和两项心法。</p></article>
+        <article><b>Q / E / R / T</b><h3>本命剑诀</h3><p>在本命剑培养中选择主副属性与已学剑诀。Q、E、R 对应三个基础槽，T 对应终极槽。</p></article>
         <article><b>Shift</b><h3>短闪避</h3><p>快速换位，短暂避开攻击；不消耗剑意。</p></article>
         <article><b>Esc</b><h3>暂停</h3><p>暂停、重试、退出或调整按键。</p></article>
       </div>
@@ -209,12 +256,13 @@
   </main>
 
   <dialog id="socket-dialog" class="pixel-dialog"><form method="dialog"><p class="eyebrow">立道确认</p><h2 id="socket-title">镶嵌灵珠</h2><div id="socket-preview"></div><p class="danger-text">此选择无法撤回，灵珠也不能移动到其他卦位。</p><div class="dialog-actions"><button value="cancel" class="pixel-button">再想想</button><button id="preview-practice" value="preview" class="pixel-button">先试招</button><button id="confirm-socket" value="default" class="pixel-button primary">确认立道</button></div></form></dialog>
-  <dialog id="settings-dialog" class="pixel-dialog"><div class="dialog-body"><p class="eyebrow">操作设置</p><h2>自定义按键</h2><p>点击动作后按下新键；重复的键位不会保存。</p><div id="control-settings" class="control-settings"></div><div class="feedback-settings"><label><input id="shake-toggle" type="checkbox"> 轻微震屏</label><label><input id="sound-toggle" type="checkbox"> 战斗音效</label><label><input id="combat-text-toggle" type="checkbox"> 命中与格挡提示</label></div><div class="dialog-actions"><button id="reset-controls" class="pixel-button">恢复默认按键</button><button id="close-settings" class="pixel-button primary">完成</button></div></div></dialog>
+  <dialog id="settings-dialog" class="pixel-dialog"><div class="dialog-body"><p class="eyebrow">操作设置</p><h2>自定义按键</h2><p>点击动作后按下新键；重复的键位不会保存。</p><div id="control-settings" class="control-settings"></div><div class="feedback-settings"><label><input id="shake-toggle" type="checkbox"> 轻微震屏</label><label><input id="sound-toggle" type="checkbox"> 战斗音效</label><label><input id="particles-toggle" type="checkbox"> 战斗粒子与剑痕</label><label><input id="combat-text-toggle" type="checkbox"> 命中与格挡提示</label></div><div class="dialog-actions"><button id="reset-controls" class="pixel-button">恢复默认按键</button><button id="close-settings" class="pixel-button primary">完成</button></div></div></dialog>
   <dialog id="account-dialog" class="pixel-dialog"><div class="dialog-body"><p class="eyebrow">独立存档</p><h2>剑客账号</h2><p>注册后每个账号保存自己的修行。游客旧档与已迁移的正式档可导入空账号，不覆盖已有进度。</p><label>账号<input id="account-username" autocomplete="username" maxlength="24"></label><label>密码<input id="account-password" type="password" autocomplete="current-password" maxlength="128"></label><div class="dialog-actions"><button id="submit-login" class="pixel-button primary" type="button">登录</button><button id="submit-register" class="pixel-button" type="button">注册</button><button id="close-account" class="pixel-button" type="button">关闭</button></div></div></dialog>
+  <dialog id="cultivation-migration-dialog" class="pixel-dialog" aria-labelledby="cultivation-migration-title"><h3 id="cultivation-migration-title">升级到新版培养</h3><p id="cultivation-migration-copy"></p><p id="cultivation-migration-error" role="alert"></p><div class="cultivation-actions"><button id="cultivation-migration-confirm" type="button" class="pixel-button primary">确认升级</button><button id="cultivation-migration-cancel" type="button" class="pixel-button">返回</button></div></dialog>
   <dialog id="journey-import-dialog" class="pixel-dialog import-dialog"><div class="dialog-body"><p class="eyebrow">一次性合档预览</p><h2>确认并入唯一征程</h2><p>旧珠与阵盘试验珠按规则换算。确认后全部进行中挑战清除，旧档删除。</p><div id="journey-import-detail"></div><p id="journey-import-error" role="alert"></p><div class="dialog-actions"><button id="journey-import-cancel" class="pixel-button" type="button">返回</button><button id="journey-import-confirm" class="pixel-button primary" type="button">确认合档并删除旧档</button></div></div></dialog>
   <dialog id="result-dialog" class="pixel-dialog result-dialog"><form method="dialog"><p class="eyebrow">秘境结算</p><h2 id="result-title">试炼完成</h2><p id="result-message"></p><div id="reward-list" class="reward-list"></div><div class="dialog-actions"><button id="continue-checkpoint" type="button" class="pixel-button" hidden>从剑碑继续</button><button id="retry-result" type="button" class="pixel-button">重新挑战</button><button id="return-sanctuary" value="default" class="pixel-button primary">返回新手村</button></div></form></dialog>
   <div id="toast" class="toast" role="status"></div>
-  <script>globalThis.DaoBladeJourneyMaps = {{ journey_maps | tojson }};</script>
+  <script>globalThis.DaoBladeJourneyMaps = {{ journey_maps | tojson }}; globalThis.DaoBladeJourneyLayouts = {{ journey_layouts | default({}) | tojson }};</script>
   <script src="{{ url_for('static', filename='js/combat-controller.js') }}"></script>
   <script src="{{ url_for('static', filename='js/action-state.js') }}"></script>
   <script src="{{ url_for('static', filename='js/battle-events.js') }}"></script>
@@ -235,6 +283,8 @@
   <script src="{{ url_for('static', filename='js/battle-viewport.js') }}"></script>
   <script src="{{ url_for('static', filename='js/save-slots.js') }}"></script>
   <script src="{{ url_for('static', filename='js/sword-combat.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/battle-fx.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/battle-presentation.js') }}"></script>
   <script src="{{ url_for('static', filename='js/game.js') }}"></script>
   <script src="{{ url_for('static', filename='js/journey-ui.js') }}"></script>
   <script src="{{ url_for('static', filename='js/skill-guide.js') }}"></script>
@@ -245,5 +295,6 @@
   <script src="{{ url_for('static', filename='js/scene-ui.js') }}"></script>
   <script src="{{ url_for('static', filename='js/shanhe-ui.js') }}"></script>
   <script src="{{ url_for('static', filename='js/sword-ui.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/cultivation-ui.js') }}"></script>
 </body>
 </html>

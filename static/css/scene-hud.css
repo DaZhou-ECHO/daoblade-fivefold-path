@@ -46,7 +46,7 @@ button:focus-visible,summary:focus-visible{outline:3px solid #f4d483;outline-off
  .scene-character{right:8px;top:10px;min-width:130px;padding:7px 10px;font-size:12px}.scene-character strong{font-size:17px}.scene-character small{font-size:11px}.village-heading{left:8px;top:10px;max-width:calc(100% - 160px)}.village-heading h2{font-size:16px}
  .village-hud{grid-template-columns:repeat(6,minmax(0,1fr));gap:2px;right:0}.village-hud button{width:100%;min-width:0;min-height:52px;display:grid;justify-items:center;font-size:11px;padding:2px}.village-hud .hud-icon{display:none}.scene-skills{display:none}.village-touch{bottom:64px}.village-prompt{bottom:132px}
  body.board-screen #panel-journey{padding:8px 8px 110px!important}body.board-screen .bagua-workspace{display:flex;flex-direction:column;gap:10px}body.board-screen .bagua-chart-wrap,body.board-screen .scene-node-editor,body.board-screen .bagua-inspector{width:100%}body.board-screen .bagua-palace{min-height:88px}body.board-screen .bagua-palace .bagua-trigram{transform:scale(.8)}body.board-screen .bagua-slots{grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}body.board-screen .bagua-slot em{display:none}body.board-screen .bagua-slot b{font-size:11px}body.board-screen .bagua-slot .bagua-trigram{display:none}body.board-screen .bagua-actions{padding:8px;justify-content:center;gap:4px;flex-wrap:wrap}body.board-screen .bagua-actions button{min-height:44px;padding:7px;font-size:12px}
- .scene-battle-stats{width:145px;right:8px;top:8px;padding:7px;font-size:11px}.scene-battle-stats button{min-height:44px;font-size:11px}.large-hud .scene-battle-stats{width:168px;font-size:12px}#panel-game .game-heading{left:6px;top:6px;max-width:48%;font-size:11px;padding:4px}#enemy-readout,#route-readout{font-size:10px;left:6px;max-width:44%}#skill-hud{display:none}.touch-controls{position:fixed;bottom:8px;z-index:6;width:100%;padding:0 6px}.touch-controls button{min-height:44px;min-width:44px;font-size:11px}
+ .scene-battle-stats{width:145px;right:8px;top:8px;padding:7px;font-size:11px}.scene-battle-stats button{min-height:44px;font-size:11px}.large-hud .scene-battle-stats{width:168px;font-size:12px}.touch-controls{position:fixed;bottom:8px;z-index:6;width:100%;padding:0 6px}.touch-controls button{min-height:44px;min-width:44px;font-size:11px}
 }
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}.bagua-channel-pulse{animation:none!important}}
 /* Eight compass positions form a ring around the sword, rather than nine tiles. */
@@ -64,4 +64,28 @@ body.board-screen .bagua-element{font-size:11px}.scene-mobile-open{display:none}
  body.board-screen .scene-node-editor{display:none;position:fixed;left:0;right:0;bottom:74px;max-height:62dvh;overflow:auto;z-index:30;background:#12343b;border:2px solid #97a47e;padding:10px}
  body.board-screen.board-detail-open .scene-node-editor{display:block}
  body.board-screen .bagua-inspector.scene-guide-open{position:fixed;inset:100px 8px 80px;overflow:auto;z-index:33;background:#173b40}
+}
+
+@media (max-width: 960px) {
+  #panel-game .battle-notices {
+    position: fixed;
+    top: 6px;
+    left: 6px;
+    z-index: 5;
+    width: min(43%, calc(100% - 184px));
+    display: grid;
+    gap: 4px;
+  }
+  #panel-game .battle-notices .game-heading,
+  #panel-game #enemy-readout,
+  #panel-game #route-readout {
+    position: static;
+    max-width: none;
+    padding: 4px 6px;
+    font-size: 11px;
+  }
+  #panel-game .scene-battle-stats { width: min(172px, 45vw); }
+  #panel-game #realm-name { font-size: 16px; }
+  #panel-game #route-readout { max-height: none; overflow: visible; }
+  #skill-hud { display: none; }
 }

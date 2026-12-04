@@ -1,0 +1,165 @@
+{
+  "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/157.0.0.0 Safari/537.36",
+  "frames": [
+    {
+      "face": 1,
+      "background": "fire",
+      "index": 0,
+      "phase": "windup",
+      "projected": [
+        {
+          "scale": 1,
+          "footError": 0,
+          "swordError": 0,
+          "markerError": 0
+        },
+        {
+          "scale": 3,
+          "footError": 0,
+          "swordError": 0,
+          "markerError": 0
+        }
+      ]
+    },
+    {
+      "face": 1,
+      "background": "fire",
+      "index": 1,
+      "phase": "windup",
+      "projected": [
+        {
+          "scale": 1,
+          "footError": 0,
+          "swordError": 0,
+          "markerError": 0
+        },
+        {
+          "scale": 3,
+          "footError": 0,
+          "swordError": 0,
+          "markerError": 0
+        }
+      ]
+    },
+    {
+      "face": 1,
+      "background": "fire",
+      "index": 2,
+      "phase": "release",
+      "projected": [
+        {
+          "scale": 1,
+          "footError": 0,
+          "swordError": 0,
+          "markerError": 0
+        },
+        {
+          "scale": 3,
+          "footError": 0,
+          "swordError": 0,
+          "markerError": 0
+        }
+      ]
+    },
+    {
+      "face": 1,
+      "background": "fire",
+      "index": 3,
+      "phase": "recovery",
+      "projected": [
+        {
+          "scale": 1,
+          "footError": 0,
+          "swordError": 0,
+          "markerError": 0
+        },
+        {
+          "scale": 3,
+          "footError": 0,
+          "swordError": 0,
+          "markerError": 0
+        }
+      ]
+    },
+    {
+      "face": -1,
+      "background": "paper",
+      "index": 0,
+      "phase": "windup",
+      "projected": [
+        {
+          "scale": 1,
+          "footError": 0,
+          "swordError": 0,
+          "markerError": 0
+        },
+        {
+          "scale": 3,
+          "footError": 0,
+          "swordError": 0,
+          "markerError": 0
+        }
+      ]
+    },
+    {
+      "face": -1,
+      "background": "paper",
+      "index": 1,
+      "phase": "windup",
+      "projected": [
+        {
+          "scale": 1,
+          "footError": 0,
+          "swordError": 0,
+          "markerError": 0
+        },
+        {
+          "scale": 3,
+          "footError": 0,
+          "swordError": 0,
+          "markerError": 0
+        }
+      ]
+    },
+    {
+      "face": -1,
+      "background": "paper",
+      "index": 2,
+      "phase": "release",
+      "projected": [
+        {
+          "scale": 1,
+          "footError": 0,
+          "swordError": 0,
+          "markerError": 0
+        },
+        {
+          "scale": 3,
+          "footError": 0,
+          "swordError": 0,
+          "markerError": 0
+        }
+      ]
+    },
+    {
+      "face": -1,
+      "background": "paper",
+      "index": 3,
+      "phase": "recovery",
+      "projected": [
+        {
+          "scale": 1,
+          "footError": 0,
+          "swordError": 0,
+          "markerError": 0
+        },
+        {
+          "scale": 3,
+          "footError": 0,
+          "swordError": 0,
+          "markerError": 0
+        }
+      ]
+    }
+  ]
+}

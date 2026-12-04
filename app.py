@@ -75,6 +75,7 @@ def create_app(test_config: dict | None = None, instance_path: str | None = None
         SESSION_COOKIE_HTTPONLY=True,
         SESSION_COOKIE_SAMESITE="Lax",
         LEGACY_DIAGNOSTICS=False,
+        CULTIVATION_LEGACY_DIAGNOSTICS=False,
     )
     # Flask 3 用 json provider 取代已废弃的 JSON_AS_ASCII；中文错误直接可读，便于前端与排障。
     app.json.ensure_ascii = False
@@ -91,8 +92,15 @@ def create_app(test_config: dict | None = None, instance_path: str | None = None
             )
     init_database(app)
 
+    def legacy_cultivation_diagnostics():
+        return app.config["LEGACY_DIAGNOSTICS"] or app.config["CULTIVATION_LEGACY_DIAGNOSTICS"]
+
     @app.before_request
     def retired_apis():
+        if not legacy_cultivation_diagnostics() and request.path in {
+            "/api/journey/unify-preview", "/api/journey/unify-confirm"
+        }:
+            return jsonify(error="旧培养入口已停用，请在剑台升级存档"), 410
         if not app.config["LEGACY_DIAGNOSTICS"] and (request.path in {"/api/state", "/api/reset", "/api/journey/import-preview", "/api/journey/import-confirm"}
                 or request.path.startswith("/api/lab/")):
             return jsonify(error="旧版接口已停用，请使用正式征程"), 410
@@ -254,7 +262,7 @@ def create_app(test_config: dict | None = None, instance_path: str | None = None
 
     @app.get("/")
     def index():
-        return render_template("index.html", ruleset=get_ruleset(), journey_maps=journey.MAPS_V2)
+        return render_template("index.html", ruleset=get_ruleset(), journey_maps=journey.MAPS_V2, journey_layouts=journey.D07_LAYOUTS)
 
     @app.get("/api/rules")
     def get_rules():
@@ -360,10 +368,17 @@ def create_app(test_config: dict | None = None, instance_path: str | None = None
     def get_journey():
         user = current_user()
         try:
-            state, revision = journey.read_journey(save_slot(user))
+            slot = save_slot(user)
+            if request.args.get("cultivation") == "1" or not legacy_cultivation_diagnostics():
+                state, revision, preview = journey.read_cultivation(slot)
+                config = {**journey.CONFIG, journey.cultivation.KEY: journey.cultivation.CONFIG}
+                return jsonify(**journey.response(state, revision), config=config,
+                               owner_id=user["id"] if user else None, migration_required=False,
+                               cultivation_migration=preview)
+            state, revision = journey.read_journey(slot)
             return jsonify(**journey.response(state, revision), config=journey.CONFIG,
                            owner_id=user["id"] if user else None,
-                           migration_required=journey.unification_required(save_slot(user)))
+                           migration_required=journey.unification_required(slot))
         except ValueError as exc:
             return jsonify(error=str(exc)), 400
 
@@ -379,10 +394,13 @@ def create_app(test_config: dict | None = None, instance_path: str | None = None
             return jsonify(error="缺少有效版本号"), 400
         if "owner_id" not in payload or type(payload["owner_id"]) is not type(owner) or payload["owner_id"] != owner:
             return jsonify(error="账号已变化，请重读征程"), 409
+        if not legacy_cultivation_diagnostics() and "cultivation_v2" not in payload:
+            return jsonify(error="请使用新版剑槽构筑"), 400
         try:
             if request.path.endswith("practice-preview"):
                 return jsonify(journey.preview_sword_practice(save_slot(user), payload["revision"], payload))
-            return jsonify(journey.preview_build(save_slot(user), payload["revision"], payload.get("nodes"), payload.get("loadout")))
+            return jsonify(journey.preview_build(save_slot(user), payload["revision"], payload.get("nodes"),
+                                                 payload.get("loadout"), payload.get("cultivation_v2")))
         except (ValueError, TypeError, KeyError) as exc:
             return jsonify(error=str(exc) if isinstance(exc, ValueError) else "构筑字段无效"), 409 if "其他窗口" in str(exc) else 400
 
@@ -442,6 +460,8 @@ def create_app(test_config: dict | None = None, instance_path: str | None = None
             return jsonify(error="缺少有效版本号"), 400
         if "owner_id" not in payload or type(payload["owner_id"]) is not type(owner) or payload["owner_id"] != owner:
             return jsonify(error="账号已变化，请重读征程"), 409
+        if not legacy_cultivation_diagnostics() or payload.get("cultivation") == 1:
+            payload["cultivation"] = 1
         try:
             return jsonify(journey.transition(save_slot(user), payload["revision"], payload))
         except (ValueError, TypeError, KeyError) as exc:

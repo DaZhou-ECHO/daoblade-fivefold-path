@@ -1,0 +1,54 @@
+
+#cultivation-previous-board[hidden],#cultivation-editor [hidden],.journey-build-focus[hidden]{display:none!important}
+.cultivation-editor{color:#e2eedf;margin:0 auto;max-width:1120px;display:grid;gap:12px}
+.cultivation-head,.cultivation-actions,.cultivation-pair{display:flex;align-items:center;flex-wrap:wrap;gap:12px}
+.cultivation-head{justify-content:space-between}
+#bagua-tabs [data-bagua-tab=board]{display:inline-flex}
+.cultivation-editor h2,.cultivation-editor h3,.cultivation-editor h4{margin:0;color:#f2d591}
+.cultivation-editor p{margin:7px 0 12px;line-height:1.55}
+.cultivation-editor details summary{min-height:44px;display:list-item;align-content:center;cursor:pointer;font-weight:700;color:#e8d3a0}
+.cultivation-block{min-width:0;margin:0 0 14px;padding:16px;border:1px solid #668e79;background:#123139}
+.cultivation-pair label,.cultivation-slot{display:grid;gap:5px;min-width:0;font-size:.85rem}
+.cultivation-pair select,.cultivation-slot select{background:#163e44;color:#edf4dd;min-height:44px;padding:6px;border:1px solid #819f87}
+.cultivation-editor button[aria-pressed=true],.cultivation-practice button[aria-pressed=true]{border-color:#f2cf7d;background:#355952;color:#ffecb9}
+.cultivation-slots,.cultivation-tree,.cultivation-inventory{display:grid;gap:9px}
+.cultivation-slots{grid-template-columns:repeat(4,minmax(0,1fr));margin-top:12px}
+.cultivation-slot{padding:8px;border:1px solid #4d7976}.cultivation-slot.ultimate{border-color:#ba924b}
+.cultivation-slot strong{margin-right:6px;color:#ffe6af}
+.cultivation-milestones{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:0;list-style:none}
+.cultivation-milestones li{display:grid;gap:4px;padding:9px;border:1px solid #527874;color:#c6dbcc;background:#173638;font-size:.84rem}
+.cultivation-milestones .reached{border-color:#bba46a;background:#264442}
+.cultivation-milestones strong,.cultivation-slot-state{color:#f2d591!important}
+.cultivation-milestones small{color:#b9cfc3}
+.cultivation-tree{grid-template-columns:repeat(2,minmax(0,1fr));padding:0;list-style:none}
+.cultivation-tree .cultivation-skill-card{align-items:start}
+.cultivation-card-actions{display:grid;gap:6px}
+.cultivation-card-actions button{min-height:34px;white-space:nowrap}
+.cultivation-enhancement-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.cultivation-enhancement-options button{min-width:0;min-height:44px;white-space:normal;overflow-wrap:anywhere;text-align:left}
+.cultivation-enhancement-options small{display:block}
+#cultivation-enhancement-current{color:#ffe0a0}
+#cultivation-slot-change,#cultivation-practice-result{color:#ffe0a0;min-height:1.5em}
+#cultivation-practice-controls{gap:8px}
+.cultivation-practice canvas{aspect-ratio:16/9;height:auto;border:1px solid #75917c}
+@media(max-width:480px){.cultivation-milestones{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.cultivation-skill-card,.cultivation-bead{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:9px;align-items:center;padding:10px;border:1px solid #507874;background:#183c40;min-width:0}
+.cultivation-skill-card p,.cultivation-bead p{font-size:.84rem;margin:4px 0}
+.cultivation-skill-card small,.cultivation-bead small,.cultivation-sets small,.cultivation-compass small{display:block;color:#bfd3c6;line-height:1.4}
+.cultivation-skill-card.locked{opacity:.78}.cultivation-skill-card.locked:first-child:last-child{grid-column:1/-1}
+.cultivation-element{border:1px solid currentColor;padding:2px;color:#edda9e;font-size:.85rem}
+.cultivation-element[data-element="metal"]{color:#ead7a4}.cultivation-element[data-element="fire"]{color:#ff9a6f}.cultivation-element[data-element="wood"]{color:#9ad18a}.cultivation-element[data-element="water"]{color:#8dd9e9}.cultivation-element[data-element="earth"]{color:#ebb478}
+.cultivation-inventory{grid-template-columns:repeat(2,minmax(0,1fr));max-height:456px;overflow:auto}
+.cultivation-sets{display:flex;flex-wrap:wrap;gap:10px;padding:0;list-style:none}
+.cultivation-sets li{background:#173b40;padding:8px 12px;border:1px solid #507874}
+.cultivation-compass{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-width:600px;margin:0 auto}
+.cultivation-compass button,.cultivation-compass-center{min-width:0;padding:8px;display:grid;justify-items:center;align-content:center;gap:4px;text-align:center}
+.cultivation-compass button span{font-size:1.35rem}.cultivation-compass-center{color:#f2d591;border:1px solid #507874}
+.cultivation-choose-slots{display:grid;gap:10px;margin:12px 0}.cultivation-choose-slots label{display:flex;gap:9px;align-items:center}
+.cultivation-practice{width:min(920px,96vw);max-width:96vw}.cultivation-practice canvas{width:100%;display:block;image-rendering:pixelated}
+#cultivation-error:empty,#cultivation-migration-error:empty,#cultivation-loading[hidden]{display:none}
+#cultivation-error,#cultivation-migration-error{color:#ffc6a8}
+@media(max-width:760px){
+  .cultivation-block{padding:11px}.cultivation-slots{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .cultivation-tree,.cultivation-inventory{grid-template-columns:1fr}
+}

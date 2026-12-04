@@ -38,7 +38,9 @@ test("事件去重、同类限频、持续伤害和未知类型不制造重复�
   context.currentTime=.1;assert.equal(audio.play(event("enemy_hit",3)),true);
   assert.equal(audio.play({...event("enemy_hit",4),periodic:true}),false);
   assert.equal(audio.play(event("toString",5)),false);
-  assert.equal(context.oscillators.length,2);
+  assert.equal(context.oscillators.length,6); // 两个事件声组，各三层。
+  assert.equal(audio.status.active_voices,2);
+  assert.equal(audio.status.active_sources,6);
 });
 
 test("最多4声并发，完美格挡优先于挥空，停止会取消排程并断开节点",()=>{
@@ -83,4 +85,39 @@ test("浏览器禁音、恢复拒绝或节点创建失败不会抛入战斗主�
   const bad=createPlayer({createContext:()=>broken});
   assert.equal(bad.play(event("enemy_hit")),false);
   assert.equal(bad.status.active_voices,0);assert.equal(broken.oscillators[0].disconnected,true);
+});
+
+test("three-layer groups are bounded to twelve sources and stop disconnects every layer",()=>{
+ const context=audioContext(),audio=createPlayer({createContext:()=>context});
+ for(let i=1;i<=10;i++){context.currentTime=i*.1;audio.play(event('enemy_hit',i));}
+ assert.equal(audio.status.active_voices,4);assert.equal(audio.status.active_sources,12);
+ audio.stop();assert.equal(audio.status.active_sources,0);
+ assert.ok(context.oscillators.every(o=>o.disconnected));
+});
+
+test('059 later layer construction failure releases every oscillator and gain',()=>{
+ for(const failAt of [2,3]){
+  const c=audioContext(),create=c.createGain;let count=0;
+  c.createGain=()=>{if(++count===failAt)throw Error('layer gain unavailable');return create();};
+  const audio=createPlayer({createContext:()=>c});assert.equal(audio.play(event('enemy_hit')),false);
+  assert.equal(audio.status.active_sources,0);assert.ok(c.oscillators.every(o=>o.disconnected));assert.ok(c.gains.every(g=>g.disconnected));
+ }
+});
+
+test('070 确认木印和引燃各用独立轻声，满足去重、限频和静音',()=>{
+  const context=audioContext();
+  let enabled=true;
+  const audio=createPlayer({createContext:()=>context,enabled:()=>enabled});
+  assert.equal(audio.play(event("wood_fire_mark",1)),true);
+  assert.equal(audio.play(event("wood_fire_mark",1)),false);
+  assert.equal(audio.play(event("wood_fire_mark",2)),false);
+  assert.equal(audio.play(event("wood_fire_ignite",3)),true);
+  assert.deepEqual(context.oscillators.map(o=>o.type),["triangle","sawtooth"]);
+  enabled=false;
+  context.currentTime=.2;
+  assert.equal(audio.play(event("wood_fire_ignite",4)),false);
+  enabled=true;
+  assert.equal(audio.play(event("wood_fire_ignite",4)),false);
+  assert.equal(audio.play({...event("enemy_hit",5),periodic:true}),false);
+  assert.equal(audio.status.active_sources,2);
 });

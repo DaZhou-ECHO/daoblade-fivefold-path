@@ -135,3 +135,61 @@ test("037 missing shared resource script keeps both renderers in safe fallback",
  assert.equal(scene.platform(ctx(),"fire",{x:0,y:474,w:100,h:80}),false);
  assert.equal(scene.prop(ctx(),"fire","altar",0,474),false);
 });
+
+test('060 warning stays available without art assets and disappears outside true windup',()=>{
+ const r=new Renderer(new Assets()),e=enemy({attackState:'windup',attackTimer:.4}),c=ctx();let fills=0;c.fillRect=()=>fills++;
+ const state=visualState(e,1,.4),before=JSON.stringify(e);assert.equal(r.warning(c,state),true);assert.ok(fills>=3);assert.equal(c.depth,0);
+ for(const phase of ['strike','recover','idle'])assert.equal(r.warning(c,visualState({...e,attackState:phase},1,.4)),false);
+ assert.equal(r.warning(c,visualState({...e,dead:true},1,.4)),false);assert.equal(JSON.stringify(e),before);
+});
+
+test("064 scoped battle loads overlap by path and can expand to the full preview", async () => {
+  const a = new Assets(), paths = [];
+  const Image = mockImage();
+  let manifests = 0;
+  class Traced extends Image { set src(src) { paths.push(src); super.src = src; } }
+  const fetcher = async () => { manifests++; return {ok: true, json: async () => data}; };
+  assert.equal(await a.loadRealm("fire", "legacy-v1:fire", fetcher, Traced), true);
+  assert.equal(paths.length, 8);
+  assert.ok(paths.every(src => src.includes("/fire-") && !src.includes("hollow")));
+  await Promise.all([
+    a.loadRealm("fire", "journey-v1:fire:hollow:v2", fetcher, Traced),
+    a.loadRealm("fire", "hollow", fetcher, Traced),
+    a.loadRealm("wood", "journey-v1:wood:ridge", fetcher, Traced),
+  ]);
+  assert.equal(paths.length, 18);
+  assert.equal(new Set(paths).size, paths.length);
+  assert.equal(a.images.size, 18);
+  assert.ok(a.get(data.maps["fire:hollow"].far));
+  assert.equal(a.get(data.families["earth-guard"].src), null);
+  assert.equal(await a.load(fetcher, Traced), true);
+  assert.equal(manifests, 1);
+  assert.equal(paths.length, 50);
+  assert.equal(new Set(paths).size, 50);
+});
+
+test("065 available scene and enemies draw while one world sheet is still pending", async () => {
+  const a = new Assets(), Mock = mockImage();
+  const delayed = data.families["fire-boss"].src;
+  let release;
+  class SlowBoss extends Mock {
+    set src(src) {
+      if (src === delayed) release = () => { super.src = src; };
+      else super.src = src;
+    }
+  }
+  const pending = a.loadRealm("fire", "ridge", async () => ({ok: true, json: async () => data}), SlowBoss);
+  await new Promise(resolve => setImmediate(resolve));
+  try {
+    assert.equal(a.status, "loading");
+    assert.equal(a.images.size, 7);
+    assert.equal(new Scene(a).background(ctx(), "fire", 0, 960, 540, 0, "ridge"), true);
+    const renderer = new Renderer(a);
+    assert.equal(renderer.draw(ctx(), "fire", visualState(enemy(), 0)), true);
+    assert.equal(renderer.draw(ctx(), "fire", visualState(enemy({kind:"boss"}), 0)), false);
+  } finally {
+    release?.();
+  }
+  assert.equal(await pending, true);
+  assert.ok(a.get(delayed));
+});

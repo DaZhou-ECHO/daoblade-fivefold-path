@@ -52,8 +52,10 @@
       phase:action.split("_").at(-1),progress,elapsed:paused?frame/(animation?.fps||7):(Math.floor(time*(animation?.fps||7)))/(animation?.fps||7),
       dead:action==="death",hurt:action==="hurt",hp:80,maxHp:100};
     const options={anchor:$("boxes").checked,box:$("boxes").checked,health:false};
-    if(!enemies.draw(ctx,realm,state,options)){ctx.strokeStyle="#ddd";ctx.strokeRect(state.x,state.y,w,h);}
-    enemies.draw(ctx,realm,{...state,x:680,y:470-h*3,w:w*3,h:h*3},options);
+    if(!enemies.draw(ctx,realm,state,{...options,telegraph:false})){ctx.strokeStyle="#ddd";ctx.strokeRect(state.x,state.y,w,h);}
+    enemies.warning(ctx,state);
+    const largeState={...state,x:680,y:470-h*3,w:w*3,h:h*3};
+    enemies.draw(ctx,realm,largeState,{...options,telegraph:false});enemies.warning(ctx,largeState);
     // 逐帧条展示所有原始 PNG 帧，不只是精灵表缩略图。
     if(f&&animation&&assets.get(f.src)) {
       const [fw,fh]=f.frameSize;

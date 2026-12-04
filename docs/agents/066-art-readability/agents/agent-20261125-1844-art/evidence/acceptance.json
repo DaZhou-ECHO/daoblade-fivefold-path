@@ -1,0 +1,1088 @@
+{
+  "base": "4a53c23",
+  "chrome": "157.0.8103.80",
+  "runs": {
+    "before": {
+      "title": "FAIL_048 066 threat-labels warning ground uses one fill label, saw 2",
+      "width": 1366,
+      "height": 768,
+      "dpr": 1.0000000298023224,
+      "proof": {
+        "routes": [],
+        "combat": [],
+        "threatLabels": {
+          "safe": {
+            "ground": [
+              {
+                "text": "地火 · 安全 1.0s",
+                "topLayer": false
+              }
+            ],
+            "roots": [
+              {
+                "text": "缠根阵 0.6s · 跳起/移开",
+                "topLayer": false
+              },
+              {
+                "text": "缠根阵 · 预警",
+                "topLayer": true
+              }
+            ],
+            "outline": false,
+            "strokes": [
+              {
+                "stroke": "缠根阵 · 预警",
+                "topLayer": true
+              }
+            ]
+          },
+          "warning": {
+            "ground": [
+              {
+                "text": "地火 · 预警 0.4s",
+                "topLayer": false
+              },
+              {
+                "text": "地火 · 预警",
+                "topLayer": true
+              }
+            ],
+            "roots": [
+              {
+                "text": "缠根阵 0.6s · 跳起/移开",
+                "topLayer": false
+              },
+              {
+                "text": "缠根阵 · 预警",
+                "topLayer": true
+              }
+            ],
+            "outline": true,
+            "strokes": [
+              {
+                "stroke": "地火 · 预警",
+                "topLayer": true
+              },
+              {
+                "stroke": "缠根阵 · 预警",
+                "topLayer": true
+              }
+            ]
+          },
+          "active": {
+            "ground": [
+              {
+                "text": "地火 · 生效 0.5s",
+                "topLayer": false
+              },
+              {
+                "text": "地火 · 生效",
+                "topLayer": true
+              }
+            ],
+            "roots": [
+              {
+                "text": "缠根阵 · 生效",
+                "topLayer": false
+              },
+              {
+                "text": "缠根阵 · 生效",
+                "topLayer": true
+              }
+            ],
+            "outline": true,
+            "strokes": [
+              {
+                "stroke": "地火 · 生效",
+                "topLayer": true
+              },
+              {
+                "stroke": "缠根阵 · 生效",
+                "topLayer": true
+              }
+            ]
+          }
+        }
+      }
+    },
+    "headed-threat-labels": {
+      "title": "PASS_048",
+      "width": 1366,
+      "height": 768,
+      "dpr": 1.0000000298023224,
+      "proof": {
+        "routes": [],
+        "combat": [],
+        "threatLabels": {
+          "safe": {
+            "ground": [
+              {
+                "text": "地火 · 安全 1.0s",
+                "topLayer": true
+              }
+            ],
+            "roots": [
+              {
+                "text": "缠根阵 0.6s · 跳起/移开",
+                "topLayer": true
+              }
+            ],
+            "outline": false,
+            "strokes": [
+              {
+                "stroke": "地火 · 安全 1.0s",
+                "topLayer": true
+              },
+              {
+                "stroke": "缠根阵 0.6s · 跳起/移开",
+                "topLayer": true
+              }
+            ]
+          },
+          "warning": {
+            "ground": [
+              {
+                "text": "地火 · 预警 0.4s",
+                "topLayer": true
+              }
+            ],
+            "roots": [
+              {
+                "text": "缠根阵 0.6s · 跳起/移开",
+                "topLayer": true
+              }
+            ],
+            "outline": true,
+            "strokes": [
+              {
+                "stroke": "地火 · 预警 0.4s",
+                "topLayer": true
+              },
+              {
+                "stroke": "缠根阵 0.6s · 跳起/移开",
+                "topLayer": true
+              }
+            ]
+          },
+          "active": {
+            "ground": [
+              {
+                "text": "地火 · 生效 0.5s",
+                "topLayer": true
+              }
+            ],
+            "roots": [
+              {
+                "text": "缠根阵 · 生效",
+                "topLayer": true
+              }
+            ],
+            "outline": true,
+            "strokes": [
+              {
+                "stroke": "地火 · 生效 0.5s",
+                "topLayer": true
+              },
+              {
+                "stroke": "缠根阵 · 生效",
+                "topLayer": true
+              }
+            ]
+          }
+        }
+      }
+    },
+    "headed-art-audit": {
+      "title": "PASS_048",
+      "width": 1366,
+      "height": 768,
+      "dpr": 1.0000000298023224,
+      "proof": {
+        "routes": [],
+        "combat": [],
+        "artAudit": {
+          "character": [
+            {
+              "action": "slash1",
+              "face": 1,
+              "background": "fire",
+              "frames": [
+                1,
+                2,
+                3,
+                4
+              ],
+              "guideOffset": []
+            },
+            {
+              "action": "slash1",
+              "face": -1,
+              "background": "paper",
+              "frames": [
+                1,
+                2,
+                3,
+                4
+              ],
+              "guideOffset": []
+            },
+            {
+              "action": "slash2",
+              "face": 1,
+              "background": "fire",
+              "frames": [
+                1,
+                2,
+                3,
+                4
+              ],
+              "guideOffset": []
+            },
+            {
+              "action": "slash2",
+              "face": -1,
+              "background": "paper",
+              "frames": [
+                1,
+                2,
+                3,
+                4
+              ],
+              "guideOffset": []
+            },
+            {
+              "action": "slash3",
+              "face": 1,
+              "background": "fire",
+              "frames": [
+                1,
+                2,
+                3,
+                4
+              ],
+              "guideOffset": []
+            },
+            {
+              "action": "slash3",
+              "face": -1,
+              "background": "paper",
+              "frames": [
+                1,
+                2,
+                3,
+                4
+              ],
+              "guideOffset": []
+            },
+            {
+              "action": "block",
+              "face": 1,
+              "background": "fire",
+              "frames": [
+                1,
+                2
+              ],
+              "guideOffset": []
+            },
+            {
+              "action": "block",
+              "face": -1,
+              "background": "paper",
+              "frames": [
+                1,
+                2
+              ],
+              "guideOffset": []
+            },
+            {
+              "action": "parry",
+              "face": 1,
+              "background": "fire",
+              "frames": [
+                1,
+                2
+              ],
+              "guideOffset": []
+            },
+            {
+              "action": "parry",
+              "face": -1,
+              "background": "paper",
+              "frames": [
+                1,
+                2
+              ],
+              "guideOffset": []
+            },
+            {
+              "action": "counter",
+              "face": 1,
+              "background": "fire",
+              "frames": [
+                1,
+                2,
+                3,
+                4
+              ],
+              "guideOffset": []
+            },
+            {
+              "action": "counter",
+              "face": -1,
+              "background": "paper",
+              "frames": [
+                1,
+                2,
+                3,
+                4
+              ],
+              "guideOffset": []
+            },
+            {
+              "action": "qi",
+              "face": 1,
+              "background": "fire",
+              "frames": [
+                1,
+                2,
+                3,
+                4
+              ],
+              "guideOffset": []
+            },
+            {
+              "action": "qi",
+              "face": -1,
+              "background": "paper",
+              "frames": [
+                1,
+                2,
+                3,
+                4
+              ],
+              "guideOffset": []
+            }
+          ],
+          "effects": [
+            {
+              "key": "sword-slash-metal",
+              "variants": [
+                {
+                  "face": 1,
+                  "background": "#17243a",
+                  "expected": 24,
+                  "unique": 24,
+                  "missing": []
+                },
+                {
+                  "face": -1,
+                  "background": "#ddd2b8",
+                  "expected": 24,
+                  "unique": 24,
+                  "missing": []
+                }
+              ]
+            },
+            {
+              "key": "sword-slash-wood",
+              "variants": [
+                {
+                  "face": 1,
+                  "background": "#17243a",
+                  "expected": 24,
+                  "unique": 24,
+                  "missing": []
+                },
+                {
+                  "face": -1,
+                  "background": "#ddd2b8",
+                  "expected": 24,
+                  "unique": 24,
+                  "missing": []
+                }
+              ]
+            },
+            {
+              "key": "sword-slash-water",
+              "variants": [
+                {
+                  "face": 1,
+                  "background": "#17243a",
+                  "expected": 24,
+                  "unique": 24,
+                  "missing": []
+                },
+                {
+                  "face": -1,
+                  "background": "#ddd2b8",
+                  "expected": 24,
+                  "unique": 24,
+                  "missing": []
+                }
+              ]
+            },
+            {
+              "key": "sword-slash-fire",
+              "variants": [
+                {
+                  "face": 1,
+                  "background": "#17243a",
+                  "expected": 24,
+                  "unique": 24,
+                  "missing": []
+                },
+                {
+                  "face": -1,
+                  "background": "#ddd2b8",
+                  "expected": 24,
+                  "unique": 24,
+                  "missing": []
+                }
+              ]
+            },
+            {
+              "key": "sword-slash-earth",
+              "variants": [
+                {
+                  "face": 1,
+                  "background": "#17243a",
+                  "expected": 24,
+                  "unique": 24,
+                  "missing": []
+                },
+                {
+                  "face": -1,
+                  "background": "#ddd2b8",
+                  "expected": 24,
+                  "unique": 24,
+                  "missing": []
+                }
+              ]
+            },
+            {
+              "key": "hit-spark-metal",
+              "variants": [
+                {
+                  "face": 1,
+                  "background": "#17243a",
+                  "expected": 16,
+                  "unique": 16,
+                  "missing": []
+                },
+                {
+                  "face": -1,
+                  "background": "#ddd2b8",
+                  "expected": 16,
+                  "unique": 16,
+                  "missing": []
+                }
+              ]
+            },
+            {
+              "key": "hit-spark-wood",
+              "variants": [
+                {
+                  "face": 1,
+                  "background": "#17243a",
+                  "expected": 16,
+                  "unique": 16,
+                  "missing": []
+                },
+                {
+                  "face": -1,
+                  "background": "#ddd2b8",
+                  "expected": 16,
+                  "unique": 16,
+                  "missing": []
+                }
+              ]
+            },
+            {
+              "key": "hit-spark-water",
+              "variants": [
+                {
+                  "face": 1,
+                  "background": "#17243a",
+                  "expected": 16,
+                  "unique": 16,
+                  "missing": []
+                },
+                {
+                  "face": -1,
+                  "background": "#ddd2b8",
+                  "expected": 16,
+                  "unique": 16,
+                  "missing": []
+                }
+              ]
+            },
+            {
+              "key": "hit-spark-fire",
+              "variants": [
+                {
+                  "face": 1,
+                  "background": "#17243a",
+                  "expected": 16,
+                  "unique": 16,
+                  "missing": []
+                },
+                {
+                  "face": -1,
+                  "background": "#ddd2b8",
+                  "expected": 16,
+                  "unique": 16,
+                  "missing": []
+                }
+              ]
+            },
+            {
+              "key": "hit-spark-earth",
+              "variants": [
+                {
+                  "face": 1,
+                  "background": "#17243a",
+                  "expected": 16,
+                  "unique": 16,
+                  "missing": []
+                },
+                {
+                  "face": -1,
+                  "background": "#ddd2b8",
+                  "expected": 16,
+                  "unique": 16,
+                  "missing": []
+                }
+              ]
+            },
+            {
+              "key": "parry-metal",
+              "variants": [
+                {
+                  "face": 1,
+                  "background": "#17243a",
+                  "expected": 31,
+                  "unique": 31,
+                  "missing": []
+                },
+                {
+                  "face": -1,
+                  "background": "#ddd2b8",
+                  "expected": 31,
+                  "unique": 31,
+                  "missing": []
+                }
+              ]
+            },
+            {
+              "key": "parry-wood",
+              "variants": [
+                {
+                  "face": 1,
+                  "background": "#17243a",
+                  "expected": 31,
+                  "unique": 31,
+                  "missing": []
+                },
+                {
+                  "face": -1,
+                  "background": "#ddd2b8",
+                  "expected": 31,
+                  "unique": 31,
+                  "missing": []
+                }
+              ]
+            },
+            {
+              "key": "parry-water",
+              "variants": [
+                {
+                  "face": 1,
+                  "background": "#17243a",
+                  "expected": 31,
+                  "unique": 31,
+                  "missing": []
+                },
+                {
+                  "face": -1,
+                  "background": "#ddd2b8",
+                  "expected": 31,
+                  "unique": 31,
+                  "missing": []
+                }
+              ]
+            },
+            {
+              "key": "parry-fire",
+              "variants": [
+                {
+                  "face": 1,
+                  "background": "#17243a",
+                  "expected": 31,
+                  "unique": 31,
+                  "missing": []
+                },
+                {
+                  "face": -1,
+                  "background": "#ddd2b8",
+                  "expected": 31,
+                  "unique": 31,
+                  "missing": []
+                }
+              ]
+            },
+            {
+              "key": "parry-earth",
+              "variants": [
+                {
+                  "face": 1,
+                  "background": "#17243a",
+                  "expected": 31,
+                  "unique": 31,
+                  "missing": []
+                },
+                {
+                  "face": -1,
+                  "background": "#ddd2b8",
+                  "expected": 31,
+                  "unique": 31,
+                  "missing": []
+                }
+              ]
+            }
+          ],
+          "monsters": [
+            {
+              "family": "guard",
+              "action": "windup",
+              "face": 1,
+              "light": "-1",
+              "frame": 1,
+              "warningBadges": 2
+            },
+            {
+              "family": "guard",
+              "action": "windup",
+              "face": -1,
+              "light": "1",
+              "frame": 1,
+              "warningBadges": 2
+            },
+            {
+              "family": "guard",
+              "action": "strike",
+              "face": 1,
+              "light": "-1",
+              "frame": 1,
+              "warningBadges": 0
+            },
+            {
+              "family": "guard",
+              "action": "strike",
+              "face": -1,
+              "light": "1",
+              "frame": 1,
+              "warningBadges": 0
+            },
+            {
+              "family": "guard",
+              "action": "recover",
+              "face": 1,
+              "light": "-1",
+              "frame": 1,
+              "warningBadges": 0
+            },
+            {
+              "family": "guard",
+              "action": "recover",
+              "face": -1,
+              "light": "1",
+              "frame": 1,
+              "warningBadges": 0
+            },
+            {
+              "family": "special",
+              "action": "dash_windup",
+              "face": 1,
+              "light": "-1",
+              "frame": 1,
+              "warningBadges": 2
+            },
+            {
+              "family": "special",
+              "action": "dash_windup",
+              "face": -1,
+              "light": "1",
+              "frame": 1,
+              "warningBadges": 2
+            },
+            {
+              "family": "special",
+              "action": "dash_strike",
+              "face": 1,
+              "light": "-1",
+              "frame": 1,
+              "warningBadges": 0
+            },
+            {
+              "family": "special",
+              "action": "dash_strike",
+              "face": -1,
+              "light": "1",
+              "frame": 1,
+              "warningBadges": 0
+            },
+            {
+              "family": "special",
+              "action": "dash_recover",
+              "face": 1,
+              "light": "-1",
+              "frame": 1,
+              "warningBadges": 0
+            },
+            {
+              "family": "special",
+              "action": "dash_recover",
+              "face": -1,
+              "light": "1",
+              "frame": 1,
+              "warningBadges": 0
+            },
+            {
+              "family": "ranged",
+              "action": "cast_windup",
+              "face": 1,
+              "light": "-1",
+              "frame": 1,
+              "warningBadges": 2
+            },
+            {
+              "family": "ranged",
+              "action": "cast_windup",
+              "face": -1,
+              "light": "1",
+              "frame": 1,
+              "warningBadges": 2
+            },
+            {
+              "family": "ranged",
+              "action": "cast_strike",
+              "face": 1,
+              "light": "-1",
+              "frame": 1,
+              "warningBadges": 0
+            },
+            {
+              "family": "ranged",
+              "action": "cast_strike",
+              "face": -1,
+              "light": "1",
+              "frame": 1,
+              "warningBadges": 0
+            },
+            {
+              "family": "ranged",
+              "action": "cast_recover",
+              "face": 1,
+              "light": "-1",
+              "frame": 1,
+              "warningBadges": 0
+            },
+            {
+              "family": "ranged",
+              "action": "cast_recover",
+              "face": -1,
+              "light": "1",
+              "frame": 1,
+              "warningBadges": 0
+            },
+            {
+              "family": "boss",
+              "action": "heavy_windup",
+              "face": 1,
+              "light": "-1",
+              "frame": 1,
+              "warningBadges": 2
+            },
+            {
+              "family": "boss",
+              "action": "heavy_windup",
+              "face": -1,
+              "light": "1",
+              "frame": 1,
+              "warningBadges": 2
+            },
+            {
+              "family": "boss",
+              "action": "heavy_strike",
+              "face": 1,
+              "light": "-1",
+              "frame": 1,
+              "warningBadges": 0
+            },
+            {
+              "family": "boss",
+              "action": "heavy_strike",
+              "face": -1,
+              "light": "1",
+              "frame": 1,
+              "warningBadges": 0
+            },
+            {
+              "family": "boss",
+              "action": "heavy_recover",
+              "face": 1,
+              "light": "-1",
+              "frame": 1,
+              "warningBadges": 0
+            },
+            {
+              "family": "boss",
+              "action": "heavy_recover",
+              "face": -1,
+              "light": "1",
+              "frame": 1,
+              "warningBadges": 0
+            }
+          ]
+        }
+      }
+    },
+    "ci-threat-labels": {
+      "title": "PASS_048",
+      "width": 1366,
+      "height": 768,
+      "dpr": 1,
+      "proof": {
+        "routes": [],
+        "combat": [],
+        "threatLabels": {
+          "safe": {
+            "ground": [
+              {
+                "text": "地火 · 安全 1.0s",
+                "topLayer": true
+              }
+            ],
+            "roots": [
+              {
+                "text": "缠根阵 0.6s · 跳起/移开",
+                "topLayer": true
+              }
+            ],
+            "outline": false,
+            "strokes": [
+              {
+                "stroke": "地火 · 安全 1.0s",
+                "topLayer": true
+              },
+              {
+                "stroke": "缠根阵 0.6s · 跳起/移开",
+                "topLayer": true
+              }
+            ]
+          },
+          "warning": {
+            "ground": [
+              {
+                "text": "地火 · 预警 0.4s",
+                "topLayer": true
+              }
+            ],
+            "roots": [
+              {
+                "text": "缠根阵 0.6s · 跳起/移开",
+                "topLayer": true
+              }
+            ],
+            "outline": true,
+            "strokes": [
+              {
+                "stroke": "地火 · 预警 0.4s",
+                "topLayer": true
+              },
+              {
+                "stroke": "缠根阵 0.6s · 跳起/移开",
+                "topLayer": true
+              }
+            ]
+          },
+          "active": {
+            "ground": [
+              {
+                "text": "地火 · 生效 0.5s",
+                "topLayer": true
+              }
+            ],
+            "roots": [
+              {
+                "text": "缠根阵 · 生效",
+                "topLayer": true
+              }
+            ],
+            "outline": true,
+            "strokes": [
+              {
+                "stroke": "地火 · 生效 0.5s",
+                "topLayer": true
+              },
+              {
+                "stroke": "缠根阵 · 生效",
+                "topLayer": true
+              }
+            ]
+          }
+        }
+      }
+    },
+    "ci-readability": {
+      "title": "PASS_048",
+      "width": 1366,
+      "height": 768,
+      "dpr": 1,
+      "proof": {
+        "routes": [
+          "wood:ridge",
+          "wood:hollow",
+          "fire:ridge",
+          "fire:hollow",
+          "earth:ridge",
+          "earth:hollow",
+          "metal:ridge",
+          "metal:hollow",
+          "water:ridge",
+          "water:hollow"
+        ],
+        "combat": [],
+        "readability": {
+          "stressEffects": 48,
+          "opaqueOverlayBackplate": [
+            9,
+            20,
+            38,
+            255
+          ],
+          "warningAboveFx": true,
+          "decorationDisabled": true,
+          "pngAndFallbackTrailsOff": true,
+          "pausedReadOnly": true,
+          "phases": {
+            "guard": [
+              "windup",
+              "strike",
+              "recover"
+            ],
+            "special": [
+              "windup",
+              "strike",
+              "recover"
+            ],
+            "ranged": [
+              "windup",
+              "strike",
+              "recover"
+            ],
+            "boss": [
+              "windup",
+              "strike",
+              "recover"
+            ]
+          },
+          "qualification": "Protected scripted AI phase and synthetic worst-case overlay checks; not subjective readability or difficulty approval."
+        }
+      }
+    },
+    "dpr2-threat-labels": {
+      "title": "PASS_048",
+      "width": 844,
+      "height": 390,
+      "dpr": 2,
+      "proof": {
+        "routes": [],
+        "combat": [],
+        "threatLabels": {
+          "safe": {
+            "ground": [
+              {
+                "text": "地火 · 安全 1.0s",
+                "topLayer": true
+              }
+            ],
+            "roots": [
+              {
+                "text": "缠根阵 0.6s · 跳起/移开",
+                "topLayer": true
+              }
+            ],
+            "outline": false,
+            "strokes": [
+              {
+                "stroke": "地火 · 安全 1.0s",
+                "topLayer": true
+              },
+              {
+                "stroke": "缠根阵 0.6s · 跳起/移开",
+                "topLayer": true
+              }
+            ]
+          },
+          "warning": {
+            "ground": [
+              {
+                "text": "地火 · 预警 0.4s",
+                "topLayer": true
+              }
+            ],
+            "roots": [
+              {
+                "text": "缠根阵 0.6s · 跳起/移开",
+                "topLayer": true
+              }
+            ],
+            "outline": true,
+            "strokes": [
+              {
+                "stroke": "地火 · 预警 0.4s",
+                "topLayer": true
+              },
+              {
+                "stroke": "缠根阵 0.6s · 跳起/移开",
+                "topLayer": true
+              }
+            ]
+          },
+          "active": {
+            "ground": [
+              {
+                "text": "地火 · 生效 0.5s",
+                "topLayer": true
+              }
+            ],
+            "roots": [
+              {
+                "text": "缠根阵 · 生效",
+                "topLayer": true
+              }
+            ],
+            "outline": true,
+            "strokes": [
+              {
+                "stroke": "地火 · 生效 0.5s",
+                "topLayer": true
+              },
+              {
+                "stroke": "缠根阵 · 生效",
+                "topLayer": true
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  "static_assets": {
+    "character_frames": 46,
+    "effect_atlases": 15,
+    "world_png": 50
+  },
+  "node_pass": 340
+}

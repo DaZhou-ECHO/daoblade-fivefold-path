@@ -15,7 +15,7 @@ from flask import render_template
 from werkzeug.serving import make_server, WSGIRequestHandler
 from app import create_app
 from shared_rules import get_ruleset
-from journey import MAPS_V2
+from journey import D07_LAYOUTS, MAPS_V2
 
 mode = sys.argv[1] if len(sys.argv) > 1 else 'desktop'
 if mode not in ('desktop', 'mobile'):
@@ -80,7 +80,7 @@ try{
 
 @app.get('/_guide-smoke')
 def page():
-    return render_template('index.html', ruleset=get_ruleset(), journey_maps=MAPS_V2).replace('</body>', '<script>'+SCRIPT+'</script></body>')
+    return render_template('index.html', ruleset=get_ruleset(), journey_maps=MAPS_V2, journey_layouts=D07_LAYOUTS).replace('</body>', '<script>'+SCRIPT+'</script></body>')
 
 
 class Quiet(WSGIRequestHandler):

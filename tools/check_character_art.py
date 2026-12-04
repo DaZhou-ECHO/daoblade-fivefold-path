@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 def check() -> None:
     manifest = json.loads((ROOT / "static/sprites/player/manifest.json").read_text("utf-8"))
     count = 0
-    for name, action in manifest["animations"].items():
+    for name, action in {**manifest["animations"], **manifest.get("clips", {})}.items():
         image = Image.open(ROOT / action["src"].lstrip("/"))
         assert image.format == "PNG" and image.mode == "RGBA", name
         assert image.size == (action["frameCount"] * 64, 96), name

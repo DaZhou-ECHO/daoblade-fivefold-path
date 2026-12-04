@@ -25,14 +25,18 @@ try {
     if (-not $taskTemp.StartsWith($taskRepoRoot + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)) {
         throw 'pytest temporary directory must remain inside this repository.'
     }
-    Invoke-ProjectCheck 'Python tests' $taskPython @('-m', 'pytest', '-q', '-p', 'no:cacheprovider', '--basetemp', $taskTemp)
-    Invoke-ProjectCheck 'Frontend tests (node --test discovery)' $taskNodeCommand.Source @('--test')
+    Invoke-ProjectCheck 'Python tests' $taskPython @('-m', 'pytest', '-q', '-p', 'no:cacheprovider', '--basetemp', $taskTemp, 'tests')
+    Invoke-ProjectCheck 'Frontend tests (node --test tests)' $taskNodeCommand.Source @('--test', 'tests')
     foreach ($taskScript in (Get-ChildItem -LiteralPath (Join-Path $taskRepoRoot 'static\js') -Filter '*.js' -File | Sort-Object Name)) {
         Invoke-ProjectCheck ("JS syntax: " + $taskScript.Name) $taskNodeCommand.Source @('--check', $taskScript.FullName)
+    }
+    foreach ($taskProbeScript in (Get-ChildItem -LiteralPath (Join-Path $taskRepoRoot 'tools\probes') -Filter '*.js' -File | Sort-Object Name)) {
+        Invoke-ProjectCheck ("Probe syntax: " + $taskProbeScript.Name) $taskNodeCommand.Source @('--check', $taskProbeScript.FullName)
     }
     $taskPillow = (& $taskPython -c "import importlib.util; print('yes' if importlib.util.find_spec('PIL') else 'no')").Trim()
     if ($taskPillow -eq 'yes') {
         Invoke-ProjectCheck 'Character sprite validation' $taskPython @('tools/check_character_art.py')
+        Invoke-ProjectCheck 'Combat sprite validation' $taskPython @('tools/check_combat_art.py')
         Invoke-ProjectCheck 'World sprite validation' $taskPython @('tools/check_world_art.py')
     } else {
         Write-Host "`n[Art checks skipped] Pillow missing. Install it with: .\.venv\Scripts\python.exe -m pip install -r requirements-art.txt"

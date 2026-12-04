@@ -129,12 +129,20 @@
   freeze(journeyDefinitions);
   freeze(definitions);
   const api = freeze({
-    getJourneyDefinition(realm,map="ridge",version=1){
+    getJourneyDefinition(realm,map="ridge",version=1,revision=null){
+      if (revision !== null && (revision !== "d07" || version !== 2)) throw new Error("未知地图修订");
       if(version===2){
         const source=root.DaoBladeJourneyMaps||(typeof module!=="undefined"&&module.exports?require("../data/journey-maps-v2.json"):null);
-        const spec=source?.[realm+":"+map];if(!spec)throw new Error("未知v2地图");
+        const key = realm + ":" + map;
+        const previous = source?.[key];
+        if (!previous) throw new Error("未知v2地图");
+        const revisions = root.DaoBladeJourneyLayouts || (typeof module !== "undefined" && module.exports ? require("../data/journey-layout-d07.json") : null);
+        if (revision === "d07" && map === "ridge" && !revisions?.[key]) throw new Error("缺少新版高径地图");
+        const spec = revision === "d07" && revisions?.[key] ? {...previous, ...revisions[key]} : previous;
         const base=JSON.parse(JSON.stringify(journeyDefinitions[realm+":"+map]));
         base.version=2;base.id="journey-v1:"+realm+":"+map+":v2";
+        base.layout_revision = revision;
+        base.title = spec.title || null;
         for(const key of ["platforms","sections","shortcuts","exit","required_ids","landmarks","route_label"])base[key]=JSON.parse(JSON.stringify(spec[key]));
         base.encounters.forEach((e,i)=>{
           base.anchors[e.anchor_id]={x:spec.encounter_x[i],y:i===4?spec.optional_ground:474};

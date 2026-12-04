@@ -15,7 +15,7 @@
     if (!player.onGround) return player.vy < 0 ? "jump" : "fall";
     return Math.abs(player.vx) > 35 ? "run" : "idle";
   }
-  function createActionState(player) {
+  function createActionState(player, skillView) {
     const action = selectAction(player);
     let progress = 0, phase = "visual";
     if (action === "slash") {
@@ -26,15 +26,35 @@
       phase = progress >= 1 ? "complete" : "visual";
     } else if (["qi", "dash", "hurt"].includes(action)) {
       const remaining = { qi: player.qiCast, dash: player.dash, hurt: player.hurt }[action];
-      progress = clamp01(1 - number(remaining) / (action === "qi" ? number(player.castDuration,.25) : action==="hurt"&&player.guardBreak>0?.45:.2));
+      progress = clamp01(1 - number(remaining) / (action === "qi" ? number(player.castDuration,.25)
+        : action === "dash" ? number(player.dashDuration,.2) : player.guardBreak>0?.45:.2));
     } else if (action === "jump" || action === "fall") {
       progress = clamp01(action === "jump" ? 1 + number(player.vy) / 500 : number(player.vy) / 500);
       phase = "airborne";
     } else phase = action === "block" ? "hold" : "loop";
     if(player.guardBreak>0)phase="guard_break";
+    const liPhase = action === "qi" && player.combatVersion === 3 && player.swordPose === "li"
+      && ["windup", "release", "recovery"].includes(skillView?.liPhase) ? skillView.liPhase : null;
+    const castPhase = action === "qi" && ["windup", "release", "recovery"].includes(skillView?.castPhase)
+      ? skillView.castPhase : null;
+    const strike=action==="slash" ? player.qingfengStrike : null;
+    const form=strike ? root.DaoBladeController?.formFor(player) : null;
+    const facing = form ? strike.facing : castPhase ? skillView.castFacing ?? player.face
+      : liPhase === "release" ? skillView.liFacing ?? player.face : player.face;
     return Object.freeze({
       version: 1, action_id: action, phase, progress,
-      facing: player.face < 0 ? -1 : 1,
+      ...(form && {normal_sword:Object.freeze({
+        stage:strike.stage, id:form.id, finisher:Boolean(form.finisher),
+        from_ready:Boolean(strike.resumedFromReady), returning:strike.linkPose===false,
+        boundaries:Object.freeze([0,form.windup/player.slashDuration,
+          (form.windup+form.active)/player.slashDuration,1]),
+      })}),
+      ...(player.goldAction && { gold_action:true,
+        action_variant:action === "dash" ? player.dashKind
+          : action === "slash" ? player.slashVariant : action === "qi" ? player.qiVariant : null }),
+      ...(liPhase && {skill_phase:liPhase, skill_progress:clamp01(number(skillView.liProgress))}),
+      ...(castPhase && {skill_phase:castPhase, skill_progress:clamp01(number(skillView.castProgress))}),
+      facing: facing < 0 ? -1 : 1,
       anchor: Object.freeze({ foot: Object.freeze([
         number(player.x) + number(player.w, 38) / 2,
         number(player.y) + number(player.h, 70),
@@ -42,7 +62,7 @@
       motion: Object.freeze({ vx: number(player.vx), vy: number(player.vy), on_ground: Boolean(player.onGround) }),
       animation_time: Math.max(0, number(player.animTime)),
       sword_pose: player.swordPose || null, charging: Boolean(player.swordCharging),
-      combo: number(player.combo), skill_id: typeof player.skillPose === "string" ? player.skillPose : null,
+      counter: Boolean(player.counterAttack), combo: number(player.combo), skill_id: typeof player.skillPose === "string" ? player.skillPose : null,
       feedback: Object.freeze({ alive: player.hp > 0,
         flicker: player.hp > 0 && player.invuln > 0 && Boolean(Math.floor(player.invuln * 20) % 2),
         block_flash: player.blockFlash > 0, death_drop: number(player.deathDrop) }),

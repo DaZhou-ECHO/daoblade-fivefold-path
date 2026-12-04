@@ -2,6 +2,48 @@
 // Version-three actions. Timers belong to BattleGame; rendering only reads them.
 (function(root){
   const center=e=>e.x+e.w/2;
+  const CAST_WINDUP = .12;
+  const RETREAT_STEP_START = .025;
+  const RANGE_EPSILON = .000001;
+  const LI_RELEASE_POSE = .055;
+  const WOOD_MARK_DURATION = 4;
+  const BURNING_BRANCH_DURATION = 2;
+  const soloLi = (g, cast) => cast?.slot === 0 && cast.skill.id === "li" && !g.lab.combo;
+
+  const woodFireEnabled = g => Boolean(g.woodMarks && g.lab.skills[0]?.id === "zhen" && g.lab.skills[1]?.id === "li");
+  const liPoseCast = (g, cast) => cast?.skill.id === "fire_brand" || soloLi(g, cast)
+    || (cast?.slot === 1 && cast.skill.id === "li" && woodFireEnabled(g));
+
+  // 从现有施法与释放记录投影动作阶段，绘制不持有计时器。
+  function liAction(g) {
+    const p = g.player;
+    if (p.swordPose !== "li" || p.qiCast <= 0) return null;
+    if (liPoseCast(g, g.swordCast)) {
+      return {liPhase:"windup", liProgress:1 - g.swordCast.remaining / CAST_WINDUP};
+    }
+    const released = g.swordEffects?.find(effect => effect.kind === "li_release");
+    if (!released) return null;
+    if (released.elapsed < LI_RELEASE_POSE) {
+      return {liPhase:"release", liProgress:released.elapsed / LI_RELEASE_POSE, liFacing:released.face};
+    }
+    return {liPhase:"recovery", liProgress:1 - p.qiCast / (p.castDuration - CAST_WINDUP - LI_RELEASE_POSE)};
+  }
+  function cultivationAction(g) {
+    const p = g.player;
+    const id = p.swordPose;
+    if (g.lab?.cultivation_version !== 1 || p.qiCast <= 0 || !id || id === "li") return null;
+    const cast = g.swordCast;
+    if (cast?.skill.id === id) {
+      return {castPhase:"windup", castProgress:1 - cast.remaining / CAST_WINDUP,
+        castFacing:id === "retreat_slash" ? cast.face : p.face};
+    }
+    const released = g.swordEffects?.findLast(effect => effect.skillId === id);
+    if (!released) return null;
+    return released.elapsed < LI_RELEASE_POSE
+      ? {castPhase:"release", castProgress:released.elapsed / LI_RELEASE_POSE, castFacing:released.face}
+      : {castPhase:"recovery", castProgress:1 - p.qiCast / (p.castDuration - CAST_WINDUP - LI_RELEASE_POSE),
+        castFacing:released.face};
+  }
   function clear(g){
     g.swordWindow=null;g.swordCast=null;g.swordShield=null;g.swordCharge=null;
     g.swordEffects=[];g.swordStrike=null;
@@ -33,17 +75,110 @@
   function effect(g,spec){
     (g.swordEffects??=[]).push({...spec,elapsed:0,hit:new Set(),done:false});
   }
-  function shift(g,distance,safe){
+  function shift(g,distance,safe,horizontalOnly=false){
     const p=g.player,step=Math.sign(distance)*6;
     let left=Math.abs(distance);
     while(left>0){
       const move=Math.sign(step)*Math.min(6,left),next=p.x+move;
       if(safe&&p.onGround&&!g.platforms.some(s=>s.y>=p.y+p.h-8&&s.y<=p.y+p.h+12&&next+p.w/2>=s.x&&next+p.w/2<=s.x+s.w))break;
-      const old=p.x,vx=p.vx;p.vx=move/.008;
+      const old=p.x,vx=p.vx,vy=p.vy,onGround=p.onGround;
+      p.vx=move/.008;
+      if(horizontalOnly)p.vy=0;
       root.DaoBladeController.physics(p,g.platforms,.008,g.worldWidth);p.vx=vx;
+      if(horizontalOnly&&!onGround)p.vy=vy;
       left-=Math.abs(move);if(Math.abs(p.x-old)<.1)break;
     }
   }
+  function stepRetreat(g, cast) {
+    if (cast.retreatBlocked) return;
+    const p = g.player;
+    const progress = Math.min(1, Math.max(0, 1 - cast.remaining / (CAST_WINDUP - RETREAT_STEP_START)));
+    const due = progress * (cast.skill.retreat_distance ?? 72) - cast.retreatMoved;
+    if (due <= RANGE_EPSILON) return;
+    const x = p.x;
+    const grounded = p.onGround;
+    shift(g, -cast.face * due, true, true);
+    const moved = Math.max(0, (x - p.x) * cast.face);
+    cast.retreatMoved += moved;
+    cast.retreatBlocked = moved < due - RANGE_EPSILON;
+    if (grounded && Math.floor(cast.retreatMoved / 14) > Math.floor((cast.retreatMoved - moved) / 14)) {
+      effect(g, {kind:"retreat_dust", x:x + p.w / 2, y:p.y + p.h, face:cast.face, duration:.22});
+    }
+  }
+
+  function cultivationCast(g, cast) {
+    const p = g.player;
+    const { skill } = cast;
+    const isUltimate = skill.id === "sword_ultimate";
+    const x = center(p), y = p.y + p.h / 2;
+    const face = skill.id === "retreat_slash" ? cast.face : p.face;
+    if (isUltimate) p.swordMomentum = 0;
+    g.emitBattleEvent("skill_released", {action_id:skill.id, phase:"release", element:skill.element, position:[x,y]});
+    if (skill.retreat_first) g.emitBattleEvent("skill_detail", {action_id:skill.id,
+      outcome:cast.retreatBlocked ? "retreat_blocked" : "retreat", amount:cast.retreatMoved, position:[x,y]});
+    const verticalReach = skill.vertical_reach ?? 105;
+    const distanceTo = enemy => (center(enemy) - x) * face;
+    const tolerance = skill.vertical_reach ? RANGE_EPSILON : 0;
+    const targets = g.enemies.filter(enemy => {
+      const distance = distanceTo(enemy);
+      return !enemy.dead && distance >= -tolerance && distance <= skill.range + tolerance
+        && Math.abs(enemy.y + enemy.h / 2 - y) <= verticalReach + tolerance;
+    }).sort((a,b) => Math.abs(center(a)-x) - Math.abs(center(b)-x)
+      || String(a.id).localeCompare(String(b.id), "en"));
+    let hitTarget = false, tipImpact = null;
+    for (const enemy of targets.slice(0, skill.max_targets ?? targets.length)) {
+      if (g.finished) break;
+      const tip = skill.tip_bonus && !tipImpact && distanceTo(enemy) >= skill.range * skill.tip_start - tolerance;
+      g.hitEnemy(enemy, skill.damage + (tip ? skill.tip_bonus : 0), false, false, "journey_" + skill.id, skill.element);
+      hitTarget = true;
+      if (tip) {
+        tipImpact = [center(enemy), enemy.y + enemy.h / 2];
+        g.emitBattleEvent("skill_detail", {action_id:skill.id, outcome:"tip_hit", target_id:enemy.id,
+          amount:skill.tip_bonus, position:tipImpact});
+      }
+      if (skill.id === "fire_brand" && !enemy.dead) {
+        if (g.goldAction) root.DaoBladeController.applyGoldBurn(enemy,skill.burn_duration);
+        else {
+          enemy.labBurn = skill.burn_duration;
+          enemy.labBurnTick = 1;
+        }
+        if (skill.max_targets === 1) {
+          if(!g.goldAction) enemy.fireBrandMark = skill.burn_duration;
+          g.emitBattleEvent("skill_detail", {action_id:skill.id, outcome:"ignited", target_id:enemy.id,
+            amount:skill.burn_duration, position:[center(enemy),enemy.y]});
+        }
+      }
+    }
+    if (!isUltimate && hitTarget) gainMomentum(g);
+    if (skill.id === "retreat_slash" && !skill.retreat_first) shift(g, -face * (skill.retreat_distance ?? 72), true, true);
+    let kind = skill.id === "fire_brand" ? "li_release" : "cultivation_blades";
+    let origin;
+    if (skill.id === "metal_thrust") {
+      kind = "thrust_trace";
+      const art = root.DaoBladeCharacterArt;
+      const manifest = g.characterArt?.manifest;
+      const grip = art?.thrustGrip(art.thrustPose("release", 0, 1.15),
+        manifest?.animations.idle.frames[0].hand, manifest?.foot) ?? [20,-28];
+      origin = [Math.round(x) + grip[0] * face, Math.round(p.y + p.h) + grip[1]];
+    }
+    if (skill.retreat_first) {
+      const art = root.DaoBladeCharacterArt;
+      const manifest = g.characterArt?.manifest;
+      const grip = art?.thrustGrip(art.retreatPose("release", 0, 0),
+        manifest?.animations.idle.frames[0].hand, manifest?.foot) ?? [16,-37];
+      kind = "retreat_crescent";
+      origin = [Math.round(x) + grip[0] * face, Math.round(p.y + p.h) + grip[1]];
+    }
+    effect(g, {kind, skillId:skill.id, x, y, face, range:skill.range, origin, tipImpact,
+      tipStart:skill.tip_start, gold:g.goldAction, branded:skill.id === "fire_brand" && skill.max_targets === 1,
+      color:elementColor(skill.element), duration:isUltimate ? .44 : .25});
+  }
+
+  function gainMomentum(g) {
+    if (g.lab?.cultivation_version !== 1 || g.finished || g.lab.element_pair?.[0] !== "metal" || g.lab.element_pair?.[1] !== "fire") return;
+    g.player.swordMomentum = Math.min(100, g.player.swordMomentum + 10);
+  }
+
   function base(g,cast){
     const {skill,slot}=cast,p=g.player,before=p.x;
     if(skill.id==="xun"){shift(g,p.face*180,false);p.invuln=Math.max(p.invuln,.2);}
@@ -57,10 +192,23 @@
       p.shield=Math.max(p.shield,12);p.shieldTime=3;
       g.swordShield={kind:"base",remaining:3,main:slot===0};
     }
+    const woodFire = woodFireEnabled(g);
     for(const e of targets){
       g.hitEnemy(e,cast.damage,false,false,"journey_"+skill.id,skill.element);
       if(e.dead)continue;
-      if(skill.id==="li"){e.labBurn=3;e.labBurnTick=1;}
+      if (woodFire && slot === 0 && skill.id === "zhen" && e.hp > 0 && !g.burningBranches.has(e.id)) {
+        g.woodMarks.set(e.id, g.elapsed + WOOD_MARK_DURATION);
+        g.emitBattleEvent("wood_fire_mark", {target_id:e.id, action_id:"journey_zhen", element:"wood", phase:"mark",
+          position:[center(e), e.y + e.h / 2]});
+      }
+      if(skill.id==="li"){
+        e.labBurn=3;e.labBurnTick=1;
+        if (woodFire && slot === 1 && e.hp > 0 && g.woodMarks.delete(e.id)) {
+          g.burningBranches.set(e.id, g.elapsed + BURNING_BRANCH_DURATION);
+          g.emitBattleEvent("wood_fire_ignite", {target_id:e.id, action_id:"journey_li", element:"fire", phase:"ignite",
+            position:[center(e), e.y + e.h / 2]});
+        }
+      }
       if(skill.id==="kan")e.slow=Math.max(e.slow,e.kind==="boss"?.8:2);
       if(skill.id==="zhen"&&e.kind!=="boss"){e.attackCd=Math.max(e.attackCd,.6);e.attackState="idle";e.attackTimer=0;}
       if(skill.id==="kun")e.x=Math.max(30,Math.min(g.worldWidth-80,e.x+Math.sign(center(e)-center(p))*(e.kind==="boss"?15:70)));
@@ -70,7 +218,8 @@
       const crossed=targets.find(e=>(center(e)-(before+p.w/2))*(center(e)-center(p))<0);
       if(skill.id!=="xun"||crossed)arm(g,crossed||targets[0],before);
     }
-    effect(g,{kind:"flash",x:center(p),y:p.y+p.h/2,range:skill.id==="kun"?170:skill.range,face:p.face,color:elementColor(skill.element),duration:.24});
+    const kind = liPoseCast(g, cast) ? "li_release" : "flash";
+    effect(g,{kind,x:center(p),y:p.y+p.h/2,range:skill.id==="kun"?170:skill.range,face:p.face,color:elementColor(skill.element),duration:.24});
   }
   function elementColor(id){return {fire:"#fa9365",wood:"#8ec9a0",earth:"#dec083",metal:"#e6e2ba",water:"#88d4e3"}[id]||"#e8da9f";}
   function combine(g,cast){
@@ -98,14 +247,16 @@
   }
   function cast(g,slot){
     const p=g.player,skill=g.lab.skills[slot];
-    if(g.pause||g.finished||g.disposed||g.labPending||g.labError||!skill||g.skillInputBlocked(slot)||p.qi<skill.cost||p.blocking)return false;
+    if(g.pause||g.finished||g.disposed||g.labPending||g.labError||!skill||g.skillInputBlocked(slot)||p.blocking)return false;
+    if (skill.id === "sword_ultimate" ? p.swordMomentum < 100 : p.qi < skill.cost) return false;
     const pressed=g.swordIntentAt??g.elapsed;g.swordIntentAt=null;
     const context=slot===1&&g.lab.combo&&g.swordWindow?.remaining>0&&pressed>=g.swordWindow.opened?g.swordWindow:null;
     if(slot===1)g.swordWindow=null;
     p.qi-=skill.cost;p.skillCooldowns[slot]=skill.cooldown*(g.lab.minds.includes("kan")?(.95-.05*g.journeyMindLevel("kan")):1);
-    p.qiCast=.34;p.castDuration=.34;p.skillPose=skill.id;p.swordPose=context?g.lab.combo.id:skill.id;
+    p.qiCast=.34;p.castDuration=.34;p.skillPose=skill.id;p.swordPose=context?g.lab.combo.id:skill.id==="fire_brand"?"li":skill.id;
     g.swordCharge=null;p.swordCharging=false;
-    g.swordCast={skill,slot,context,remaining:.12,damage:skill.damage+(g.lab.minds.includes("li")?1+g.journeyMindLevel("li"):0)};
+    g.swordCast={skill,slot,context,face:p.face,remaining:CAST_WINDUP,damage:skill.damage+(g.lab.minds.includes("li")?1+g.journeyMindLevel("li"):0)};
+    if (skill.retreat_first) g.swordCast.retreatMoved = 0;
     return true;
   }
   function shieldHit(g,amount,sourceX,sourceId){
@@ -127,18 +278,20 @@
     p.swordPose=kind;g.swordStrike={kind,elapsed:0,hit:new Set(),landed:false};
     if(kind==="dive")p.vy=Math.max(p.vy,560);
   }
-  function charge(g){
+  function charge(g, follow=null){
     const p=g.player;
     if(root.DaoBladeController.permit(p,"qi").status!=="accepted"||p.blocking)return;
-    g.swordNotice="";g.swordWindow=null;g.swordCharge={elapsed:0};p.swordCharging=true;p.swordPose="charge";
+    g.swordNotice="";g.swordWindow=null;g.swordCharge={elapsed:0,follow};p.swordCharging=true;p.swordPose="charge";
   }
   function release(g){
     const charge=g.swordCharge;if(!charge)return;
     g.swordCharge=null;g.player.swordCharging=false;g.player.swordPose=null;
-    const full=charge.elapsed>=.45;
+    const full=charge.elapsed>=.45-(g.goldAction?1e-8:0);
     if(g.pause||g.finished||g.disposed||g.player.hurt>0)return;
-    if(g.player.qi<(full?28:20)){g.swordNotice="剑意不足";return;}
-    g.swordRelease=full;root.DaoBladeController.enqueue(g,"qi");
+    if(g.player.qi<(g.player.swordQiCost??20)+(full?8:0)){g.swordNotice="剑意不足";return;}
+    if(g.goldAction) g.goldShot={charged:full,follow:charge.follow};
+    else g.swordRelease=full;
+    root.DaoBladeController.enqueue(g,"qi");
   }
   function tick(g,dt){
     const p=g.player;
@@ -148,7 +301,8 @@
     if(g.swordShield){g.swordShield.remaining-=dt;if(g.swordShield.remaining<=0||p.shield<=0)g.swordShield=null;}
     if(g.swordCast){
       g.swordCast.remaining-=dt;
-      if(g.swordCast.remaining<=0){const c=g.swordCast;g.swordCast=null;if(c.context)combine(g,c);else base(g,c);}
+      if (g.swordCast.skill.retreat_first) stepRetreat(g, g.swordCast);
+      if(g.swordCast.remaining<=0){const c=g.swordCast;g.swordCast=null;if(g.lab.cultivation_version===1)cultivationCast(g,c);else if(c.context)combine(g,c);else base(g,c);}
     }
     const s=g.swordStrike;
     if(s){
@@ -184,13 +338,243 @@
     g.swordEffects=(g.swordEffects||[]).filter(e=>e.elapsed<e.duration);
     if(p.qiCast<=0&&p.slash<=0&&!g.swordCharge)p.swordPose=null;
   }
+  function drawLiRelease(ctx, effect) {
+    // 刃光短于攻击半径，贴近挥剑剪影；命中仍在目标处由现有事件反馈。
+    const opacity = 1 - effect.elapsed / .15;
+    if (opacity <= 0) return;
+    const tip = Math.round(effect.branded ? effect.range : Math.min(effect.range, 103));
+    ctx.save();
+    try {
+      ctx.translate(Math.round(effect.x), Math.round(effect.y));
+      ctx.scale(effect.face, 1);
+      ctx.globalAlpha *= opacity;
+      ctx.strokeStyle = effect.gold ? "#493d31" : "#421b22";
+      ctx.lineWidth = 3;
+      ctx.fillStyle = effect.gold ? "#d5ae69" : "#f37d4c";
+      ctx.beginPath();
+      ctx.moveTo(24, 6);
+      ctx.lineTo(43, -8);
+      ctx.lineTo(tip, -4);
+      ctx.lineTo(tip - 14, 4);
+      ctx.lineTo(46, 11);
+      ctx.closePath();
+      ctx.stroke();
+      ctx.fill();
+      ctx.fillStyle = "#fff0bb";
+      ctx.fillRect(44, -3, Math.max(0, tip - 62), 3);
+      ctx.fillRect(34, 0, 12, 3);
+    } finally { ctx.restore(); }
+  }
+  function drawWoodFireStates(g, ctx) {
+    if (!g.woodMarks?.size && !g.burningBranches?.size) return;
+    for (const enemy of g.enemies) {
+      if (enemy.dead) continue;
+      const branch = g.burningBranches.get(enemy.id);
+      const expiresAt = branch ?? g.woodMarks.get(enemy.id);
+      if (!(expiresAt > g.elapsed)) continue;
+      const x = Math.round(center(enemy)), y = Math.round(enemy.y + enemy.h + 3);
+      const width = Math.ceil(20 * (expiresAt - g.elapsed) / (branch ? BURNING_BRANCH_DURATION : WOOD_MARK_DURATION));
+      ctx.save();
+      try {
+        // 小标记贴在目标脚边，敌人前摇和地形提示仍会在之后绘制。
+        ctx.fillStyle = "#141c23";
+        ctx.fillRect(x - 12, y - 9, 24, 14);
+        ctx.fillStyle = "#a7e09b";
+        ctx.fillRect(x - 1, y - 7, 2, 8);
+        ctx.fillRect(x - 6, y - 5, 6, 2);
+        ctx.fillRect(x + 1, y - 3, 5, 2);
+        if (branch) {
+          ctx.fillStyle = "#ffc278";
+          ctx.fillRect(x - 6, y - 8, 2, 4);
+          ctx.fillRect(x + 4, y - 7, 2, 5);
+        }
+        ctx.fillStyle = branch ? "#ffc278" : "#a7e09b";
+        ctx.fillRect(x - 10, y + 2, width, 2);
+      } finally { ctx.restore(); }
+    }
+  }
+
+  function pixelBlade(ctx, x, y, length, angle, fire = false) {
+    ctx.save();
+    ctx.translate(Math.round(x), Math.round(y));
+    ctx.rotate(angle);
+    ctx.fillStyle = fire ? "#b85536" : "#ac8552";
+    ctx.fillRect(-7, -2, 10, 4);
+    ctx.fillRect(3, -6, 3, 12);
+    ctx.fillStyle = fire ? "#ff9d58" : "#e8c782";
+    ctx.fillRect(6, -4, length - 9, 8);
+    ctx.fillRect(length - 3, -2, 3, 4);
+    ctx.fillStyle = "#fff3cf";
+    ctx.fillRect(8, -2, length - 11, 2);
+    ctx.restore();
+  }
+
+  function drawCultivationBlades(ctx, effect) {
+    const t = effect.elapsed / effect.duration;
+    ctx.save();
+    ctx.translate(Math.round(effect.x), Math.round(effect.y));
+    ctx.scale(effect.face, 1);
+    ctx.globalAlpha *= 1 - t;
+    if (effect.skillId === "retreat_slash") {
+      // 斩光留在结算起点，角色本体随实际后撤移动。
+      ctx.rotate(-1.15 + Math.min(1, t * 2) * 2.1);
+      for (let i = 0; i < 6; i++) {
+        ctx.fillStyle = i % 2 ? "#cfa260" : "#ffe2a4";
+        ctx.fillRect(28 + i * 7, -31 + i * 5, 14, 5);
+      }
+    } else if (effect.skillId === "sword_ultimate") {
+      for (let row = -2; row <= 2; row++) {
+        const spread = Math.abs(row);
+        const travel = Math.min(1, t * 2.1);
+        const x = 18 + (effect.range - 56 - spread * 28) * travel;
+        const y = row * (20 - travel * 13);
+        ctx.fillStyle = row ? "#b8583a" : "#f2b364";
+        ctx.fillRect(Math.round(x - 28), Math.round(y + 3), 25, 3);
+        pixelBlade(ctx, x, y, row ? 28 : 42, -row * .13 * (1 - travel), row !== 0);
+      }
+    }
+    ctx.restore();
+  }
+
+  function drawThrustTrace(ctx, effect) {
+    const t = effect.elapsed / effect.duration;
+    const [x, y] = effect.origin;
+    const reach = (effect.x - x) * effect.face + effect.range;
+    const travel = Math.min(1, t / .55);
+    const tip = reach * (1 - (1 - travel) ** 2);
+    ctx.save();
+    ctx.translate(Math.round(x), Math.round(y));
+    ctx.scale(effect.face, 1);
+    ctx.globalAlpha *= (1 - t) ** 1.4;
+    // 前缘是一段递进的刃口。余轨固定在实际释放的握点，不跟角色移动。
+    ctx.fillStyle = "#9a673e";
+    ctx.fillRect(0, 2, Math.round(tip), 3);
+    for (let i = 0; i < 3; i++) {
+      const start = Math.max(0, Math.round(tip - 88 - i * 26));
+      ctx.fillStyle = i === 0 ? "#fff2b2" : "#d8aa59";
+      ctx.fillRect(start, i * 4 - 4, Math.min(78, Math.round(tip) - start), i === 0 ? 3 : 2);
+    }
+    ctx.fillStyle = "#ffe8a0";
+    ctx.fillRect(Math.max(0, Math.round(tip) - 25), -6, Math.min(22, Math.round(tip)), 11);
+    ctx.fillStyle = "#fffdf0";
+    ctx.fillRect(Math.max(0, Math.round(tip) - 28), -2, Math.min(28, Math.round(tip)), 4);
+    if (effect.tipStart) {
+      const tipZone = reach - effect.range * (1 - effect.tipStart);
+      if (tip >= tipZone) {
+        ctx.fillStyle = "#f0c170";
+        ctx.fillRect(Math.round(tipZone), 6, Math.round(tip - tipZone), 2);
+        ctx.beginPath();ctx.moveTo(tipZone, 5);ctx.lineTo(tip, -10);ctx.lineTo(tip, 7);ctx.fill();
+      }
+    }
+    ctx.restore();
+    if (effect.tipImpact) {
+      const [hitX, hitY] = effect.tipImpact;
+      ctx.save();
+      ctx.globalAlpha *= (1 - t) ** 2;
+      ctx.translate(Math.round(hitX), Math.round(hitY));
+      ctx.scale(effect.face, 1);
+      ctx.fillStyle = "#fff0b3";
+      ctx.fillRect(-8, -2, 25, 4);
+      ctx.beginPath();ctx.moveTo(-8, 0);ctx.lineTo(0, -11);ctx.lineTo(9, 0);ctx.lineTo(0, 11);ctx.closePath();ctx.fill();
+      ctx.fillStyle = "#985b33";
+      ctx.fillRect(-2, -2, 4, 4);
+      ctx.restore();
+    }
+  }
+
+  function drawRetreat(ctx, effect) {
+    const t = effect.elapsed / effect.duration;
+    ctx.save();
+    ctx.globalAlpha *= (1 - t) ** 1.6;
+    ctx.scale(effect.face, 1);
+    if (effect.kind === "retreat_dust") {
+      ctx.fillStyle = "#a49583";
+      for (let i = 0; i < 3; i++) {
+        ctx.fillRect(effect.face * effect.x + Math.round((i + 1) * t * 12), effect.y - 3 - i * 2, 6 - i, 2);
+      }
+    } else {
+      const [x, y] = effect.origin;
+      ctx.translate(effect.face * Math.round(x), Math.round(y));
+      const reach = effect.range - (x - effect.x) * effect.face;
+      ctx.fillStyle = "#c79156";
+      ctx.beginPath();ctx.moveTo(7,-27);ctx.lineTo(reach * .46,-19);ctx.lineTo(reach,8);
+      ctx.lineTo(reach * .68,28);ctx.lineTo(reach * .32,30);ctx.lineTo(reach * .56,12);
+      ctx.lineTo(reach * .37,-4);ctx.closePath();ctx.fill();
+      ctx.fillStyle = "#fff2b6";
+      ctx.beginPath();ctx.moveTo(10,-23);ctx.lineTo(reach * .48,-16);ctx.lineTo(reach,8);
+      ctx.lineTo(reach * .69,23);ctx.lineTo(reach * .86,8);ctx.lineTo(reach * .45,-8);ctx.closePath();ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawCultivationWindup(g, ctx) {
+    const cast = g.swordCast;
+    if (g.lab?.cultivation_version !== 1 || cast?.skill.id !== "sword_ultimate") return;
+    const progress = 1 - cast.remaining / CAST_WINDUP;
+    const p = g.player;
+    ctx.save();
+    ctx.translate(Math.round(center(p)), Math.round(p.y + 28));
+    ctx.scale(p.face, 1);
+    ctx.globalAlpha *= .45 + progress * .5;
+    for (let row = -1; row <= 1; row++) {
+      pixelBlade(ctx, -22 + progress * 15, row * (24 - progress * 8), 25, -.52 - row * .32, row !== 0);
+    }
+    ctx.restore();
+  }
+
   function draw(g,ctx){
+    drawCultivationWindup(g, ctx);
+    if (g.lab?.cultivation_version === 1) {
+      for (const enemy of g.enemies) {
+        if (enemy.dead || !(enemy.labBurn > 0)) continue;
+        ctx.save();
+        ctx.translate(Math.round(center(enemy)), Math.round(enemy.y - 8));
+        if (enemy.fireBrandMark) {
+          ctx.fillStyle = "#512825";
+          ctx.fillRect(-9, -22, 18, 18);
+          ctx.fillStyle = "#f68b54";
+          ctx.fillRect(-4, -15, 8, 7);
+          const tongue=g.goldAction ? Math.floor(g.elapsed*11)%3 : 0;
+          ctx.fillRect(-1, -19-tongue, 3, 7+tongue);
+          if(g.goldAction){
+            ctx.fillStyle="#f6ab57";ctx.fillRect(-5,-17+(tongue%2),3,7);
+            ctx.fillRect(3,-16,3,6);
+          }
+          ctx.fillStyle = "#ffdda1";
+          ctx.fillRect(-1, -12, 3, 4);
+          ctx.fillRect(-8, -5, Math.ceil(16 * enemy.labBurn / enemy.fireBrandMark), 2);
+        }
+        for (let i = -1; i <= 1; i++) {
+          const rise = (g.elapsed * 36 + (i + 1) * 6) % 17;
+          ctx.fillStyle = i ? "#ed7c4e" : "#ffce83";
+          ctx.fillRect(i * 8, -Math.floor(rise), i ? 3 : 4, i ? 4 : 6);
+        }
+        ctx.restore();
+      }
+    }
+    drawWoodFireStates(g,ctx);
     if(g.swordCharge){
       const p=g.player,progress=Math.min(1,g.swordCharge.elapsed/.45);
       ctx.save();ctx.fillStyle="#19393e";ctx.fillRect(p.x-12,p.y-19,64,7);ctx.fillStyle=progress>=1?"#ffe6a0":"#8dc9c9";ctx.fillRect(p.x-12,p.y-19,64*progress,7);
       ctx.font="12px sans-serif";ctx.fillText(progress>=1?"满蓄 · 松开出剑":"蓄剑",p.x-24,p.y-27);ctx.restore();
     }
     for(const e of g.swordEffects||[]){
+      if (e.kind === "retreat_dust" || e.kind === "retreat_crescent") {
+        drawRetreat(ctx, e);
+        continue;
+      }
+      if (e.kind === "thrust_trace") {
+        drawThrustTrace(ctx, e);
+        continue;
+      }
+      if (e.kind === "cultivation_blades") {
+        drawCultivationBlades(ctx, e);
+        continue;
+      }
+      if (e.kind === "li_release") {
+        drawLiRelease(ctx, e);
+        continue;
+      }
       const t=e.elapsed/e.duration;ctx.save();ctx.strokeStyle=e.color;ctx.lineWidth=3;ctx.globalAlpha=Math.max(.2,1-t*.7);ctx.setLineDash(e.kind==="tide"&&t<.6?[6,5]:[]);
       ctx.beginPath();
       if(e.kind==="line"||e.kind==="return"){ctx.moveTo(e.x,e.y);ctx.lineTo(e.to,e.toY??e.y);}
@@ -202,6 +586,6 @@
     }
     if(g.swordWindow){const p=g.player;ctx.save();ctx.strokeStyle="#e8d99c";ctx.lineWidth=3;ctx.beginPath();ctx.arc(center(p),p.y-18,14,-Math.PI/2,-Math.PI/2+Math.PI*2*g.swordWindow.remaining);ctx.stroke();ctx.fillStyle="#f4e5b5";ctx.font="12px sans-serif";ctx.fillText((root.DaoBladeKeyLabel?.(1)||"E")+" · "+g.lab.combo.name,p.x-45,p.y-40);ctx.restore();}
   }
-  const api={clear,cancel,cast,tick,draw,shieldHit,beginStrike,charge,release};
+  const api={clear,cancel,cast,gainMomentum,tick,draw,shieldHit,beginStrike,charge,release,liAction,cultivationAction};
   root.DaoBladeSword=api;if(typeof module!=="undefined"&&module.exports)module.exports=api;
 })(globalThis);

@@ -1,0 +1,328 @@
+{
+  "baseline_commit": "43f482e",
+  "browser": "Windows Chrome 157.0.8103.80 (headless)",
+  "node": {
+    "baseline": "work/069-baseline/node-baseline.json",
+    "candidate": "work/069-candidate/node-candidate.json",
+    "comparison": "24 deterministic battle traces, complete gameplay outcomes equal",
+    "cases": [
+      "behind",
+      "edge",
+      "interrupt",
+      "left",
+      "pause",
+      "right",
+      "turn",
+      "whiff"
+    ],
+    "sample_rates": [
+      30,
+      60,
+      120
+    ]
+  },
+  "chrome": {
+    "旧版": {
+      "raw_capture": "work/069-baseline/chrome-off-verified",
+      "result": {
+        "status": "PASS",
+        "chrome": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/157.0.0.0 Safari/537.36",
+        "output": [
+          {
+            "scenario": "right",
+            "frames": 31,
+            "releases": [
+              {
+                "tick": 8,
+                "time": 0.133333,
+                "face": 1,
+                "effect": "flash"
+              }
+            ],
+            "hits": 1,
+            "hit_atlas": 0,
+            "release_pixels": {
+              "forward": 349,
+              "backward": 404
+            },
+            "character_status": "ready",
+            "frames_manifest": null,
+            "li_image": false
+          },
+          {
+            "scenario": "left",
+            "frames": 31,
+            "releases": [
+              {
+                "tick": 8,
+                "time": 0.133333,
+                "face": -1,
+                "effect": "flash"
+              }
+            ],
+            "hits": 1,
+            "hit_atlas": 0,
+            "release_pixels": {
+              "forward": 371,
+              "backward": 418
+            },
+            "character_status": "ready",
+            "frames_manifest": null,
+            "li_image": false
+          },
+          {
+            "scenario": "whiff",
+            "frames": 31,
+            "releases": [
+              {
+                "tick": 8,
+                "time": 0.133333,
+                "face": 1,
+                "effect": "flash"
+              }
+            ],
+            "hits": 0,
+            "hit_atlas": 0,
+            "release_pixels": {
+              "forward": 364,
+              "backward": 426
+            },
+            "character_status": "ready",
+            "frames_manifest": null,
+            "li_image": false
+          },
+          {
+            "scenario": "interrupt",
+            "frames": 31,
+            "releases": [],
+            "hits": 0,
+            "hit_atlas": 0,
+            "release_pixels": null,
+            "character_status": "ready",
+            "frames_manifest": null,
+            "li_image": false
+          }
+        ],
+        "missing_clip_requests": 0
+      }
+    },
+    "新版关闭装饰": {
+      "raw_capture": "work/069-candidate/chrome-off",
+      "result": {
+        "status": "PASS",
+        "chrome": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/157.0.0.0 Safari/537.36",
+        "output": [
+          {
+            "scenario": "right",
+            "frames": 31,
+            "releases": [
+              {
+                "tick": 8,
+                "time": 0.133333,
+                "face": 1,
+                "effect": "li_release"
+              }
+            ],
+            "hits": 1,
+            "hit_atlas": 0,
+            "release_pixels": {
+              "forward": 2192,
+              "backward": 248
+            },
+            "character_status": "ready",
+            "frames_manifest": 4,
+            "li_image": true
+          },
+          {
+            "scenario": "left",
+            "frames": 31,
+            "releases": [
+              {
+                "tick": 8,
+                "time": 0.133333,
+                "face": -1,
+                "effect": "li_release"
+              }
+            ],
+            "hits": 1,
+            "hit_atlas": 0,
+            "release_pixels": {
+              "forward": 2210,
+              "backward": 235
+            },
+            "character_status": "ready",
+            "frames_manifest": 4,
+            "li_image": true
+          },
+          {
+            "scenario": "whiff",
+            "frames": 31,
+            "releases": [
+              {
+                "tick": 8,
+                "time": 0.133333,
+                "face": 1,
+                "effect": "li_release"
+              }
+            ],
+            "hits": 0,
+            "hit_atlas": 0,
+            "release_pixels": {
+              "forward": 2194,
+              "backward": 247
+            },
+            "character_status": "ready",
+            "frames_manifest": 4,
+            "li_image": true
+          },
+          {
+            "scenario": "interrupt",
+            "frames": 31,
+            "releases": [],
+            "hits": 0,
+            "hit_atlas": 0,
+            "release_pixels": null,
+            "character_status": "ready",
+            "frames_manifest": 4,
+            "li_image": true
+          }
+        ],
+        "missing_clip_requests": 0
+      }
+    },
+    "新版启用装饰": {
+      "raw_capture": "work/069-candidate/chrome-on",
+      "result": {
+        "status": "PASS",
+        "chrome": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/157.0.0.0 Safari/537.36",
+        "output": [
+          {
+            "scenario": "right",
+            "frames": 31,
+            "releases": [
+              {
+                "tick": 8,
+                "time": 0.133333,
+                "face": 1,
+                "effect": "li_release"
+              }
+            ],
+            "hits": 1,
+            "hit_atlas": 1,
+            "release_pixels": {
+              "forward": 2127,
+              "backward": 248
+            },
+            "character_status": "ready",
+            "frames_manifest": 4,
+            "li_image": true
+          },
+          {
+            "scenario": "left",
+            "frames": 31,
+            "releases": [
+              {
+                "tick": 8,
+                "time": 0.133333,
+                "face": -1,
+                "effect": "li_release"
+              }
+            ],
+            "hits": 1,
+            "hit_atlas": 1,
+            "release_pixels": {
+              "forward": 2137,
+              "backward": 235
+            },
+            "character_status": "ready",
+            "frames_manifest": 4,
+            "li_image": true
+          },
+          {
+            "scenario": "whiff",
+            "frames": 31,
+            "releases": [
+              {
+                "tick": 8,
+                "time": 0.133333,
+                "face": 1,
+                "effect": "li_release"
+              }
+            ],
+            "hits": 0,
+            "hit_atlas": 0,
+            "release_pixels": {
+              "forward": 2194,
+              "backward": 247
+            },
+            "character_status": "ready",
+            "frames_manifest": 4,
+            "li_image": true
+          },
+          {
+            "scenario": "interrupt",
+            "frames": 31,
+            "releases": [],
+            "hits": 0,
+            "hit_atlas": 0,
+            "release_pixels": null,
+            "character_status": "ready",
+            "frames_manifest": 4,
+            "li_image": true
+          }
+        ],
+        "missing_clip_requests": 0
+      }
+    },
+    "新版离火图404": {
+      "raw_capture": "work/069-candidate/chrome-fault",
+      "result": {
+        "status": "PASS",
+        "chrome": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/157.0.0.0 Safari/537.36",
+        "output": [
+          {
+            "scenario": "right",
+            "frames": 31,
+            "releases": [
+              {
+                "tick": 8,
+                "time": 0.133333,
+                "face": 1,
+                "effect": "li_release"
+              }
+            ],
+            "hits": 1,
+            "hit_atlas": 0,
+            "release_pixels": {
+              "forward": 1515,
+              "backward": 0
+            },
+            "character_status": "ready",
+            "frames_manifest": 4,
+            "li_image": false
+          }
+        ],
+        "missing_clip_requests": 1
+      }
+    }
+  },
+  "formal": {
+    "viewport": [
+      1366,
+      768
+    ],
+    "DPR": 1,
+    "raw_log": "work/069-candidate/formal.log",
+    "result": {
+      "version": 3,
+      "map": "journey-v1:fire:ridge:v2",
+      "skill": "li",
+      "practice": false,
+      "direct": 1,
+      "burn": 1,
+      "direct_time": 0.1434999999985103,
+      "art": 4
+    }
+  },
+  "manual_blind_test": "待人工验收"
+}

@@ -2,6 +2,7 @@
 import json
 import uuid
 import shanhe_story
+import sword_cultivation as cultivation
 from copy import deepcopy
 from pathlib import Path
 
@@ -11,6 +12,7 @@ from array_lab import validate_lab_state
 from skill_guide import GUIDE, NODE_GUIDE, describe_build, mind_text
 
 MAPS_V2 = json.loads((Path(__file__).parent / "static/data/journey-maps-v2.json").read_text(encoding="utf-8"))
+D07_LAYOUTS = json.loads((Path(__file__).parent / "static/data/journey-layout-d07.json").read_text(encoding="utf-8"))
 COMBOS = json.loads((Path(__file__).parent / "static/data/sword-combos.json").read_text(encoding="utf-8"))
 
 def trial_layout(trial):
@@ -22,7 +24,16 @@ def trial_layout(trial):
         or (version, combat) not in {(1, 1), (2, 2), (2, 3)}
     ):
         raise ValueError("未知试炼版本，请保留存档并联系维护者")
-    return MAPS_V2[trial["realm_id"]+":"+trial["map_id"]] if version == 2 else None
+    revision = trial.get("layout_revision")
+    if revision is not None and (revision != "d07" or version != 2 or combat != 3 or trial.get("breakthrough")):
+        raise ValueError("未知地图修订，请保留存档并联系维护者")
+    if version != 2:
+        return None
+    key = trial["realm_id"] + ":" + trial["map_id"]
+    base = MAPS_V2[key]
+    if revision == "d07" and trial["map_id"] == "ridge" and key not in D07_LAYOUTS:
+        raise ValueError("缺少新版高径地图，请保留存档并联系维护者")
+    return {**base, **D07_LAYOUTS.get(key, {})} if revision == "d07" else base
 
 
 PALACES = [
@@ -146,11 +157,15 @@ def validate_build(state):
         selected = [p for p in slots if p is not None]
         if len(set(selected)) != len(selected):
             raise ValueError("同宫不能在同类栏重复出战")
+    if cultivation.KEY in state:
+        cultivation.validate(state, CONFIG["ranks"][state["rank"]]["capacity"])
     return state
 
 
 def compile_journey(state):
     validate_build(state)
+    if cultivation.KEY in state:
+        return cultivation.compile_build(state, CONFIG["ranks"][state["rank"]]["capacity"])
     connected, inactive = [], {}
     for n in NODES:
         if state["nodes"][n["id"]] is None:
@@ -203,13 +218,17 @@ def xp(bead, amount):
 def response(state, revision, receipt=None, replayed=False):
     if state["active_trial"]:
         trial_layout(state["active_trial"])
-    return {"state": state, "revision": revision, "compiled": compile_journey(state), "receipt": receipt, "replayed": replayed,
+    public_state = {key: value for key, value in state.items() if key != "cultivation_archive"}
+    return {"state": public_state, "revision": revision, "compiled": compile_journey(state), "receipt": receipt, "replayed": replayed,
             "trial_compiled": state["active_trial"]["compiled"] if state["active_trial"] else None,
             "guide": guide_view(state)}
 
 
 def guide_view(state):
     compiled = state["active_trial"]["compiled"] if state["active_trial"] else compile_journey(state)
+    if cultivation.KEY in state:
+        return {"saved": {"skills": compiled["skills"], "minds": [], "used": compiled["used"],
+                          "capacity": compiled["capacity"]}, "catalog": {}}
     catalog = {}
     for p in GUIDE:
         sample = deepcopy(state)
@@ -226,16 +245,25 @@ def guide_view(state):
     return {"saved": describe_build(compiled), "catalog": catalog}
 
 
-def preview_build(slot, revision, nodes, loadout):
+def preview_build(slot, revision, nodes, loadout, sword_build=None):
     state, current = read_journey(slot)
     if revision != current:
         raise ValueError("其他窗口已更新，请保留草稿并重新核对")
     if state["active_trial"]:
         raise ValueError("挑战中构筑冻结")
-    if unification_required(slot):
-        raise ValueError("请先完成合档")
     state = deepcopy(state)
-    state["nodes"], state["loadout"] = deepcopy(nodes), deepcopy(loadout)
+    if sword_build is not None:
+        if cultivation.KEY not in state:
+            if cultivation_migration_preview(slot)["required"]:
+                raise ValueError("请先升级此存档的培养规则")
+            cultivation.initialize(state, new_bead)
+        state[cultivation.KEY] = cultivation.make_draft(state, sword_build)
+    else:
+        if cultivation.KEY in state:
+            raise ValueError("请使用新版剑槽构筑")
+        if unification_required(slot):
+            raise ValueError("请先完成合档")
+        state["nodes"], state["loadout"] = deepcopy(nodes), deepcopy(loadout)
     compiled = compile_journey(state)
     return {"revision": current, "compiled": compiled, "guide": guide_view(state)}
 
@@ -252,6 +280,11 @@ def preview_sword_practice(slot, revision, payload):
         raise ValueError("其他窗口已更新，请保留草稿并重新核对")
     if state["active_trial"] or unification_required(slot):
         raise ValueError("请先结束挑战并完成合档")
+    if cultivation.KEY in payload:
+        preview = preview_build(slot, revision, None, None, payload[cultivation.KEY])
+        return {"revision": current, "compiled": preview["compiled"], "borrowed": False}
+    if cultivation.KEY in state:
+        raise ValueError("请使用新版剑诀试招")
     recipe_id = payload.get("recipe_id")
     if recipe_id is None:
         compiled = preview_build(slot, revision, payload.get("nodes"), payload.get("loadout"))["compiled"]
@@ -398,6 +431,102 @@ def _source_row(db, table, slot):
     return db.execute(f"SELECT state_json, revision FROM {table} WHERE slot=?", (slot,)).fetchone() if exists else None
 
 
+def _cultivation_sources(db, slot):
+    formal = _source_row(db, "journey_saves", slot)
+    unified = db.execute("SELECT 1 FROM journey_unifications WHERE slot=?", (slot,)).fetchone()
+    legacy = _source_row(db, "game_saves", slot) if not unified else None
+    lab = _source_row(db, "array_lab_saves", slot) if not unified else None
+    return {"journey": formal, "legacy": legacy, "lab": lab}
+
+
+def _previous_import(db, slot):
+    table = db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='journey_migrations'").fetchone()
+    row = db.execute("SELECT receipt_json FROM journey_migrations WHERE slot=?", (slot,)).fetchone() if table else None
+    return json.loads(row["receipt_json"]) if row else {}
+
+
+def _source_beads(source, old, already_imported):
+    if source == "legacy":
+        beads = old["inventory"] + [bead for group in old["cultivation"].values() for bead in group if bead]
+        return [bead for bead in beads if bead["id"] not in already_imported]
+    return old.get("beads", [])
+
+
+def cultivation_migration_preview(slot):
+    db = get_db()
+    sources = _cultivation_sources(db, slot)
+    states = {key: json.loads(row["state_json"]) for key, row in sources.items() if row is not None}
+    required = bool(states and cultivation.KEY not in states.get("journey", {}))
+    already_imported = {item["source_id"] for item in _previous_import(db, slot).get("converted", [])}
+    count = sum(len(_source_beads(key, state, already_imported)) for key, state in states.items())
+    if not required and "journey" in states:
+        count = len(cultivation.beads_for(states["journey"]))
+    return {"required": required, "ends_trial": required and any(state.get("active_trial") for state in states.values()),
+            "revisions": {key: row["revision"] if row is not None else None for key, row in sources.items()},
+            "bead_count": count,
+            "preserves": ["灵珠与历史词条", "师门训练", "修为与已结算奖励", "关卡进度与外观"]}
+
+
+def read_cultivation(slot):
+    state, revision = read_journey(slot)
+    preview = cultivation_migration_preview(slot)
+    if not preview["required"] and cultivation.KEY not in state:
+        cultivation.initialize(state, new_bead)
+    return state, revision, preview
+
+
+def _upgrade_cultivation(db, slot, state, payload):
+    preview = cultivation_migration_preview(slot)
+    revisions = payload.get("revisions")
+    if (not preview["required"] or not isinstance(revisions, dict)
+            or any(value is not None and type(value) is not int for value in revisions.values())
+            or revisions != preview["revisions"]):
+        raise ValueError("档案已被其他窗口更新，请重新预览")
+    sources = _cultivation_sources(db, slot)
+    states = {key: json.loads(row["state_json"]) for key, row in sources.items()
+              if row is not None and key != "journey"}
+    prior = _previous_import(db, slot)
+    pre_archive = {"nodes": deepcopy(state["nodes"]), "loadout": deepcopy(state["loadout"]),
+                   "sources": states, "previous_import": prior,
+                   "ended_trial": deepcopy(state["active_trial"])}
+    records = []
+    already_imported = {item["source_id"] for item in prior.get("converted", [])}
+    for source, old in states.items():
+        for bead in _source_beads(source, old, already_imported):
+            records.append({
+                "id": f"{source}:{bead['id']}", "name": bead["name"], "element": bead["element"],
+                "level": bead["level"], "xp": bead.get("xp", 0), "source": source,
+                "source_level": bead["level"], "source_xp": bead.get("xp", 0),
+                "affixes": deepcopy(bead.get("affixes", [])),
+            })
+        previous = old.get("progress", {})
+        current = state["progress"]
+        for key in ("runs", "victories"):
+            current[key] = max(current[key], previous.get(key, 0))
+        old_spirit = old.get("player", {}).get("spirit", previous.get("spirit", 0))
+        if source != "legacy" or not already_imported:
+            current["spirit"] = max(current["spirit"], old_spirit)
+        for realm in CONFIG["realms"]:
+            old_clears = previous.get("clears", {}).get(realm, 0)
+            current["clears"][realm] = max(current["clears"][realm], old_clears)
+            if old_clears and not current["route_clears"][realm+":ridge"]:
+                current["route_clears"][realm+":ridge"] = 1
+
+    state["cultivation_legacy_beads"] = records
+    cultivation.initialize(state, new_bead)
+    state["cultivation_archive"] = pre_archive
+    trial = state["active_trial"]
+    if trial:
+        ended = {"trial_id": trial["id"], "realm_id": trial["realm_id"], "map_id": trial.get("map_id", "ridge"),
+                 "breakthrough": trial.get("breakthrough", False), "outcome": "abandoned", "reason": "cultivation_upgrade",
+                 "spirit": 0, "tickets": 0, "xp_awards": [], "drops": []}
+        db.execute("INSERT OR IGNORE INTO journey_results VALUES(?,?,?)",
+                   (slot, trial["id"], json.dumps(ended, ensure_ascii=False)))
+    state["active_trial"] = None
+    return {"action": "migrate_cultivation", "ended_trial": preview["ends_trial"],
+            "preserved_beads": len(state["beads"]) + len(records)}
+
+
 def _unify_projection(db, slot, old_row, lab_row, journey_row):
     current = normalize_journey(json.loads(journey_row["state_json"])) if journey_row else default_journey()
     before = {"beads": len(current["beads"]), "spirit": current["progress"]["spirit"]}
@@ -457,6 +586,8 @@ def unify_preview(slot):
     old = _source_row(db, "game_saves", slot)
     lab = _source_row(db, "array_lab_saves", slot)
     formal = _source_row(db, "journey_saves", slot)
+    if formal and cultivation.KEY in json.loads(formal["state_json"]):
+        return {"available": False, "migrated": True, "reason": "当前已使用新版培养"}
     if not old and not lab and (not formal or json.loads(formal["state_json"]).get("schema_version") == 2):
         return {"available": False, "migrated": False, "reason": "当前无需合档"}
     _projected, receipt = _unify_projection(db, slot, old, lab, formal)
@@ -470,9 +601,11 @@ def unification_required(slot):
     db = get_db()
     if db.execute("SELECT 1 FROM journey_unifications WHERE slot=?", (slot,)).fetchone():
         return False
+    formal = _source_row(db, "journey_saves", slot)
+    if formal and cultivation.KEY in json.loads(formal["state_json"]):
+        return False
     if _source_row(db, "game_saves", slot) or _source_row(db, "array_lab_saves", slot):
         return True
-    formal = _source_row(db, "journey_saves", slot)
     return bool(formal and json.loads(formal["state_json"]).get("schema_version") != 2)
 
 
@@ -488,6 +621,8 @@ def unify_confirm(slot, revisions):
         old = _source_row(db, "game_saves", slot)
         lab = _source_row(db, "array_lab_saves", slot)
         formal = _source_row(db, "journey_saves", slot)
+        if formal and cultivation.KEY in json.loads(formal["state_json"]):
+            raise ValueError("当前已使用新版培养")
         actual = {"legacy": old["revision"] if old else None, "lab": lab["revision"] if lab else None,
                   "journey": formal["revision"] if formal else None}
         if type(revisions) is not dict or revisions != actual:
@@ -523,12 +658,20 @@ def transition(slot, revision, payload):
     try:
         if slot.startswith("save:") and not db.execute("SELECT 1 FROM save_directory WHERE storage=?", (slot,)).fetchone():
             raise ValueError("征程已被删除，请重新选档")
-        if unification_required(slot):
-            raise ValueError("请先预览并确认单档合并")
         state, current = read_journey(slot)
         action = payload.get("action")
+        new_client = payload.get("cultivation") == 1 or action in ("cultivate", "migrate_cultivation")
+        if new_client and cultivation.KEY not in state and action != "migrate_cultivation":
+            if cultivation_migration_preview(slot)["required"]:
+                raise ValueError("请先升级此存档的培养规则")
+            cultivation.initialize(state, new_bead)
+        if action != "migrate_cultivation" and unification_required(slot):
+            raise ValueError("请先预览并确认单档合并")
+        if cultivation.KEY in state and action == "migrate_cultivation":
+            db.commit()
+            return response(state, current, {"action": "migrate_cultivation"}, True)
         story_actions = {"story_read", "commission", "bounty_accept", "bounty_cancel", "bounty_claim"}
-        if action not in {"build", "start", "checkpoint", "altar", "shortcut", "settle", "abandon", "train", "reset_training", "purchase", "equip_cosmetic"} | story_actions:
+        if action not in {"build", "start", "checkpoint", "altar", "shortcut", "settle", "abandon", "train", "reset_training", "purchase", "equip_cosmetic", "cultivate", "migrate_cultivation"} | story_actions:
             raise ValueError("征程操作无效")
         if action in {"settle", "abandon", "checkpoint", "altar", "shortcut"}:
             trial_id = payload.get("trial_id")
@@ -549,7 +692,14 @@ def transition(slot, revision, payload):
             raise ValueError("其他窗口已更新，请重新读取征程")
         receipt = None
         trial = state["active_trial"]
-        if action in story_actions:
+        if action == "migrate_cultivation":
+            receipt = _upgrade_cultivation(db, slot, state, payload)
+        elif action == "cultivate":
+            if trial:
+                raise ValueError("挑战中构筑冻结，请先结束或放弃")
+            state[cultivation.KEY] = cultivation.make_draft(state, payload.get(cultivation.KEY))
+            validate_build(state)
+        elif action in story_actions:
             receipt = shanhe_story.act(state, action, payload)
         elif action in {"train", "reset_training", "purchase", "equip_cosmetic"}:
             if trial:
@@ -586,6 +736,8 @@ def transition(slot, revision, payload):
                 state["cosmetics"]["equipped"] = key
                 receipt = {"action": "equip_cosmetic", "cosmetic": key}
         elif action == "build":
+            if cultivation.KEY in state:
+                raise ValueError("当前档只支持新版剑槽构筑")
             if trial:
                 raise ValueError("挑战中构筑冻结，请先结束或放弃")
             state["nodes"] = deepcopy(payload.get("nodes"))
@@ -601,11 +753,16 @@ def transition(slot, revision, payload):
             if breakthrough and (state["rank"] != 0 or state["progress"]["spirit"] < 24 or realm != "fire"):
                 raise ValueError("突破需要练气境与24修为，进入离火心劫")
             compiled = compile_journey(state)
-            if not any(compiled["skills"]):
+            if cultivation.KEY in state:
+                if not state[cultivation.KEY]["confirmed"]:
+                    raise ValueError("请先在剑台确认本命剑属性")
+            elif not any(compiled["skills"]):
                 raise ValueError("请先连接并选入至少一个主动宫")
             state["active_trial"] = {"id": "journey-"+uuid.uuid4().hex, "realm_id": realm, "map_id": map_id,
                                      "breakthrough": breakthrough, "rules_version": 1, "combat_version": 3, "map_version": 2, "checkpoint": None, "claimed_altars": [], "opened_shortcuts": [],
                                      "compiled": compiled, "effective_bead_ids": compiled["effective_bead_ids"]}
+            if not breakthrough:
+                state["active_trial"]["layout_revision"] = "d07"
             state["progress"]["runs"] += 1
             if not breakthrough:
                 bounty = state["story"]["bounty"]
@@ -655,9 +812,15 @@ def transition(slot, revision, payload):
                     state["progress"]["spirit"] -= 24
                     receipt["spirit"] = -24
                 elif win:
-                    for bead in state["beads"]:
-                        if bead["id"] in trial["effective_bead_ids"]:
+                    for bead in cultivation.beads_for(state).values():
+                        if bead["id"] in trial["effective_bead_ids"] and bead["level"] <= 3:
                             receipt["xp_awards"].append(xp(bead, 20))
+                    frozen_build = trial["compiled"]
+                    if (frozen_build.get("cultivation_version") == cultivation.VERSION
+                            and frozen_build.get("element_pair") == cultivation.METAL_FIRE):
+                        build = state[cultivation.KEY]
+                        build["victories"] = min(3, build["victories"] + 1)
+                        receipt["cultivation_victories"] = build["victories"]
                     realm = trial["realm_id"]
                     keys = [k for k, v in CATALOG.items() if v["element"] == realm]
                     owned = {b["id"]: b for b in state["beads"]}

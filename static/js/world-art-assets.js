@@ -3,6 +3,8 @@
 (function(root) {
   const realms = ["fire", "wood", "earth", "metal", "water"];
   const kinds = ["guard", "special", "ranged", "boss"];
+  // Large enemy sheets share the connection with the other first-battle assets.
+  const imageTimeoutMs = 15000;
   const required = ["idle", "walk", "windup", "strike", "recover", "hurt", "death",
     "dash_windup","dash_strike","dash_recover","cast_windup","cast_strike","cast_recover",
     "heavy_windup","heavy_strike","heavy_recover"];
@@ -38,14 +40,66 @@
       });
     });
   }
-  class Assets {
-    constructor() { this.status = "idle"; this.images = new Map(); this.failed = new Set(); }
-    async load(fetcher = root.fetch?.bind(root), ImageType = root.Image) {
-      if (this.promise) return this.promise;
-      this.promise = this.loadOnce(fetcher, ImageType);
-      return this.promise;
+  function routeScene(manifest, realm, mapId) {
+    const id = String(mapId);
+    const match = id.match(/^journey-v1:[a-z]+:(ridge|hollow)(?::v2)?$/);
+    const route = match?.[1] || (id === "ridge" || id === "hollow" ? id : null);
+    return route ? manifest?.maps?.[realm + ":" + route] || null : null;
+  }
+
+  function imageSpecs(manifest, realm, mapId) {
+    const specs = new Map();
+    function addBackground(scene) {
+      specs.set(scene.far, [768, 144]);
+      specs.set(scene.mid, [768, 96]);
     }
-    async loadOnce(fetcher, ImageType) {
+    for (const key of realm ? [realm] : realms) {
+      for (const kind of kinds) {
+        const family = manifest.families[key + "-" + kind];
+        const rows = Math.max(...Object.values(family.animations).map(animation => animation.row)) + 1;
+        specs.set(family.src, [family.frameSize[0] * 4, family.frameSize[1] * rows]);
+      }
+      const scene = manifest.realms[key];
+      addBackground(scene);
+      specs.set(scene.tiles, [128, 32]);
+      specs.set(scene.props, [256, 96]);
+    }
+    const scenes = realm ? [routeScene(manifest, realm, mapId)] : Object.values(manifest.maps || {});
+    for (const scene of scenes) if (scene) addBackground(scene);
+    return specs;
+  }
+
+  class Assets {
+    constructor() {
+      this.status = "idle";
+      this.images = new Map();
+      this.failed = new Set();
+      this.requests = new Map();
+      this.manifestRequest = null;
+      this.allRequest = null;
+    }
+
+    // Standalone gallery and benchmark explicitly need all realms.
+    load(fetcher = root.fetch?.bind(root), ImageType = root.Image) {
+      if (!this.allRequest) this.allRequest = this.loadScope(null, null, fetcher, ImageType);
+      return this.allRequest;
+    }
+
+    loadRealm(realm, mapId, fetcher = root.fetch?.bind(root), ImageType = root.Image) {
+      if (!realms.includes(realm)) return Promise.resolve(false);
+      return this.loadScope(realm, mapId, fetcher, ImageType);
+    }
+
+    async loadScope(realm, mapId, fetcher, ImageType) {
+      if (!this.manifestRequest) this.manifestRequest = this.loadManifest(fetcher, ImageType);
+      if (!await this.manifestRequest) return false;
+      const specs = imageSpecs(this.manifest, realm, mapId);
+      await Promise.all([...specs].map(([src, size]) => this.loadImage(src, size, ImageType)));
+      this.status = "ready";
+      return true;
+    }
+
+    async loadManifest(fetcher, ImageType) {
       this.status = "loading";
       try {
         if (!fetcher || !ImageType) throw new Error("No image loader");
@@ -54,39 +108,41 @@
         const manifest = await response.json();
         if (!validManifest(manifest)) throw new Error("Invalid art manifest");
         this.manifest = manifest;
-        const specs = new Map();
-        for (const f of Object.values(manifest.families)) {
-          const rows = Math.max(...Object.values(f.animations).map(a=>a.row))+1;
-          specs.set(f.src, [f.frameSize[0]*4, f.frameSize[1]*rows]);
-        }
-        for (const s of Object.values(manifest.realms)) {
-          specs.set(s.far, [768,144]); specs.set(s.mid,[768,96]);
-          specs.set(s.tiles,[128,32]); specs.set(s.props,[256,96]);
-        }
-        for (const s of Object.values(manifest.maps||{})) {
-          specs.set(s.far,[768,144]); specs.set(s.mid,[768,96]);
-        }
-        await Promise.all([...specs].map(([src,size]) => new Promise(resolve => {
-          const img = new ImageType();
-          let settled = false;
-          const finish = okay => {
-            if (settled) return;
-            settled = true; clearTimeout(timer);
-            if (okay && img.naturalWidth === size[0] && img.naturalHeight === size[1]) this.images.set(src,img);
-            else this.failed.add(src);
-            resolve();
-          };
-          const timer = setTimeout(()=>finish(false),8000);
-          img.onload = () => finish(true); img.onerror = () => finish(false); img.src=src;
-        })));
-        this.status = "ready";
-      } catch (_) { this.status = "failed"; }
-      return this.status === "ready";
+        return true;
+      } catch (_) {
+        this.status = "failed";
+        return false;
+      }
     }
+
+    loadImage(src, size, ImageType) {
+      if (this.requests.has(src)) return this.requests.get(src);
+      const request = new Promise(resolve => {
+        let image, timer, settled = false;
+        const finish = okay => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          if (okay && image.naturalWidth === size[0] && image.naturalHeight === size[1]) this.images.set(src, image);
+          else this.failed.add(src);
+          resolve();
+        };
+        try {
+          image = new ImageType();
+          timer = setTimeout(() => finish(false), imageTimeoutMs);
+          image.onload = () => finish(true);
+          image.onerror = () => finish(false);
+          image.src = src;
+        } catch (_) { finish(false); }
+      });
+      this.requests.set(src, request);
+      return request;
+    }
+
     get(src) { return this.failed.has(src) ? null : this.images.get(src) || null; }
     reject(src) { this.failed.add(src); this.images.delete(src); }
   }
-  const api = { Assets, validManifest, shared: new Assets() };
+  const api = { Assets, validManifest, routeScene, shared: new Assets() };
   root.DaoBladeWorldAssets = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(globalThis);

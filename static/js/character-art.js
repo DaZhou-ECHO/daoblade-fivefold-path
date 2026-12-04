@@ -17,6 +17,13 @@
     if (!Array.isArray(data.weapon.size) || data.weapon.size.length !== 2
         || !data.weapon.size.every(size => Number.isInteger(size) && size > 0 && size <= 128)
         || !point(data.weapon.grip, ...data.weapon.size) || !localAsset(data.weapon.src)) return false;
+    if(data.clips && (typeof data.clips!=="object" || Object.values(data.clips).some(clip =>
+      !clip || !localAsset(clip.src) || !Number.isInteger(clip.frameCount) || clip.frameCount<2 || clip.frameCount>32 || !Number.isFinite(clip.fps) || clip.fps<=0 || clip.fps>30
+      || !Array.isArray(clip.frames) || clip.frames.length!==clip.frameCount
+      || (clip.phaseFrames && (!Array.isArray(clip.phaseFrames) || clip.phaseFrames.length !== 3
+        || clip.phaseFrames.some(count => !Number.isInteger(count) || count < 1)
+        || clip.phaseFrames.reduce((a,b)=>a+b,0) !== clip.frameCount))
+      || clip.frames.some(f=>!point(f.hand,64,96)||!Number.isFinite(f.weaponAngle)))))return false;
     return ["idle", "run"].every(key => {
       const action = data.animations[key];
       return action && localAsset(action.src) && Number.isInteger(action.frameCount)
@@ -69,7 +76,57 @@
     return keys.at(-1)[1];
   }
 
+  // 固定脚底，利用身体重心和同一握剑点的角度表现不同发力方式。
+  const castPoses = {
+    sword_ultimate: {lean:[-.12,.19], blade:[0,Math.PI / 2]},
+  };
+  function thrustPose(phase, progress, resting) {
+    const t = clamp01(progress);
+    if (phase === "windup") return {lean:-.43 * t, weaponAngle:resting + .38 * t};
+    if (phase === "release") return {lean:.49, weaponAngle:Math.PI / 2};
+    return {lean:keyframe(t, [[0,.49],[.45,-.13],[1,0]]),
+      weaponAngle:keyframe(t, [[0,Math.PI / 2],[.45,.86],[1,resting]])};
+  }
+
+  function retreatPose(phase, progress, resting) {
+    const t = clamp01(progress);
+    if (phase === "windup") return {lean:keyframe(t, [[0,0],[.3,-.24],[1,-.38]]),
+      weaponAngle:keyframe(t, [[0,resting],[.55,-.8],[1,-.95]])};
+    if (phase === "release") return {lean:.26, weaponAngle:2.32};
+    return {lean:keyframe(t, [[0,.26],[.36,.12],[1,0]]),
+      weaponAngle:keyframe(t, [[0,2.32],[.4,2.82],[1,resting]])};
+  }
+
+  function thrustGrip(pose, hand = [48,53], foot = [32,90]) {
+    const dx = hand[0] - foot[0], dy = hand[1] - 66;
+    return [dx * Math.cos(pose.lean) - dy * Math.sin(pose.lean),
+      66 - foot[1] + dx * Math.sin(pose.lean) + dy * Math.cos(pose.lean)];
+  }
+
+  function cultivationPose(state, base) {
+    if (state.skill_id === "metal_thrust" && state.skill_phase) {
+      return {...base, action:"qi", imageKey:"idle", index:0, rig:true,
+        ...thrustPose(state.skill_phase, state.skill_progress, base.weaponAngle)};
+    }
+    if (state.skill_id === "retreat_slash" && state.skill_phase) {
+      return {...base, action:"qi", imageKey:"idle", index:0, rig:true,
+        ...retreatPose(state.skill_phase, state.skill_progress, base.weaponAngle)};
+    }
+    const pose = castPoses[state.skill_id];
+    if (!pose || !state.skill_phase) return null;
+    const pair = (name, resting) => {
+      const [gather, strike] = pose[name];
+      const points = state.skill_phase === "windup" ? [resting, gather]
+        : state.skill_phase === "release" ? [strike, strike] : [strike, resting];
+      return keyframe(state.skill_progress, [[0, points[0]], [1, points[1]]]);
+    };
+    return { ...base, action:"qi", imageKey:"idle", index:0, rig:true,
+      lean:pair("lean", 0), weaponAngle:pair("blade", base.weaponAngle) };
+  }
+
   function combatPose(state, action, base) {
+    const skill = cultivationPose(state, base);
+    if (skill) return skill;
     let lean = 0, angle = base.weaponAngle;
     if (action === "slash") {
       const progress = state.progress;
@@ -131,7 +188,7 @@
       ctx.strokeStyle = state.feedback.block_flash ? "#fff0a5" : color;
       ctx.lineWidth = state.feedback.block_flash ? 5 : 2;
       ctx.beginPath(); ctx.arc(hx, hy, 32, -1.3, 1.3); ctx.stroke();
-    } else if (frame.action === "qi") {
+    } else if (frame.action === "qi" && !state.skill_phase) {
       ctx.lineWidth = 2;
       ctx.beginPath(); ctx.arc(hx + 16, hy, 16 + (1 - state.progress) * .25 * 25, 0, Math.PI * 2); ctx.stroke();
       if (state.skill_id) {
@@ -139,6 +196,54 @@
         for (let i = 0; i < 3; i += 1) ctx.fillRect(hx + 12 + i * 3, hy - 27 + i * 7, 18 - i * 3, 2);
       }
     }
+  }
+
+  const qingfengPaths={
+    zhaoxi:[[0,-2],[34,-4],[59,0],[29,3],[1,2]],
+    huilan:[[-8,5],[10,-9],[41,-10],[58,-2],[36,4],[8,6]],
+    qifeng:[[-3,15],[9,12],[35,-5],[46,-22],[30,-12],[16,-2]],
+    luoyue:[[-8,-29],[10,-23],[44,-6],[67,9],[43,9],[13,-7]],
+  };
+
+  function drawQingfengTrail(ctx,state,frame,footX,footY,regions) {
+    const sword=state.normal_sword, [ ,start,end]=sword.boundaries;
+    const t=(state.progress-start)/(end-start);
+    if (state.phase!=="active") {
+      const warm=sword.finisher && (state.phase==="windup" && state.progress>=start*.78 ||
+        state.phase==="recovery" && state.progress<end+.12);
+      if (!warm) return;
+      ctx.save();
+      ctx.translate(frame.hand[0]-footX,frame.hand[1]-footY);
+      ctx.rotate(frame.weaponAngle);
+      ctx.fillStyle="#d87942";ctx.fillRect(1,-36,2,12);ctx.fillRect(-3,-42,2,3);
+      ctx.fillStyle="#ffe4a3";ctx.fillRect(0,-39,1,21);
+      ctx.restore();
+      return;
+    }
+
+    ctx.save();
+    const x=frame.hand[0]-footX,y=frame.hand[1]-footY;
+    if(regions?.length) {
+      const [worldX,worldY]=state.anchor.foot;
+      ctx.beginPath();
+      for(const band of regions){
+        const origin=state.facing*(band.origin-worldX), from=Math.min(origin-3,x-10);
+        ctx.rect(from,band.top-worldY,origin+band.reach-from,band.bottom-band.top);
+      }
+      ctx.clip();
+    }
+    ctx.translate(x,y);
+    ctx.globalAlpha*=.85-.27*t;
+    ctx.fillStyle="#dcb879";
+    const points=qingfengPaths[sword.id];
+    if (sword.id==="qifeng" && t<.5)ctx.translate(2,10);
+    if (sword.id==="luoyue" && t>=.5)ctx.translate(0,9);
+    ctx.beginPath();
+    points.forEach(([x1,y1],i)=>i?ctx.lineTo(x1,y1):ctx.moveTo(x1,y1));
+    ctx.closePath();ctx.fill();
+    ctx.strokeStyle="#fff5d8";ctx.lineWidth=sword.finisher?3:2;
+    ctx.beginPath();ctx.moveTo(...points[1]);ctx.lineTo(...points[2]);ctx.lineTo(...points[3]);ctx.stroke();
+    ctx.restore();
   }
 
   const COSMETICS = Object.freeze({
@@ -165,6 +270,58 @@
       if (id === "frost") {ctx.fillStyle="#e5f9ff";ctx.fillRect(3,25,3,3);ctx.fillRect(14,21,3,3);}
     } finally {ctx.restore();}
     return true;
+  }
+
+  // 显示帧只读取真实动作阶段，前摇两姿态共享同一个前摇时段。
+  function phaseBoundaries(state) {
+    if (state?.normal_sword) return state.normal_sword.boundaries;
+    const config = root.DaoBladeController?.config;
+    return [0, config?.windup ?? .18, config?.activeEnd ?? .78, 1];
+  }
+
+  function clipIndex(state, clip) {
+    if (clip.phaseFrames) {
+      const phase = ["windup", "active", "recovery"].indexOf(state.phase);
+      if (phase >= 0) {
+        const boundaries = phaseBoundaries(state);
+        const fraction = (state.progress - boundaries[phase]) / (boundaries[phase+1] - boundaries[phase]);
+        const count = clip.phaseFrames[phase];
+        const start = clip.phaseFrames.slice(0,phase).reduce((a,b)=>a+b,0);
+        return start + Math.min(count-1, Math.max(0, Math.floor(fraction*count)));
+      }
+    }
+    if (state.action_id === "block") return Math.floor(state.animation_time * clip.fps) % clip.frameCount;
+    if (state.action_id === "slash" && clip.frameCount >= 4) {
+      const windup = root.DaoBladeController?.config.windup ?? .18;
+      if (state.phase === "windup") return state.progress < windup / 2 ? 0 : 1;
+      if (state.phase === "active") return 2;
+      if (state.phase === "recovery") return clip.frameCount - 1;
+    }
+    return Math.min(clip.frameCount - 1, Math.max(0, Math.floor(state.progress * clip.frameCount)));
+  }
+
+  // 预览逐帧使用选帧规则的反向映射，而非用fps猜测动作进度。
+  function previewTime(action, index, clip) {
+    if (clip.phaseFrames) {
+      const match=/^qingfeng([1-4]|Lunge)/.exec(action);
+      const form=match && root.DaoBladeController?.qingfeng.forms[match[1]==="Lunge"?0:Number(match[1])-1];
+      const duration=form && form.windup+form.active+form.recovery;
+      const boundaries=form?[0,form.windup/duration,(form.windup+form.active)/duration,1]:phaseBoundaries();
+      let offset = 0;
+      for (const [phase, count] of clip.phaseFrames.entries()) {
+        if (index < offset + count) {
+          return boundaries[phase] + (boundaries[phase+1]-boundaries[phase])*(index-offset+.5)/count;
+        }
+        offset += count;
+      }
+    }
+    if (action === "block" || action === "parry") return (index + .01) / clip.fps;
+    if ((action.startsWith("slash") || action === "counter") && clip.frameCount >= 4) {
+      const cfg = root.DaoBladeController?.config;
+      return [0, (cfg?.windup ?? .18) / 2 + 1e-6,
+        (cfg?.windup ?? .18) + 1e-6, (cfg?.activeEnd ?? .78) + 1e-6][Math.min(3, index)];
+    }
+    return (index + .01) / clip.frameCount;
   }
 
   class Renderer {
@@ -209,6 +366,12 @@
         })));
       this.manifest = manifest;
       this.images = Object.fromEntries(images);
+      // 可选动作图独立加载：单张失败只回退该动作，不丢失待机/跑步。
+      await Promise.all(Object.entries(manifest.clips||{}).map(([key,clip]) => new Promise(resolve=>{
+        const image=new ImageType();
+        image.onload=()=>{if(image.naturalWidth===clip.frameCount*64&&image.naturalHeight===96)this.images['clip:'+key]=image;resolve();};
+        image.onerror=()=>resolve();image.src=clip.src;
+      })));
       this.status = "ready";
       return true;
     }
@@ -220,6 +383,34 @@
     frameFromState(state) {
       if (this.status !== "ready" || state?.version !== 1) return null;
       const action = state.action_id;
+      const li = action === "qi" && state.skill_phase && state.sword_pose === "li";
+      const legacy = li ? "li" : action === "slash" ? (state.counter ? "counter" : "slash" + state.combo)
+        : action === "block" && state.feedback.block_flash ? "parry" : action;
+      let styled = null;
+      if (state.gold_action && !state.counter && !state.sword_pose) {
+        if (action === "slash") styled = state.action_variant === "front_follow" ? "goldLunge" : "goldSlash" + state.combo;
+        if (action === "dash") styled = state.action_variant === "back" ? "goldDashBack" : "goldDashFront";
+        if (action === "qi" && state.action_variant === "back_follow") styled = "goldRecoilQi";
+      }
+      const sword=state.normal_sword;
+      let key=styled && this.images['clip:' + styled] ? styled : legacy;
+      if (sword) {
+        const base=state.action_variant==="front_follow"?"qingfengLunge":"qingfeng"+sword.stage;
+        const returning=sword.returning && state.phase==="recovery" ? base+"Return" : base;
+        key=[returning,base,sword.stage===4?"goldSlash3":key,legacy].find(name=>this.images["clip:"+name]);
+      }
+      const clip=this.manifest.clips?.[key];
+      // 只有带离火阶段的独立施放能选离火帧，其他八宫与派生沿用原姿态。
+      if (clip && this.images['clip:' + key] && (!state.sword_pose || (li && clip.frameCount === 4))) {
+        const index = li
+          ? (state.skill_phase === "windup" ? Number(state.skill_progress >= .45)
+            : state.skill_phase === "release" ? 2 : 3)
+          : clipIndex(state, clip);
+        if(sword?.from_ready && state.phase==="windup" && index===0 && this.images["clip:qingfeng1"])
+          return {action,index:0,...this.manifest.clips.qingfeng1.frames[0],imageKey:"clip:qingfeng1",
+            rig:false,rootX:0,rootY:0,rootAngle:0};
+        return {action,index,...clip.frames[index],imageKey:'clip:'+key,rig:false,rootX:0,rootY:state.feedback.death_drop,rootAngle:0};
+      }
       if (!["idle", "run"].includes(action)) {
         return { ...combatPose(state, action, this.manifest.animations.idle.frames[0]), legs: airborneLegs(state) };
       }
@@ -229,11 +420,11 @@
       return { action, index, ...animation.frames[index] };
     }
 
-    draw(ctx, player, color = "#b6dbe6", cosmetic = "plain") {
-      return this.drawState(ctx, actions?.createActionState(player), color, cosmetic);
+    draw(ctx, player, color = "#b6dbe6", cosmetic = "plain", options = {}) {
+      return this.drawState(ctx, actions?.createActionState(player), color, cosmetic, options);
     }
 
-    drawState(ctx, state, color = "#b6dbe6", cosmetic = "plain") {
+    drawState(ctx, state, color = "#b6dbe6", cosmetic = "plain", options = {}) {
       const frame = this.frameFromState(state);
       if (!frame || typeof ctx.drawImage !== "function") return false;
       const [footX, footY] = this.manifest.foot;
@@ -241,11 +432,11 @@
       ctx.save();
       try {
         ctx.imageSmoothingEnabled = false;
-        if (state.feedback.flicker) ctx.globalAlpha = .38;
+        if (state.feedback.flicker && !options.ghost) ctx.globalAlpha = .38;
         ctx.translate(Math.round(state.anchor.foot[0]), Math.round(state.anchor.foot[1]));
         ctx.scale(state.facing, 1);
         ctx.fillStyle = "rgba(0,0,0,.3)";
-        ctx.fillRect(-19, state.feedback.death_drop - 2, 38, 4);
+        if(!options.ghost)ctx.fillRect(-19, state.feedback.death_drop - 2, 38, 4);
         if (frame.action === "death") {
           ctx.translate(frame.rootX, frame.rootY);
           ctx.rotate(frame.rootAngle);
@@ -274,7 +465,28 @@
           const hx = frame.hand[0] - 2, hy = frame.hand[1] - 2;
           ctx.drawImage(image, frame.index * 64 + hx, hy, 4, 4,
             hx - footX, hy - footY, 4, 4);
-          drawEffects(ctx, state, frame, COSMETICS[cosmetic]?.color||color);
+          if(!options.ghost) {
+            if(state.normal_sword){
+              if(options.trails!==false)drawQingfengTrail(ctx,state,frame,footX,footY,options.swordRegions);
+            }else if(state.gold_action && frame.action==="slash" && !state.sword_pose && !state.counter){
+              if(state.phase==="active" && options.trails!==false){
+                const [ ,start,end]=phaseBoundaries();
+                const progress=(state.progress-start)/(end-start);
+                const hx=frame.hand[0]-footX,hy=frame.hand[1]-footY;
+                ctx.save();
+                ctx.translate(hx,hy);ctx.rotate(frame.weaponAngle-Math.PI/2);
+                const drawn=options.fx?.sprite(ctx,"sword-slash-metal",progress,18,0,1,state.combo===3?.70:.48);
+                if(!drawn) {
+                  ctx.fillStyle="#cda965";ctx.beginPath();ctx.moveTo(8,6);ctx.lineTo(43,-5);
+                  ctx.lineTo(state.combo===3?74:57,-3);ctx.lineTo(39,3);ctx.closePath();ctx.fill();
+                  ctx.fillStyle="#fff5d8";ctx.fillRect(18,0,state.combo===3?45:32,2);
+                }
+                ctx.restore();
+              }
+            }else if (frame.action !== "slash" || options.trails !== false) {
+              drawEffects(ctx,state,frame,state.gold_action&&state.action_variant==="back_follow"?"#fff0bb":COSMETICS[cosmetic]?.color||color);
+            }
+          }
         } finally { ctx.restore(); }
       } catch (_) {
         this.status = "failed";
@@ -287,7 +499,8 @@
     }
   }
 
-  const api = { Renderer, validManifest, selectAction, COSMETICS, DEFEAT_DURATION, renderer: new Renderer() };
+  const api = { Renderer, validManifest, selectAction, clipIndex, previewTime, thrustPose, retreatPose, thrustGrip,
+    COSMETICS, DEFEAT_DURATION, renderer: new Renderer() };
   root.DaoBladeCharacterArt = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof globalThis !== "undefined" ? globalThis : window);

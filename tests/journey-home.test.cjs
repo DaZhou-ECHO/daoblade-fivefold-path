@@ -123,5 +123,12 @@ test('044 十境路线卡分别直达对应正式地图，挑战中只提供恢�
   assert.match(h.node('atlas-routes').innerHTML,/八宫构筑未保存/);
   h.data.dirty=false;h.data.migrationRequired=true;h.api.update(h.data);
   assert.equal(h.node('atlas-unify').hidden,false);
+  assert.equal(h.node('home-unify').disabled,false);
+  h.api.update({...h.data,busy:true});
+  assert.equal(h.node('atlas-unify').disabled,true);
+  assert.equal(h.node('home-unify').disabled,true);
+  h.api.update(h.data);
+  assert.equal(h.node('atlas-unify').disabled,false);
+  assert.equal(h.node('home-unify').disabled,false);
   assert.match(h.node('atlas-routes').innerHTML,/单档合并/);
 });
