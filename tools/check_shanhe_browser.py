@@ -481,7 +481,11 @@ SCRIPT = (
 def fail_test_images():
     from flask import request, Response
     path = request.path
-    action_image = path == '/static/sprites/player/combat/slash1.png'
+    # Fault the ordinary first cut for legacy, Gold/Fire, and Qingfeng profiles.
+    action_image = path in {
+        '/static/sprites/player/combat/' + name + '.png'
+        for name in ('slash1', 'goldSlash1', 'qingfeng1', 'qingfeng1Return')
+    }
     effect_image = path.startswith('/static/sprites/effects/') and path.endswith('.png')
     referer = parse_qs(urlsplit(request.referrer or '').query)
     if (app.config['TESTING'] and screen == 'world-scope' and referer.get('worldFault') == ['1']

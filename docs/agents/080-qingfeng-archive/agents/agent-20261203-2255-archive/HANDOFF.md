@@ -9,7 +9,7 @@
 ## 当前现场
 
 - 工作分支 work/080-qingfeng-archive 从 aa5db53 开始。5003 属于 079。根工作树 076 有熔锋草稿。
-- 远端 develop 从 9fed224 核查。PR 和远端检查以 GitHub 实际状态为准。
+- 远端 develop 从 9fed224 核查。[归档 PR #11](https://github.com/DaZhou-ECHO/daoblade-fivefold-path/pull/11) 保留完整提交。使用 PR 的最终合并状态和 CI 判定是否已进入 develop。
 
 ## 验证与接续
 

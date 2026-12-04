@@ -83,9 +83,11 @@ async function DaoBladeAssets063(h, mode) {
   if (mode === 'fault') {
     const bad = resources().filter(entry => entry.status === 503);
     check(bad.some(entry => effect.test(entry.path)), 'effects actually returned HTTP 503');
-    check(bad.some(entry => entry.path.endsWith('/slash1.png')), 'slash1 actually returned HTTP 503');
+    const firstClip = g.qingfeng ? 'qingfeng1' : g.goldAction ? 'goldSlash1' : 'slash1';
+    check(bad.some(entry => entry.path.endsWith('/' + firstClip + '.png')),
+      firstClip + ' actually returned HTTP 503');
     check(g.fx.status === 'failed' && g.characterArt.status === 'ready', 'missing atlases and optional clip use isolated fallback');
-    check(!g.characterArt.images['clip:slash1'], 'failed clip unavailable');
+    check(!g.characterArt.images['clip:' + firstClip], 'failed active first cut unavailable');
     const enemy = g.enemies[0], hp = enemy.hp;
     g.player.invuln = 20;
     g.player.x = 550;

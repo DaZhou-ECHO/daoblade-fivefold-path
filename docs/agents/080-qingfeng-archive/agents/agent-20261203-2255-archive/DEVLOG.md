@@ -12,3 +12,9 @@
 - 确认旧档预览失败与档案同步期间按钮可点击有关，统一村落和山河图禁用规则，补充回归。
 - 全量 Node、Python、美术和文档检查通过，Chrome 旧档、新档、D07 正式四式、两种触控和 feedback 均通过。
 - 下一步将候选推送到 GitHub，核对 PR 的 CI。
+
+## 2026-12-04 12:02 Asia/Shanghai · 远端 CI 与缺图探针
+
+- e9634f0 已推送并开 PR #11。首次 CI 的 feedback 步骤通过，缺图步骤失败。
+- 更新测试夹具覆盖首式的实际候选图。真实缺图仍出招和造成伤害，重进同局恢复，本机 Chrome asset-recovery、fallback、readability 通过。
+- 重新推送，用 PR 上该提交的 GitHub Actions 结果决定合并。
