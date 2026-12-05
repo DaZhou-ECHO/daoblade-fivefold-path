@@ -371,3 +371,31 @@ def test_085_frozen_v1_and_shared_frontend_fixture(app, client):
     assert restored["trial_compiled"]["skills"][0]["id"] == "fire_brand"
     assert restored["trial_compiled"]["skills"][0]["burn_duration"] == 3
     assert restored["compiled"]["gold_fire_basic_profile"] == cultivation.BASIC_PROFILE
+
+
+def test_087_frozen_previous_basics_and_current_catalog(app, client):
+    previous = cultivation.basic_skill("retreat_slash")
+    current = cultivation.basic_skill("retreat_slash", ember=True)
+    changed = {key for key, value in current.items() if value != previous[key]}
+    assert changed == {"advance_time", "advance_distance"}
+    assert (previous["advance_time"], previous["advance_distance"]) == (.10, 58)
+    assert (current["advance_time"], current["advance_distance"]) == (.125, 96)
+    assert cultivation.basic_skill("sword_ultimate", ember=True) == cultivation.basic_skill("sword_ultimate")
+    initial = client.get("/api/journey?cultivation=1").get_json()
+    catalog = initial["config"][cultivation.KEY]["gold_fire_basics"]
+    assert next(item for item in catalog if item["id"] == "retreat_slash") == current
+    initial = post(client, initial, "cultivate", cultivation_v2=draft(initial["state"]))
+    started = post(client, initial, "start", realm_id="fire")
+    assert started["trial_compiled"]["gold_fire_basic_revision"] == cultivation.BASIC_REVISION
+    with app.app_context():
+        db = get_db()
+        state, _ = journey.read_journey("local")
+        capacity = journey.CONFIG["ranks"][state["rank"]]["capacity"]
+        old = cultivation.compile_build(state, capacity, ember=False)
+        state["active_trial"]["compiled"] = old
+        db.execute("UPDATE journey_saves SET state_json=? WHERE slot='local'", (json.dumps(state),))
+        db.commit()
+    restored = client.get("/api/journey?cultivation=1").get_json()
+    assert restored["trial_compiled"] == old
+    assert "gold_fire_basic_revision" not in old
+    assert restored["compiled"]["gold_fire_basic_revision"] == cultivation.BASIC_REVISION

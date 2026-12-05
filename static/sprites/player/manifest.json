@@ -2035,6 +2035,107 @@
         2,
         2
       ]
+    },
+    "swallowThrust087": {
+      "src": "/static/sprites/player/combat/swallowThrust087.png",
+      "frameCount": 6,
+      "fps": 20,
+      "frames": [
+        {
+          "hand": [
+            36,
+            43
+          ],
+          "weaponAngle": 0.53
+        },
+        {
+          "hand": [
+            47,
+            47
+          ],
+          "weaponAngle": 1.24
+        },
+        {
+          "hand": [
+            59,
+            54
+          ],
+          "weaponAngle": 1.6
+        },
+        {
+          "hand": [
+            60,
+            56
+          ],
+          "weaponAngle": 1.7
+        },
+        {
+          "hand": [
+            52,
+            58
+          ],
+          "weaponAngle": 1.99
+        },
+        {
+          "hand": [
+            46,
+            53
+          ],
+          "weaponAngle": 1.2
+        }
+      ],
+      "phaseFrames": [
+        2,
+        2,
+        2
+      ]
+    },
+    "swallowRetreat087": {
+      "src": "/static/sprites/player/combat/swallowRetreat087.png",
+      "frameCount": 5,
+      "fps": 20,
+      "frames": [
+        {
+          "hand": [
+            44,
+            43
+          ],
+          "weaponAngle": 0.78
+        },
+        {
+          "hand": [
+            43,
+            38
+          ],
+          "weaponAngle": 0.9
+        },
+        {
+          "hand": [
+            39,
+            35
+          ],
+          "weaponAngle": 0.66
+        },
+        {
+          "hand": [
+            40,
+            42
+          ],
+          "weaponAngle": 0.55
+        },
+        {
+          "hand": [
+            43,
+            43
+          ],
+          "weaponAngle": 0.28
+        }
+      ],
+      "phaseFrames": [
+        1,
+        2,
+        2
+      ]
     }
   }
 }

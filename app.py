@@ -375,6 +375,11 @@ def create_app(test_config: dict | None = None, instance_path: str | None = None
                 if not journey.uses_new_basics():
                     cultivation_config = {key: value for key, value in cultivation_config.items()
                                           if not key.startswith("gold_fire_basic") and key != "gold_fire_advanced_slam"}
+                if journey.uses_ember_motion():
+                    cultivation_config = {**cultivation_config,
+                                          "gold_fire_basic_revision": journey.cultivation.BASIC_REVISION,
+                                          "gold_fire_basics": [journey.cultivation.basic_skill(key, ember=True)
+                                                               for key in journey.cultivation.SKILLS]}
                 config = {**journey.CONFIG, journey.cultivation.KEY: cultivation_config}
                 return jsonify(**journey.response(state, revision), config=config,
                                owner_id=user["id"] if user else None, migration_required=False,

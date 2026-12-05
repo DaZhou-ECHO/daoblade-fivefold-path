@@ -6,6 +6,7 @@
 
 | 任务ID | 任务目标 | 状态 | 当前接续Agent | 分支/基线 | 最新交接链接 | 依赖或阻塞 |
 |---|---|---|---|---|---|---|
+| 087-ember-motion | 附刃火焰、三招特效与单前闪 | 待验收 | agent-20261205-1834-sync | work/087-ember-motion / 0fe52bf | [交接](087-ember-motion/agents/agent-20261205-1834-sync/HANDOFF.md) | 自动回归通过，VS Code 验收入口见交接 |
 | 086-local-vscode-final | 080–085 整合与 VS Code 本地部署 | 已完成 | agent-20261205-1311-deploy | local/vscode-final / bfae7c4 | [交接](086-local-vscode-final/agents/agent-20261205-1311-deploy/HANDOFF.md) | VS Code 与 5000 已验证，远端未变更 |
 | 085-gold-fire-basics | 金火四层淬刃、坠剑、折步 | 待验收 | agent-20261205-1235-basics | work/085-gold-fire-basics / bfae7c4 | [交接](085-gold-fire-basics/agents/agent-20261205-1235-basics/HANDOFF.md) | 本地 4 条回执和模拟触控通过，真人与远端 CI 待验 |
 | 084-gold-fire-readability | 共用技能提示、命中可视与全身动作 | 待验收 | agent-20261204-1233-gold-read、agent-20261204-1542-review | work/084-gold-fire-readability / 7d3d0e0 | [实施交接](084-gold-fire-readability/agents/agent-20261204-1233-gold-read/HANDOFF.md) · [阶段审查](084-gold-fire-readability/PROJECT_PHASE_AUDIT_AND_DEPTH_REVIEW.md) | 两条正式路线与回执复验通过，尚未发布，真人待验 |

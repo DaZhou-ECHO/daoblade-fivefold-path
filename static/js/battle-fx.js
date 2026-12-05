@@ -61,7 +61,7 @@
       });
       return this.pending;
     }
-    push(e){
+    push(e, ember = false){
       if(!e||typeof e.battle_id!=='string'||!Number.isInteger(e.sequence))return;
       if(e.sequence<=(this.seen.get(e.battle_id)||0))return;this.seen.set(e.battle_id,e.sequence);
       if(this.seen.size>16)this.seen.delete(this.seen.keys().next().value);
@@ -70,7 +70,7 @@
       const element = e.outcome === 'wood_fire_finish' || e.skill_variant==="leap_slam" && e.phase==="fire" ? 'fire'
         : e.outcome==="gold_metal"||e.outcome==="gold_finisher" ? "metal"
         : ['metal','wood','water','fire','earth'].includes(e.element) ? e.element : 'metal';
-      const key=(e.type==='player_parried'?'parry':'hit-spark')+'-'+element;
+      const key=(e.type==='player_parried'?'parry':'hit-spark')+'-'+(ember && quench ? "fire" : element);
       if(!this.images[key]&&!quench)return;
       this.items.push({key,at:this.time,x:e.position[0],y:e.position[1],duration:e.type==="player_parried"?.32:.22,quench});
       if(this.items.length>48)this.items.shift();

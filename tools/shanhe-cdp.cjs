@@ -159,7 +159,7 @@ async function connect(debuggerUrl){
    fs.writeFileSync(require('node:path').join(require('node:path').dirname(shot),'079-'+item.name+'.png'),Buffer.from(item.png.split(',')[1],'base64'));
  }
  const basicsShots=await evaluate('window.__cultivation085Shots||[]');
- for(const item of basicsShots) if(/^(forge-[1-4]|slam-(rise|dive|impact|fire)|swallow-(thrust|retreat|follow))(-zoom)?$/.test(item.name)
+ for(const item of basicsShots) if(/^(forge-([1-4]|ignite|idle)|slam-(rise|dive|impact|fire)|swallow-(thrust|retreat|follow))(-zoom)?$/.test(item.name)
    && item.png.startsWith('data:image/png;base64,'))
   fs.writeFileSync(require('node:path').join(require('node:path').dirname(shot),'085-'+item.name+'.png'),Buffer.from(item.png.split(',')[1],'base64'));
  const img=await call('Page.captureScreenshot',{format:'png'});fs.writeFileSync(shot,Buffer.from(img.data,'base64'));page.close();console.log(JSON.stringify({title,metrics,compositor}));process.exit(title==='PASS_048'?0:1);

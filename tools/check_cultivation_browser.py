@@ -20,7 +20,7 @@ class Quiet(WSGIRequestHandler):
         pass
 
 
-def check(output, older, viewport=(1366, 768), touch=False, mixed=False, basics=False):
+def check(output, older, viewport=(1366, 768), touch=False, mixed=False, basics=False, ember=False):
     # Set the path before importing app.py because the module also creates an app.
     # Chrome descendants can briefly hold their disposable cache on Windows.
     with tempfile.TemporaryDirectory(prefix="daoblade-071-", ignore_cleanup_errors=True) as folder:
@@ -31,7 +31,8 @@ def check(output, older, viewport=(1366, 768), touch=False, mixed=False, basics=
         from database import get_db
 
         app = create_app({"TESTING": True, "SECRET_KEY": "isolated-071-browser",
-                          "DATABASE": str(work / "isolated.sqlite3"), "LEGACY_GOLD_FIRE_FIXTURE": not basics})
+                          "DATABASE": str(work / "isolated.sqlite3"), "LEGACY_GOLD_FIRE_FIXTURE": not basics,
+                          "GOLD_FIRE_085_FIXTURE": not ember})
         if older:
             with app.app_context():
                 journey.transition("local", 0, {"action": "start", "realm_id": "fire"})
@@ -84,6 +85,8 @@ def check(output, older, viewport=(1366, 768), touch=False, mixed=False, basics=
                     url = f"http://127.0.0.1:{server.server_port}/"
                     if basics:
                         url += "?basics=touch" if touch else "?basics=routes"
+                        if ember:
+                            url += "&ember=1"
                     elif touch:
                         url += "?screen=cultivation-touch"
                     elif mixed:
@@ -166,6 +169,7 @@ if __name__ == "__main__":
     parser.add_argument("--touch", action="store_true", help="run the isolated four-slot multi-touch checks")
     parser.add_argument("--mixed-routes", action="store_true", help="run fresh desktop progression with both fire routes")
     parser.add_argument("--basics", action="store_true", help="run the 085 build and replay both formal routes")
+    parser.add_argument("--087", dest="ember", action="store_true", help="run current ember-motion combat")
     args = parser.parse_args()
     destination = ROOT / "work/cultivation-071"
     destination.mkdir(parents=True, exist_ok=True)
@@ -173,8 +177,12 @@ if __name__ == "__main__":
     run = Path(tempfile.mkdtemp(prefix="run-", dir=destination))
     print(f"Chrome evidence: {run}", flush=True)
     if args.touch:
-        check(run / "touch-portrait.png", False, viewport=(390, 844), touch=True, basics=args.basics)
-        check(run / "touch-landscape.png", False, viewport=(844, 390), touch=True, basics=args.basics)
+        check(run / "touch-portrait.png", False, viewport=(390, 844), touch=True,
+              basics=args.basics or args.ember, ember=args.ember)
+        check(run / "touch-landscape.png", False, viewport=(844, 390), touch=True,
+              basics=args.basics or args.ember, ember=args.ember)
+    elif args.ember:
+        check(run / "087-two-routes.png", False, basics=True, ember=True)
     elif args.basics:
         check(run / "085-two-routes.png", False, basics=True)
     elif args.mixed_routes:

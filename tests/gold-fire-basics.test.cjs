@@ -5,13 +5,18 @@ const loadGame = require("./helpers/load-game.cjs");
 const fixture = require("./helpers/journey-builds.json")[0];
 const skills = require("./helpers/gold-basics-build.json");
 
-function make(order = skills) {
+const visuals = require("../static/js/gold-fire-basics.js");
+function make(order = skills, ember = false) {
+  const compiledSkills = structuredClone(order);
+  if (ember) Object.assign(compiledSkills.find(skill=>skill?.mechanic==="swallow_return"),
+    {advance_time:.125, advance_distance:96});
   const g = loadGame([], null, 71).createSwordPractice({
     ...structuredClone(fixture), cultivation_version:1, element_pair:["metal","fire"],
     normal_sword_profile:"qingfeng_v1", action_profile:"gold_fire_v1",
     sword_guard_profile:"sword_guard_v1", gold_fire_skill_profile:"gold_fire_skills_v1",
     gold_fire_basic_profile:"gold_fire_basics_v2", combo:null, minds:[],
-    skills:structuredClone(order), bead_stats:{}, palace_stats:{},
+    ...(ember && {gold_fire_basic_revision:"ember_motion_v1"}),
+    skills:compiledSkills, bead_stats:{}, palace_stats:{},
   });
   g.stats.qiRegen=0;
   g.stats.qiMax=g.player.qi=100;
@@ -271,4 +276,49 @@ test("085 missing landing cancels both slam stages",()=>{
   assert.equal(facts(events,"slam_land").length,0);
   assert.equal(facts(events,"slam_fire").length,0);
   assert.equal(g.player.basicAction,null);
+});
+
+test("087 gold edge persists independently of rendering and unbuffed fourth warms up and fades",()=>{
+  const {g,events}=make(skills,true);
+  g.performAction("dao");
+  advance(g,.13);
+  assert.equal(visuals.bladeVfx(g).kind,"ignite");
+  advance(g,.25);
+  assert.equal(visuals.bladeVfx(g).kind,"forge");
+  assert.equal(g.forgedEdge.remaining,4);
+  const before=JSON.stringify([g.forgedEdge,events]);
+  for(let i=0;i<8;i++) visuals.bladeVfx(g);
+  assert.equal(JSON.stringify([g.forgedEdge,events]),before);
+  advance(g,8);
+  assert.equal(visuals.bladeVfx(g),null);
+  for (const delay of [.22,.24,.32]) press(g,"slash",delay);
+  g.performAction("slash");
+  advance(g,.08);
+  assert.equal(visuals.bladeVfx(g),null);
+  advance(g,.10);
+  assert.equal(visuals.bladeVfx(g).kind,"luoyue");
+  advance(g,.18);
+  assert.equal(visuals.bladeVfx(g),null);
+  assert.equal(events.filter(e=>e.type==="enemy_hit").length,0);
+});
+
+test("087 swallow reaches a distant target once while retaining true walls and frozen 085 range",()=>{
+  for(const rate of [30,60,120]) {
+    for(const [ember,wall] of [[true,false],[true,true],[false,false]]) {
+      const {g,events,target}=make(skills,ember);
+      const edge=g.player.x+g.player.w;
+      const enemy=target(edge+155);
+      if(wall)g.platforms.push({id:"test-wall",collision:"solid",x:edge+41,y:g.floorY-100,w:10,h:100});
+      g.performAction("dao3");
+      advance(g,.45,rate);
+      assert.equal(events.filter(e=>e.target_id===enemy.id&&e.type==="enemy_hit").length,ember&&!wall?1:0);
+      assert.equal(Boolean(g.basicRecast),ember&&!wall);
+      if(wall)assert.ok(g.player.x+g.player.w <= edge+41+1e-5);
+    }
+    const {g}=make(skills,true);
+    const start=g.player.x;
+    g.performAction("dao3");
+    advance(g,.35,rate);
+    assert.ok(Math.abs(g.player.x-start-96)<1e-6);
+  }
 });

@@ -169,11 +169,16 @@ def uses_new_basics():
                 and current_app.config.get("LEGACY_GOLD_FIRE_FIXTURE", False))
 
 
+def uses_ember_motion():
+    return uses_new_basics() and not (has_app_context() and current_app.testing
+                                     and current_app.config.get("GOLD_FIRE_085_FIXTURE", False))
+
+
 def compile_journey(state):
     validate_build(state)
     if cultivation.KEY in state:
         return cultivation.compile_build(state, CONFIG["ranks"][state["rank"]]["capacity"],
-                                         basics_v2=uses_new_basics())
+                                         basics_v2=uses_new_basics(), ember=uses_ember_motion())
     connected, inactive = [], {}
     for n in NODES:
         if state["nodes"][n["id"]] is None:

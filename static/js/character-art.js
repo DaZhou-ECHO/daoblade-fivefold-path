@@ -494,6 +494,7 @@
             ctx.rotate(frame.weaponAngle);
             const weapon = this.manifest.weapon;
             if (!drawCosmeticSword(ctx, cosmetic)) ctx.drawImage(this.images.weapon, -weapon.grip[0], -weapon.grip[1]);
+            root.DaoBladeGoldBasics?.paintBlade(ctx, options.bladeVfx);
           } finally { ctx.restore(); }
           // 手指置于剑柄上方，握点与旋转中心始终重合。
           const hx = frame.hand[0] - 2, hy = frame.hand[1] - 2;

@@ -73,6 +73,7 @@ SKILL_RULES = {
 
 
 BASIC_PROFILE = "gold_fire_basics_v2"
+BASIC_REVISION = "ember_motion_v1"
 BASIC_RULES = {
     "metal_thrust": dict(
         name="炉火缠锋", mechanic="forge_edge", damage=0, cost=12, cooldown=10,
@@ -99,12 +100,14 @@ BASIC_RULES = {
 }
 
 
-def basic_skill(skill_id, enhancement=None, victories=0):
+def basic_skill(skill_id, enhancement=None, victories=0, *, ember=False):
     if skill_id == "sword_ultimate":
         return v1_skill({"id": skill_id, **SKILLS[skill_id]})
     base = SKILLS[skill_id]
     skill = {"id": skill_id, "type": base["type"], "element": base["element"],
              "required_wins": base["required_wins"], **BASIC_RULES[skill_id]}
+    if ember and skill_id == "retreat_slash":
+        skill.update(advance_time=.125, advance_distance=96)
     if victories >= 2:
         if skill_id == "metal_thrust":
             skill["reach_bonus"] += 10 if enhancement == "long" else 0
@@ -237,7 +240,7 @@ def bead_traits(key, bead):
             "set_id": SETS_BY_BEAD.get(key), "affixes": affixes}
 
 
-def compile_build(state, capacity, *, skill_v1=True, basics_v2=True):
+def compile_build(state, capacity, *, skill_v1=True, basics_v2=True, ember=True):
     validate(state, capacity)
     build = state[KEY]
     pair = [build["primary"], build["secondary"]]
@@ -289,8 +292,10 @@ def compile_build(state, capacity, *, skill_v1=True, basics_v2=True):
     use_v1_skills(compiled)
     if basics_v2 and compiled.get("action_profile") == "gold_fire_v1":
         compiled["gold_fire_basic_profile"] = BASIC_PROFILE
+        if ember:
+            compiled["gold_fire_basic_revision"] = BASIC_REVISION
         compiled["skills"] = [
-            basic_skill(skill["id"], build["enhancement"], build["victories"]) if skill else None
+            basic_skill(skill["id"], build["enhancement"], build["victories"], ember=ember) if skill else None
             for skill in compiled["skills"]
         ]
     return compiled

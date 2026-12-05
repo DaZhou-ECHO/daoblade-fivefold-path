@@ -12,7 +12,8 @@ function fixture(options={}) {
   const {createSwordPractice}=load();
   const game=createSwordPractice({...structuredClone(build),cultivation_version:1,
     element_pair:["metal","fire"],action_profile:"gold_fire_v1",normal_sword_profile:"qingfeng_v1",
-    ...(options.legacy ? {} : {sword_guard_profile:"sword_guard_v1"}),skills:[null,null,null,null]},null);
+    ...(options.ember && {gold_fire_basic_profile:"gold_fire_basics_v2",
+      gold_fire_basic_revision:"ember_motion_v1"}), ...(options.legacy ? {} : {sword_guard_profile:"sword_guard_v1"}),skills:[null,null,null,null]},null);
   game.stats.qiRegen=0;
   game.player.qi=30;
   game.enemies=[];
@@ -243,4 +244,49 @@ test("legacy K still holds and the three new body clips render with weapon grip 
   const stagger={...p,animTime:.10,guardAction:{kind:"stagger",duration:.24,facing:1,started:0}};
   game.drawPlayerCanvas(ctx,stagger);
   game.drawPlayerCanvas(ctx,{...stagger,hp:0});
+});
+
+test("087 heavy guard buffers a direction-locked front dash and rejects the former rear action",()=>{
+  for (const rate of [30,60,120]) {
+    const {game,p,events}=fixture({ember:true});
+    defend(game,.10);strike(game,{heavy:true});
+    tap(game,"KeyC");
+    assert.equal(p.guardAction.frontDash,undefined);
+    game.performAction("dash_back");
+    assert.equal(game.lastActionResult.reason,"disabled");
+    const charges=p.dashCharges;
+    game.keys.add("left");
+    tap(game,"ShiftLeft");
+    game.keys.delete("left");
+    game.keys.add("right");
+    step(game,.168,rate);
+    assert.equal(p.dashCharges,charges);
+    step(game,.003,rate);
+    assert.equal(p.dashKind,"front");
+    assert.equal(p.dashDirection,-1);
+    assert.equal(p.dashCharges,charges-1);
+    assert.equal(events.filter(e=>e.action_id==="dash_front").length,1);
+  }
+});
+
+test("087 guard clears queued front dash on focus loss and matching pointer cancellation",()=>{
+  for(const clear of ["focus","touch"]) {
+    const {game,p}=fixture({ember:true});
+    defend(game,.10);strike(game,{heavy:true});
+    const charges=p.dashCharges;
+    if(clear==="focus"){
+      game.performAction("dash");
+      game.clearInput();
+    } else {
+      game.touchPointers.set(42,{action:"dash",button:{}});
+      game.performAction("dash",42);
+      game.touchPointers.set(43,{action:"dash",button:{}});
+      game.endTouchPointer(43,true);
+      assert.equal(p.guardAction.frontDash.pointerId,42);
+      game.endTouchPointer(42,true);
+    }
+    step(game,.25);
+    assert.equal(p.dashCharges,charges);
+    assert.equal(p.guardAction,null);
+  }
 });

@@ -6,6 +6,7 @@
   const foot = p => p.y + p.h;
   const center = p => p.x + p.w / 2;
   const mode = g => g.lab?.gold_fire_basic_profile === profile;
+  const ember = g => mode(g) && g.lab.gold_fire_basic_revision === "ember_motion_v1";
   const timeReached = (g, deadline) => g.elapsed + EPS >= deadline;
 
   function detail(g, action, outcome, extra = {}) {
@@ -145,7 +146,8 @@
       a.travel += Math.abs(previousX - p.x);
       if (p.vx === 0 && Math.abs(previousX - p.x) < EPS && !a.hit) a.blocked = true;
       if (a.phase === "advance") thrust(g, a);
-      else if (Math.abs(previousX - p.x) > EPS && (!a.ghostAt || g.elapsed >= a.ghostAt + .028)) {
+      if ((a.phase === "retreat" || ember(g)) && Math.abs(previousX - p.x) > EPS &&
+          (!a.ghostAt || g.elapsed >= a.ghostAt + .028)) {
         a.ghostAt = g.elapsed;
         const pose = root.DaoBladeActions?.createActionState(p,view(g));
         (g.basicGhosts ??= []).push({x:previousX, y:p.y, at:g.elapsed,
@@ -302,6 +304,7 @@
     }
     if (s.mechanic === "swallow_return") {
       clip = a.phase === "retreat" || a.phase === "brake" ? "swallowRetreat" : "swallowThrust";
+      if (ember(g)) clip += "087";
       if (a.phase === "advance") [stage,progress] = ["release",age / s.advance_time];
       if (a.phase === "retreat") [stage,progress] = ["release",age / s.retreat_time];
       if (a.phase === "brake") [stage,progress] = ["recovery",age / s.brake];
@@ -322,6 +325,46 @@
       ...(returning && {recastSlot:token.slot})} : null;
   }
 
+  function bladeVfx(g) {
+    const p = g.player;
+    if (!ember(g) || p.hp <= 0) return null;
+    const forge = g.forgedEdge;
+    const strike = p.slash > 0 ? p.qingfengStrike : null;
+    const stocked = forge?.remaining > 0 && g.elapsed < forge.expiresAt;
+    const age = p.slashDuration - p.slash;
+    const finisher = strike?.stage === 4 && age >= .11 && age < .33;
+    const ignition = stocked && g.elapsed - (forge.expiresAt - forge.skill.duration) < .20;
+    if (finisher) {
+      const strength = Math.max(0, Math.min(1, (age - .11) / .035, (.33 - age) / .08));
+      return {kind:"luoyue", strength, time:g.elapsed};
+    }
+    if (stocked || strike?.forgeId)
+      return {kind:ignition ? "ignite" : "forge", strength:ignition ? .88 : .54, time:g.elapsed};
+    return null;
+  }
+
+  // 在握剑点的局部坐标作画。贴刃轮廓属于核心提示，余烬才受粒子开关控制。
+  function paintBlade(ctx, effect, length = 43) {
+    if (!effect?.strength) return;
+    const width = Math.round(3 + 8 * effect.strength);
+    const frame = Math.floor(effect.time * 28);
+    ctx.save();
+    try {
+      ctx.globalAlpha *= Math.min(.96, .50 + effect.strength);
+      for (let y = 8; y < length; y += 3) {
+        const tongue = (y + frame) % 13;
+        const edge = Math.round(width * (.40 + tongue / 20));
+        const bias = tongue < 6 ? -1 : 1;
+        ctx.fillStyle = effect.kind === "luoyue" ? "#fc422c" : "#ed5b26";
+        ctx.fillRect(-edge + bias, -y, edge * 2, 3);
+        ctx.fillStyle = "#ff9d33";
+        ctx.fillRect(-Math.ceil(edge * .65), -y, Math.ceil(edge * 1.3), 3);
+      }
+      ctx.fillStyle = "#fff7db";
+      ctx.fillRect(-1, -length + 1, 2, length - 9);
+    } finally { ctx.restore(); }
+  }
+
   function drawBand(ctx, bands, y, color, height, progress) {
     ctx.fillStyle = color;
     for (const side of bands) for (const band of side) {
@@ -331,6 +374,39 @@
         ctx.fillRect(Math.round(band.origin - (band.face < 0 ? size : 0)),
           Math.round(top), size, Math.max(1, Math.round(bottom - top)));
     }
+  }
+
+  function drawEmberSlam(ctx, wave, time) {
+    const age = time - wave.at;
+    const progress = Math.min(1, .24 + age * 7);
+    ctx.globalAlpha = Math.max(0, 1 - age / .185);
+    drawBand(ctx, wave.metal, wave.y, "#c49d57", 9, progress);
+    drawBand(ctx, wave.metal, wave.y - 2, "#fff4d4", 3, progress);
+    if (wave.fired === undefined) {
+      ctx.globalAlpha = .45 + .5 * Math.min(1, age / (wave.due - wave.at));
+      drawBand(ctx, wave.fire, wave.y, "#f68553", 3, 1);
+      return;
+    }
+    const flash = Math.max(0, 1 - (time - wave.fired) / .28);
+    ctx.globalAlpha = flash;
+    drawBand(ctx, wave.fire, wave.y, "#fd7841", 7, 1);
+    ctx.save();
+    ctx.beginPath();
+    for (const side of wave.fire) for (const band of side)
+      ctx.rect(band.origin - (band.face < 0 ? band.reach : 0), band.top, band.reach, band.bottom - band.top);
+    ctx.clip();
+    for (let index = -6; index <= 6; index++) {
+      const x = Math.round(wave.x + index * (13 + 4 * (1 - flash)));
+      const height = Math.round(flash * (17 + (Math.abs(index) * 13) % 34));
+      if (height < 3) continue;
+      ctx.fillStyle = "#e65335";
+      ctx.fillRect(x - 5, wave.y - height + 4, 11, height - 2);
+      ctx.fillStyle = "#ff9e52";
+      ctx.fillRect(x - 2, wave.y - height, 6, height);
+      ctx.fillStyle = "#fff2c6";
+      ctx.fillRect(x, wave.y - Math.ceil(height / 2), 2, Math.ceil(height / 2));
+    }
+    ctx.restore();
   }
 
   function draw(g, ctx, decoration) {
@@ -354,7 +430,9 @@
       ctx.fillRect(6,-1,length-9,2);
       ctx.restore();
     }
-    if (wave) {
+    if (wave && ember(g)) {
+      drawEmberSlam(ctx, wave, g.elapsed);
+    } else if (wave) {
       const age = g.elapsed - wave.at, fired = wave.fired;
       ctx.globalAlpha = Math.max(.14, 1 - age * 4.8);
       drawBand(ctx,wave.metal,wave.y,"#f8e7bc",4,Math.min(1,.25+age*8));
@@ -381,7 +459,7 @@
       }
     }
     const strike=p.qingfengStrike;
-    if (strike?.forgeId && p.slash>0) {
+    if (!ember(g) && strike?.forgeId && p.slash>0) {
       const stage=controller().phase(p);
       ctx.globalAlpha=stage==="active"?.72:.35;
       ctx.save();
@@ -416,6 +494,16 @@
       ctx.globalAlpha=.74;
       drawBand(ctx,[a.blade],handY+3,"#f5edd0",3,.94);
     }
+    if (ember(g) && a?.phase === "retreat" && decoration) {
+      const age = g.elapsed - a.start;
+      const tone = Math.max(0, 1 - age / .105);
+      const base = center(p) + a.face * a.travel;
+      ctx.globalAlpha = tone * .83;
+      ctx.fillStyle = "#e5ccb1";
+      for (let index = 0; index < 4; index++)
+        ctx.fillRect(Math.round(base + a.face * (9 + index * (4 + age * 35))),
+          Math.round(foot(p) - 2 - index - age * index * 27), 3, 2);
+    }
     if (decoration) for (const ghost of g.basicGhosts ?? []) {
       ctx.globalAlpha=(1-(g.elapsed-ghost.at)/.14)*.25;
       if(ghost.pose && g.characterArt?.drawState(ctx,ghost.pose,"#9baec8",g.lab?.cosmetic||"plain",{ghost:true}))continue;
@@ -426,7 +514,7 @@
     ctx.restore();
   }
 
-  const api = {mode, recast, begin, beforePhysics, afterPhysics, tick, updateEnemy, cancel, follow, latch, view, cue, draw};
+  const api = {mode, ember, recast, begin, beforePhysics, afterPhysics, tick, updateEnemy, cancel, follow, latch, view, cue, draw, bladeVfx, paintBlade};
   root.DaoBladeGoldBasics = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(globalThis);

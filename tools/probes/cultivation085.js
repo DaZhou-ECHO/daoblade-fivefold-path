@@ -1,7 +1,9 @@
 // Run from cultivation071's real guest/sword-tree entry against an isolated database.
 async function checkCultivation085({$,check,until,click,read,choose,request,journey,proof}) {
-  const touch=new URLSearchParams(location.search).get("basics")==="touch";
+  const query=new URLSearchParams(location.search);
+  const touch=query.get("basics")==="touch", ember=query.has("ember");
   const state=await read();
+  check((state.compiled.gold_fire_basic_revision==="ember_motion_v1")===ember,"087 revision mismatch");
   check(state.compiled.gold_fire_basic_profile==="gold_fire_basics_v2","085 compile missing");
   for (const name of ["炉火缠锋","旋锋震炉","惊鸿折锋"])
     check($("cultivation-tree").textContent.includes(name),"missing card "+name);
@@ -19,6 +21,10 @@ async function checkCultivation085({$,check,until,click,read,choose,request,jour
     await until(async()=>(await read()).compiled.skills[0]?.mechanic==="swallow_return","touch swapped slot");
     await DaoBladeJourneyUI.startMap("fire","ridge");
     const game=await until(()=>activeGame?.journey && activeGame,"touch formal game");
+    if(ember) {
+      check(game.frontDashOnly,"new trial must disable rear dodge");
+      check(document.querySelector('[data-touch="dash_back"]').hidden,"rear dodge must be hidden");
+    }
     const target=game.enemies[0];
     game.updateFireEnemy=()=>{};
     target.x=game.player.x+85;
@@ -68,12 +74,25 @@ async function checkCultivation085({$,check,until,click,read,choose,request,jour
       pick();
       wait(()=>g.player.basicAction,id+" started");
       if(index===0){
-        wait(()=>g.forgedEdge && !g.player.basicAction,"forge applied");
+        wait(()=>g.forgedEdge,"forge applied");
+        if(ember){
+          check(DaoBladeGoldBasics.bladeVfx(g)?.kind==="ignite","forge ignition");
+          shot(g,"forge-ignite");
+        }
+        wait(()=>!g.player.basicAction,"forge recovery");
+        if(ember){
+          step(26);
+          check(DaoBladeGoldBasics.bladeVfx(g)?.kind==="forge","persistent blade");
+          const originalParticles=feedback.particles;
+          try {feedback.particles=false;shot(g,"forge-idle");}
+          finally {feedback.particles=originalParticles;}
+        }
         for(let stage=1;stage<=4;stage++){
           wait(()=>!g.player.slash,"slash recovery");
           g.performAction("slash");
           wait(()=>g.player.qingfengStrike?.forgeId,"forge "+stage);
           check(g.player.qingfengStrike.stage===stage,"forge qingfeng "+stage);
+          if(ember && stage===4) check(DaoBladeGoldBasics.bladeVfx(g)?.kind==="luoyue","finisher blade");
           shot(g,"forge-"+stage);
         }
         check(events.filter(e=>e.outcome==="forge_spent").length===4,"forge four iterations");

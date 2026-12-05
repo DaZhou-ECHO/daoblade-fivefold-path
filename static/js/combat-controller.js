@@ -193,6 +193,7 @@
   }
   function permit(p,action){
     if(p.hp<=0)return {status:"rejected",reason:"dead"};
+    if(action==="dash_back" && p.frontDashOnly)return {status:"rejected",reason:"disabled"};
     if(p.basicAction)return {status:"buffered",reason:"basic_action"};
     if(p.guardAction)return {status:"rejected",reason:"guard_action"};
     if(action==="block" && p.animTime+EPS < p.guardReadyAt)return {status:"rejected",reason:"guard_cooldown"};
@@ -218,10 +219,20 @@
   const skillActions=["dao","dao2","dao3","ultimate"];
   const order=["dash","dash_back","block",...skillActions.slice().reverse(),"qi","slash"];
   const isSkill=action=>skillActions.includes(action);
-  function enqueue(g,action){
+  function enqueue(g,action,pointerId){
     if(["down","left","right"].includes(action))return;
-    const guard=g.player.guardAction;
+    const p=g.player;
+    if(action==="dash_back" && p.frontDashOnly)return {status:"rejected",reason:"disabled"};
+    const frontDash=p.frontDashOnly && action==="dash"
+      ? {face:Number(g.keys.has("right"))-Number(g.keys.has("left")) || p.face,pointerId} : null;
+    const guard=p.guardAction;
     if(guard){
+      if(guard.kind==="stagger" && frontDash){
+        if(p.dashCharges<=0)return {status:"rejected",reason:"empty"};
+        if(p.hurt>0 || p.hp<=0)return {status:"rejected",reason:"guard_action"};
+        guard.frontDash ??= frontDash;
+        return {status:"buffered",reason:"stagger"};
+      }
       if(guard.kind==="stagger" && action==="dash_back" && g.player.dashCharges>0){
         guard.backstep=true;
         return {status:"buffered",reason:"stagger"};
@@ -253,7 +264,7 @@
       }
     }
     g.intents[key]={action,time:g.elapsed,remaining,ordinary:action==="block"&&state.status!=="accepted",
-      ...(qingfengLink && {qingfengLink})};
+      ...(qingfengLink && {qingfengLink}), ...(frontDash && {frontDash})};
     if(g.combatVersion===3&&action==="dao2"&&g.swordWindow)g.intents[key].remaining=Math.max(.18,g.player.qiCast+.03);
     if(action!=="block"){g.player.guardRecovery=false;g.guardInput=0;if(g.intents.block?.time<g.elapsed-1e-8)delete g.intents.block;}
     return state;
@@ -314,7 +325,7 @@
       // simultaneous requests, rather than unexpectedly executing them after a dash.
       g.intents={};
       if(action==="slash")g.beginSlash(request.qingfengLink);
-      else if(isDash(action))g.dash(action==="dash_back"?"back":"front");
+      else if(isDash(action))g.dash(action==="dash_back"?"back":"front",request.frontDash?.face);
       else if(action==="qi")g.swordQi();
       else g.daoSkill(skillActions.indexOf(action));
       return;

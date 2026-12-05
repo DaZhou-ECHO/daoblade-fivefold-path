@@ -126,7 +126,7 @@
     if (skill.mechanic === "leap_slam") return skill.cost+" 剑意 · 金伤 "+skill.damage+" · 火伤 "+
       (ranked ? config().gold_fire_advanced_slam.fire_damage : skill.fire_damage)+" · 冷却 "+skill.cooldown+" 秒";
     if (skill.mechanic === "swallow_return") return skill.cost+" 剑意 · 突刺伤害 "+skill.damage+
-      " · 命中后可撤 "+skill.retreat_distance+" · 拔锋伤害 ×"+skill.follow_scale.toFixed(2)+" · 冷却 "+skill.cooldown+" 秒";
+      " · 命中后可撤 "+skill.retreat_distance+" · 向前位移上限 "+skill.advance_distance+" · 正面窄刃 "+skill.range+" · 拔锋伤害 ×"+skill.follow_scale.toFixed(2)+" · 冷却 "+skill.cooldown+" 秒";
     const burn = skill.burn_duration && (ranked ? config().fire_brand_advanced_duration : skill.burn_duration);
     return [skill.type === "ultimate" ? "100 剑势" : stats.cost + " 剑意",
       "射程 " + stats.range + " · 基础伤害 " + skill.damage,
@@ -540,7 +540,7 @@
       for (const [value,label] of layouts) control(label,()=>{basicTerrain=value;reset();}).dataset.basicTerrain=value;
     }
     if (!skill && practice.goldAction) {
-      for(const [label,action] of [["前闪","dash"],["后闪","dash_back"],["普攻","slash"]]){
+      for(const [label,action] of [["前闪","dash"],...(practice.frontDashOnly?[]:[["后闪","dash_back"]]),["普攻","slash"]]){
         control(label,()=>{canvas.focus();practice?.performAction(action);});
       }
       const drill=document.createElement("select");
@@ -552,7 +552,7 @@
       drill.onchange=()=>{guardDrill=drill.value;reset();};
       controls.append(drill);
       control("架剑",()=>{canvas.focus();practice?.performAction("block");});
-      $("cultivation-practice-detail").textContent+=" 选格挡对手后点按 "+root.DaoBladeInputLabel("block")+" 单次架剑。近身完美挡可回锋，普通挡重击可按 "+root.DaoBladeInputLabel("dash_back")+" 缓冲后闪。";
+      $("cultivation-practice-detail").textContent+=" 选格挡对手后点按 "+root.DaoBladeInputLabel("block")+" 单次架剑。近身完美挡可回锋，普通挡重击可按 "+root.DaoBladeInputLabel(practice.frontDashOnly?"dash":"dash_back")+(practice.frontDashOnly?" 缓冲前闪。":" 缓冲后闪。");
       const wave=control("剑气 · 可按住蓄力",()=>canvas.focus());
       wave.addEventListener("pointerdown",event=>{
         event.preventDefault();canvas.focus();

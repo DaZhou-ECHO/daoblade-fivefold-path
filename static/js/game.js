@@ -87,7 +87,7 @@ globalThis.DaoBladeInputLabel = action => keyLabel(controls[action]);
 function renderControls() {
   globalThis.DaoBladeScene?.controlsChanged?.();
   $$('[data-control]').forEach(node => { node.textContent = keyLabel(controls[node.dataset.control]); });
-  $("#control-settings").innerHTML = Object.entries(ACTION_LABELS).map(([action, label]) => `<button type="button" class="pixel-button" data-rebind="${action}"><span>${label}</span><kbd>${keyLabel(controls[action])}</kbd></button>`).join("");
+  $("#control-settings").innerHTML = Object.entries(ACTION_LABELS).filter(([action])=>action!=="dash_back" || (activeGame?.goldAction && !activeGame.frontDashOnly)).map(([action, label]) => `<button type="button" class="pixel-button" data-rebind="${action}"><span>${label}</span><kbd>${keyLabel(controls[action])}</kbd></button>`).join("");
   $$('[data-rebind]').forEach(button => button.addEventListener("click", () => {
     if (pendingRebindListener) window.removeEventListener("keydown", pendingRebindListener, true);
     $$('[data-rebind]').forEach(other => other.classList.remove("listening"));
@@ -793,6 +793,7 @@ class BattleGame {
     if(this.journey&&!this.swordPractice&&![[1,1],[2,2],[2,3]].some(([map,combat])=>map===(this.labTrial.map_version??1)&&combat===this.combatVersion))throw new Error("地图/战斗版本不匹配，请保留存档");
     this.combatV2=this.combatVersion>=2;
     this.goldAction = CONTROLLER.usesGoldAction(this.lab, this.combatVersion);
+    this.frontDashOnly = this.goldAction && globalThis.DaoBladeGoldBasics?.ember(this);
     this.qingfeng = CONTROLLER.usesQingfeng(this.lab, this.combatVersion);
     this.swordGuard = CONTROLLER.usesSwordGuard(this.lab, this.combatVersion);
     if (this.swordGuard) this.enemyHitInstances=new WeakSet();
@@ -928,7 +929,7 @@ class BattleGame {
 
   makePlayer() {
     const spawn = this.level.anchors.spawn;
-    return { combatVersion:this.combatVersion,goldAction:this.goldAction,guardBreak:0, x: spawn.x, y: spawn.y - 70, w: 38, h: 70, vx: 0, vy: 0, face: 1, onGround: true, hp: this.stats.hpMax, qi: this.stats.qiMax, invuln: 0, slash: 0, slashDuration: .28, slashCooldown: 0, qiCast: 0, qiCooldown: 0, skillCooldowns: this.cultivation ? [0, 0, 0, 0] : [0, 0], swordQiCost: this.swordQiCost, swordMomentum: 0, momentumAttackId: -1, attackId: 0, combo: 0, lastSlashAt: -10, blocking: false, guardRecovery: false, blockStarted: -10, parryArmed: 0, parryLock: 0, counterWindow: 0, counterAttack: false, blockFlash: 0, dash: 0, dashCooldown: 0, dashDirection: 1, dashCharges:CONTROLLER.gold.dashCharges,
+    return { combatVersion:this.combatVersion,goldAction:this.goldAction,frontDashOnly:this.frontDashOnly,guardBreak:0, x: spawn.x, y: spawn.y - 70, w: 38, h: 70, vx: 0, vy: 0, face: 1, onGround: true, hp: this.stats.hpMax, qi: this.stats.qiMax, invuln: 0, slash: 0, slashDuration: .28, slashCooldown: 0, qiCast: 0, qiCooldown: 0, skillCooldowns: this.cultivation ? [0, 0, 0, 0] : [0, 0], swordQiCost: this.swordQiCost, swordMomentum: 0, momentumAttackId: -1, attackId: 0, combo: 0, lastSlashAt: -10, blocking: false, guardRecovery: false, blockStarted: -10, parryArmed: 0, parryLock: 0, counterWindow: 0, counterAttack: false, blockFlash: 0, dash: 0, dashCooldown: 0, dashDirection: 1, dashCharges:CONTROLLER.gold.dashCharges,
       dashRefill:0, dashDuration:.2, dashKind:null, dashTravelled:0, jumpCount: 0, jumpBuffer: 0, coyote: .1, queuedSlash: 0, hurt: 0, shield: 0, shieldTime: 0, flameBuff: 0, healCooldown: 0, animTime: 0 };
   }
 
@@ -1006,7 +1007,7 @@ class BattleGame {
   handleBattleEvent(event) {
     const direction=event.type==="enemy_hit"?Math.sign(event.position[0]-this.player.x-this.player.w/2)||this.player.face:-this.player.face;
     const effect=this.presentation?.push(event,direction);
-    if(feedback.particles!==false)this.fx?.push(event);
+    if(feedback.particles!==false)this.fx?.push(event, this.frontDashOnly);
     if(effect?.stop)this.hitStop=Math.max(this.hitStop,Math.min(.06,effect.stop));
     if (event.type === "battle_ended") battleAudio?.stop();
     else playBattleSound(event);
@@ -1033,7 +1034,10 @@ class BattleGame {
     this.touchPointers.clear(); this.keyboardKeys.clear(); this.keys.clear();
     for (const [id, { button }] of pointers) this.releaseTouchCapture(button, id);
     const guard=this.player.guardAction;
-    if (guard) delete guard.backstep;
+    if (guard) {
+      delete guard.backstep;
+      delete guard.frontDash;
+    }
     this.player.guardRecovery = false; this.player.blocking = guard?.kind==="ready"; this.player.parryArmed = 0; this.player.queuedSlash = 0; this.player.jumpBuffer = 0;
   }
 
@@ -1047,6 +1051,11 @@ class BattleGame {
     if (!pointer) return;
     this.touchPointers.delete(id);
     const { action, button } = pointer;
+    if (cancelled && action==="dash" && this.frontDashOnly) {
+      const guard=this.player.guardAction;
+      if (guard?.frontDash?.pointerId===id) delete guard.frontDash;
+      if (this.intents.dash?.frontDash?.pointerId===id) delete this.intents.dash;
+    }
     if (!this.keyboardKeys.has(action) && ![...this.touchPointers.values()].some(item => item.action === action)) this.keys.delete(action);
     if (this.combatV2 && action === "jump" && !this.keys.has("jump") && !this.player.basicAction) CONTROLLER.releaseJump(this.player);
     if(this.combatVersion===3&&action==="qi"&&!this.keys.has("qi")){
@@ -1071,11 +1080,12 @@ class BattleGame {
   keyDown(event) {
     if (!this.swordPractice && document.querySelector("dialog[open]")?.open) return;
     const action = actionForCode(event.code);
+    if (action==="dash_back" && this.frontDashOnly) return;
     if (action) event.preventDefault();
     if (event.repeat) return;
     if (action === "pause") return this.setPause(!this.pause);
     if (this.finished || this.pause || this.labPending || this.labError || !action) return;
-    if (((this.swordGuard && action==="block") || (action==="ultimate" && globalThis.DaoBladeSword.usesV1(this)) ||
+    if (((this.frontDashOnly && action==="dash") || (this.swordGuard && action==="block") || (action==="ultimate" && globalThis.DaoBladeSword.usesV1(this)) ||
         (CONTROLLER.skillActions.includes(action) && globalThis.DaoBladeGoldBasics?.mode(this)))
         && this.keys.has(action)) return;
     this.keyboardKeys.add(action);
@@ -1094,7 +1104,7 @@ class BattleGame {
     if (!this.swordGuard && action === "block" && !this.keys.has("block")) { this.player.blocking = false; this.player.guardRecovery = false; this.guardInput = 0; }
   }
 
-  performAction(action) {
+  performAction(action, pointerId) {
     if (this.disposed || this.finished || this.pause || this.labPending || this.labError) return;
     if(this.combatV2){
       if(action==="ultimate" && globalThis.DaoBladeSword.requestRecall(this)) return;
@@ -1102,7 +1112,7 @@ class BattleGame {
       if(action==="interact"){if(!this.swordPractice)this.interactWorld();return;}
       if(this.combatVersion===3&&action==="qi"){this.pressSwordInput();return;}
       if(action==="jump"&&!this.player.guardAction&&this.keys.has("down")&&CONTROLLER.drop(this.player,this.platforms))return;
-      this.lastActionResult=CONTROLLER.enqueue(this,action);
+      this.lastActionResult=CONTROLLER.enqueue(this,action,pointerId);
       return;
     }
     if(["slash","qi","block","dash"].includes(action))this.skillInput=null;
@@ -1118,21 +1128,22 @@ class BattleGame {
 
   bindTouch() {
     $$('[data-touch]').forEach(button => {
-      if(button.dataset.touch==="dash_back") button.hidden=!this.goldAction;
+      if(button.dataset.touch==="dash_back") button.hidden=!this.goldAction || this.frontDashOnly;
       if(button.dataset.touch==="dash") button.textContent=this.goldAction?"前闪":"闪";
       button.onpointerdown = event => {
         event.preventDefault();
         const action = button.dataset.touch;
+        if(action==="dash_back" && this.frontDashOnly)return;
         if (this.finished || this.disposed || this.pause || this.labPending || this.labError || (event.button !== undefined && event.button !== 0)) return;
         this.endTouchPointer(event.pointerId,true);
         this.touchPointers.set(event.pointerId, { action, button });
         try { button.setPointerCapture?.(event.pointerId); }
         catch (_) { /* 显式捕获不可用时由窗口pointerup/cancel兜底。 */ }
-        if (((this.swordGuard && action==="block") || (action==="ultimate" && globalThis.DaoBladeSword.usesV1(this)) ||
+        if (((this.frontDashOnly && action==="dash") || (this.swordGuard && action==="block") || (action==="ultimate" && globalThis.DaoBladeSword.usesV1(this)) ||
         (CONTROLLER.skillActions.includes(action) && globalThis.DaoBladeGoldBasics?.mode(this)))
             && this.keys.has(action)) return;
         this.keys.add(action);
-        this.performAction(action);
+        this.performAction(action,event.pointerId);
       };
       button.onpointerup = button.onpointercancel = button.onlostpointercapture = event => this.endTouchPointer(event.pointerId,event.type!=="pointerup");
     });
@@ -1268,17 +1279,19 @@ class BattleGame {
 
   tryGuardBackstep() {
     const p=this.player, action=p.guardAction;
-    if (action?.kind!=="stagger" || !action.backstep || p.hp<=0 || p.hurt>0 || p.dashCharges<=0 ||
+    if (action?.kind!=="stagger" || !(this.frontDashOnly ? action.frontDash : action.backstep) || p.hp<=0 || p.hurt>0 || p.dashCharges<=0 ||
         p.animTime-action.started<2*CONTROLLER.swordGuard.retreatStep-1e-8) return;
     p.guardAction=null;
     p.face=action.facing;
-    this.dash("back");
+    if(this.frontDashOnly) this.dash("front", action.frontDash.face);
+    else this.dash("back");
   }
 
-  dash(kind = "front") {
+  dash(kind = "front", face) {
     const p = this.player;
     if(this.combatV2&&CONTROLLER.permit(p,kind==="back"?"dash_back":"dash").status!=="accepted")return;
     if(this.goldAction){
+      if(this.frontDashOnly) p.face=face ?? (Number(this.keys.has("right"))-Number(this.keys.has("left")) || p.face);
       if(p.dashCharges===CONTROLLER.gold.dashCharges)p.dashRefill=CONTROLLER.gold.dashRecovery;
       p.dashCharges--;
       p.blocking=false; p.parryArmed=0; p.slash=0; p.queuedSlash=0; p.lastSlashAt=-10;
@@ -1319,11 +1332,11 @@ class BattleGame {
 
   pressSwordInput() {
     const p=this.player;
-    if(this.goldAction && p.dashFollowAllowed && p.dash>0 && p.dashKind==="back" && p.dash<=CONTROLLER.gold.prebuffer+1e-8) {
+    if(!this.frontDashOnly && this.goldAction && p.dashFollowAllowed && p.dash>0 && p.dashKind==="back" && p.dash<=CONTROLLER.gold.prebuffer+1e-8) {
       this.goldQiRequest ??= {released:false};
       return;
     }
-    const follow=this.goldAction && this.goldFollow?.kind==="back" ? this.goldFollow : null;
+    const follow=!this.frontDashOnly && this.goldAction && this.goldFollow?.kind==="back" ? this.goldFollow : null;
     globalThis.DaoBladeSword.charge(this,follow);
     if(this.swordCharge && follow) this.goldFollow=null;
   }
@@ -1336,7 +1349,7 @@ class BattleGame {
   beginBufferedGoldQi() {
     const pending = this.goldQiRequest;
     this.goldQiRequest=null;
-    if (this.goldFollow?.kind!=="back") return;
+    if (this.frontDashOnly || this.goldFollow?.kind!=="back") return;
     this.pressSwordInput();
     if(pending.released) this.releaseSwordInput();
   }
@@ -1589,7 +1602,7 @@ class BattleGame {
     if (this.swordGuard) this.tryGuardBackstep();
     const guard=p.guardAction;
     // Complete the actual retreat before the existing dash takes control of movement.
-    const toBackstep=guard?.kind==="stagger" && guard.backstep && !p.hurt
+    const toBackstep=guard?.kind==="stagger" && (this.frontDashOnly ? guard.frontDash : guard.backstep) && !p.hurt
       ? guard.started+2*CONTROLLER.swordGuard.retreatStep-p.animTime : 0;
     if (toBackstep>1e-8 && toBackstep<dt-1e-8) {
       this.update(toBackstep);
@@ -2316,6 +2329,7 @@ class BattleGame {
     if(this.combatV2)this.intents={};
     this.goldFollow=null; this.goldQiRequest=null; this.goldShot=null;
     CONTROLLER.clearQingfengChain(this); p.qingfengStrike=null;
+    if(p.guardAction?.frontDash) delete p.guardAction.frontDash;
     p.hurt = Math.max(.2,p.guardBreak||0); p.queuedSlash = 0; p.jumpBuffer = 0; p.slash = 0; p.dash = 0; p.qiCast = 0; p.blocking = false; p.skillGuard = 0; p.skillParry = false;
     if(this.swordArray || this.swordCast?.array) globalThis.DaoBladeSword.cancel(this,false,"hurt");
     if(globalThis.DaoBladeGoldBasics?.mode(this)) globalThis.DaoBladeGoldBasics.cancel(this,"hurt");
@@ -2540,7 +2554,7 @@ class BattleGame {
       slot:i=>touch ? "点本槽" : "再按 "+globalThis.DaoBladeKeyLabel(i),
       slash:touch ? "点普攻" : globalThis.DaoBladeInputLabel("slash"),
       recall:touch?"点「收」":"再按 "+globalThis.DaoBladeKeyLabel(3),
-      defend:[controls.block,controls.dash,controls.dash_back].map(keyLabel).join("/"),
+      defend:[controls.block,controls.dash,...(this.frontDashOnly?[]:[controls.dash_back])].map(keyLabel).join("/"),
     });
   }
 
@@ -2794,7 +2808,7 @@ class BattleGame {
     if (kind==="ready") return "架剑 · 普通挡耗12 / 重击20";
     if (kind==="light") return this.guardNotice;
     if (kind==="riposte") return "回锋";
-    if (kind==="stagger") return "重挡收势 · "+globalThis.DaoBladeInputLabel("dash_back")+" 可缓冲后闪";
+    if (kind==="stagger") return "重挡收势 · "+globalThis.DaoBladeInputLabel(this.frontDashOnly?"dash":"dash_back")+(this.frontDashOnly?" 可缓冲前闪":" 可缓冲后闪");
     if (kind==="miss") return "架空收势";
     const cooldown=p.guardReadyAt-p.animTime;
     if (cooldown>1e-8) return "格挡冷却 "+(Math.ceil(cooldown*10)/10).toFixed(1)+"s";
@@ -2807,10 +2821,11 @@ class BattleGame {
     const actionState = globalThis.DaoBladeActions?.createActionState(p, skillView);
     if(feedback.particles!==false&&!this.goldAction)this.fx?.drawAction(ctx,actionState,this.stats.primary);
     const trails=feedback.particles!==false;
+    const bladeVfx=p === this.player ? globalThis.DaoBladeGoldBasics?.bladeVfx(this) : null;
     const swordRegions=trails && actionState?.normal_sword && actionState.phase==="active"
       ? CONTROLLER.swordRegions(p,this.platforms) : null;
     if (actionState && this.characterArt?.drawState(ctx,actionState,elementColor(this.stats.primary),
-        this.lab?.cosmetic||"plain",{trails,fx:this.fx,swordRegions})) {
+        this.lab?.cosmetic||"plain",{trails,fx:this.fx,swordRegions,bladeVfx})) {
       const x = Math.round(p.x), y = Math.round(p.y);
       if (p.shield > 0) {
         ctx.strokeStyle = "#dfad4c"; ctx.lineWidth = 3;
@@ -2832,7 +2847,7 @@ class BattleGame {
         this.drawPlayerCanvas(ctx, { ...p, x: -p.w / 2, y: -p.h, face: 1, vx: 0 });
       } finally { ctx.restore(); }
     } else {
-      this.drawPlayerCanvas(ctx, p, actionState);
+      this.drawPlayerCanvas(ctx, p, actionState, bladeVfx);
       if(p.qingfengStrike && !this.qingfengGuide)this.drawQingfengReach(ctx,false);
     }
   }
@@ -2875,7 +2890,14 @@ class BattleGame {
     ctx.restore();
   }
 
-  drawPlayerCanvas(ctx, p, actionState) {
+  drawPlayerCanvas(ctx, p, actionState, bladeVfx) {
+    const paintFlame = (length, rotation = Math.PI / 2) => {
+      if (!bladeVfx) return;
+      ctx.save();
+      ctx.rotate(rotation);
+      globalThis.DaoBladeGoldBasics.paintBlade(ctx, bladeVfx, length);
+      ctx.restore();
+    };
     const hitFlicker = p.hp > 0 && p.invuln > 0 && Math.floor(p.invuln * 20) % 2;
     const x = Math.round(p.x), y = Math.round(p.y);
     const guard=p.hp>0 ? p.guardAction : null;
@@ -2891,7 +2913,7 @@ class BattleGame {
     if (hitFlicker) ctx.globalAlpha = .38;
     const thrust = actionState?.skill_id === "metal_thrust" && actionState.skill_phase
       ? globalThis.DaoBladeCharacterArt?.thrustPose(actionState.skill_phase, actionState.skill_progress, 1.15) : null;
-    const face = guard?.facing ?? (thrust ? actionState.facing : p.face);
+    const face = guard?.facing ?? ((thrust || this.frontDashOnly) ? actionState?.facing ?? p.face : p.face);
     if (face < 0) { ctx.translate(x + p.w, y + bob); ctx.scale(-1, 1); } else ctx.translate(x, y + bob);
 
     // 发带与束发让剪影更接近国风剑客。
@@ -2913,7 +2935,7 @@ class BattleGame {
       ctx.save();ctx.translate(p.w/2+offset[0],p.h+offset[1]);ctx.rotate(angle);
       ctx.fillStyle="#dce8ee";ctx.fillRect(-2,-51,5,46);
       ctx.fillStyle="#dfad4c";ctx.fillRect(-7,-7,15,4);
-      ctx.fillStyle="#475967";ctx.fillRect(-2,-3,5,10);ctx.restore();
+      ctx.fillStyle="#475967";ctx.fillRect(-2,-3,5,10);paintFlame(50,0);ctx.restore();
     } else if (p.blocking) {
       ctx.save(); ctx.translate(30, 34); ctx.rotate(-.78); ctx.fillStyle = "#dce8ee"; ctx.fillRect(-3, -28, 6, 59); ctx.fillStyle = "#dfad4c"; ctx.fillRect(-8, 17, 16, 5); ctx.restore();
       ctx.strokeStyle = p.blockFlash > 0 ? "#fff0a5" : "rgba(126,196,229,.72)"; ctx.lineWidth = p.blockFlash > 0 ? 6 : 3;
@@ -2924,7 +2946,7 @@ class BattleGame {
       const start = p.combo === 2 ? 1.65 : p.combo === 3 ? -.15 : -1.25;
       const sweep = p.combo === 2 ? -2.45 : p.combo === 3 ? 3.5 : 2.35;
       const angle = start + sweep * progress;
-      ctx.save(); ctx.translate(31, 34); ctx.rotate(angle); ctx.fillStyle = "#dfad4c"; ctx.fillRect(-7, -4, 14, 7); ctx.fillStyle = "#eef5f5"; ctx.fillRect(4, -2, p.combo === 3 ? 63 : 52, 5); ctx.fillStyle = "#91a8b8"; ctx.fillRect(15, 3, 40, 2); ctx.restore();
+      ctx.save(); ctx.translate(31, 34); ctx.rotate(angle); ctx.fillStyle = "#dfad4c"; ctx.fillRect(-7, -4, 14, 7); ctx.fillStyle = "#eef5f5"; ctx.fillRect(4, -2, p.combo === 3 ? 63 : 52, 5); ctx.fillStyle = "#91a8b8"; ctx.fillRect(15, 3, 40, 2); paintFlame(p.combo === 3 ? 66 : 54); ctx.restore();
       if (feedback.particles !== false) {
         ctx.strokeStyle = elementColor(this.stats.primary); ctx.globalAlpha = .25 + Math.sin(progress * Math.PI) * .7; ctx.lineWidth = p.combo === 3 ? 11 : 7; ctx.beginPath();
         if (p.combo === 2) ctx.arc(30, 34, 58, 1.8, -.85, true); else ctx.arc(30, 34, p.combo === 3 ? 70 : 58, -1.35, 1.1); ctx.stroke(); ctx.globalAlpha = 1;
@@ -2938,14 +2960,16 @@ class BattleGame {
       ctx.rotate(thrust.weaponAngle - Math.PI / 2);
       ctx.fillStyle = "#dfad4c"; ctx.fillRect(-6, -3, 13, 6);
       ctx.fillStyle = "#fff1cb"; ctx.fillRect(7, -2, 43, 4);
+      paintFlame(49);
       ctx.restore();
     } else if (basic) {
       const angle={windup:-.38,rise:-1.95,dive:.72,advance:0,retreat:-.55,brake:-.22,landing_recovery:.52}[basic.phase] ?? -.42;
       ctx.save();ctx.translate(28,32);ctx.rotate(angle);
       ctx.fillStyle="#d9b17d";ctx.fillRect(-6,-4,13,8);
-      ctx.fillStyle="#eaf5ff";ctx.fillRect(7,-2,41,4);ctx.restore();
+      ctx.fillStyle="#eaf5ff";ctx.fillRect(7,-2,41,4);paintFlame(47);ctx.restore();
     } else if (p.qiCast > 0) {
       ctx.fillStyle = "#dfad4c"; ctx.fillRect(27, 30, 11, 6); ctx.fillStyle = "#eaf7ff"; ctx.fillRect(35, 31, 48, 4);
+      ctx.save(); ctx.translate(33, 33); paintFlame(49); ctx.restore();
       ctx.strokeStyle = elementColor(this.stats.primary); ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(42, 34, 20 + p.qiCast * 35, 0, Math.PI * 2); ctx.stroke();
       if (p.skillPose) {
         ctx.fillStyle = elementColor(this.stats.primary);
@@ -2953,7 +2977,7 @@ class BattleGame {
         ctx.fillStyle = "#fff4d3"; ctx.fillRect(55, 4, 4, 17);
       }
     } else {
-      ctx.save(); ctx.translate(28, 30); ctx.rotate(-.58); ctx.fillStyle = "#dfad4c"; ctx.fillRect(-5, -3, 13, 6); ctx.fillStyle = "#dce8ee"; ctx.fillRect(7, -2, 43, 4); ctx.restore();
+      ctx.save(); ctx.translate(28, 30); ctx.rotate(-.58); ctx.fillStyle = "#dfad4c"; ctx.fillRect(-5, -3, 13, 6); ctx.fillStyle = "#dce8ee"; ctx.fillRect(7, -2, 43, 4); paintFlame(49); ctx.restore();
     }
     ctx.restore();
     if (p.dash > 0) { ctx.fillStyle = elementColor(this.stats.primary); ctx.globalAlpha = .25; ctx.fillRect(x - p.face * 26, y + 10, p.w, p.h - 18); ctx.globalAlpha = 1; }
