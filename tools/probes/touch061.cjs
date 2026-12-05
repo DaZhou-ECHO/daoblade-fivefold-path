@@ -6,7 +6,8 @@ module.exports = async function touch061({call, evaluate, key, pause}) {
     return { x: p.x, airborne: !p.onGround, guard: p.blocking, charge: !!g.swordCharge,
       canCharge: !p.blocking && DaoBladeController.permit(p, 'qi').status === 'accepted',
       keys: [...g.keys], pointers: g.touchPointers.size, qi: p.qi,
-      qiCooldown: p.qiCooldown, skillCooldown: p.skillCooldowns[0], paused: g.pause };
+      qiCooldown: p.qiCooldown, skillCooldown: p.skillCooldowns[0], paused: g.pause,
+      swordGuardAction: p.guardAction?.kind ?? null, actionRejection: g.lastActionResult?.reason };
   })()`);
   async function waitFor(predicate, message) {
     for (let i = 0; i < 45; i++) {
@@ -24,12 +25,12 @@ module.exports = async function touch061({call, evaluate, key, pause}) {
         && rect.right <= innerWidth + 0.5 && rect.bottom <= innerHeight + 0.5,
       target: document.elementFromPoint(x,y)?.closest('[data-touch]') === button };
   })`);
-  const {cultivation, goldAction} = await evaluate(
-    '({cultivation: __touchGame.cultivation, goldAction: __touchGame.goldAction})');
+  const {cultivation, goldAction, frontDashOnly, swordGuard} = await evaluate(
+    '(({cultivation, goldAction, frontDashOnly, swordGuard}) =>       ({cultivation, goldAction, frontDashOnly, swordGuard}))(__touchGame)');
   const expectedControls = ['left', 'right', 'down', 'jump', 'interact', 'dash',
     'slash', 'block', 'qi', 'dao', 'dao2'];
   if (cultivation) expectedControls.push('dao3', 'ultimate');
-  if (goldAction) expectedControls.push('dash_back');
+  if (goldAction && !frontDashOnly) expectedControls.push('dash_back');
   const actualControls = new Set(layout.map(button => button.action));
   assert(layout.length === expectedControls.length &&
     expectedControls.every(action => actualControls.has(action)),
@@ -73,7 +74,16 @@ module.exports = async function touch061({call, evaluate, key, pause}) {
   await send('touchStart', block);
   await waitFor(value => value.guard, 'touch starts guard');
   await send('touchStart', block, dao);
-  await waitFor(value => value.pointers === 2 && value.skillCooldown > 0 && !value.guard, 'skill starts from held guard');
+  if (swordGuard) {
+    await waitFor(value => value.pointers === 2 && value.skillCooldown === 0 &&
+      value.actionRejection === 'guard_action', 'the guard pose rejects an early cast');
+    await send('touchEnd');
+    await waitFor(value => clean(value) && !value.swordGuardAction, 'guard pose finishes');
+    await send('touchStart', dao);
+    await waitFor(value => value.pointers === 1 && value.skillCooldown > 0, 'fresh cast after guard recovery');
+  } else {
+    await waitFor(value => value.pointers === 2 && value.skillCooldown > 0 && !value.guard, 'skill starts from held guard');
+  }
   await send('touchEnd');
   await waitFor(clean, 'skill and guard release');
 
@@ -102,5 +112,5 @@ module.exports = async function touch061({call, evaluate, key, pause}) {
     events.some(event => event.type === 'pointerdown' && event.action === action)), 'trusted touch on all tested buttons');
   return {layout, hud, events, viewport: await evaluate('[innerWidth, innerHeight]'),
     chrome: await evaluate('navigator.userAgent'),
-    passed: ['move-jump', 'independent-release', 'guard-skill', 'cancel-no-cast', 'release-cast', 'pause-resume']};
+    passed: ['move-jump', 'independent-release', swordGuard ? 'guard-recover-cast' : 'guard-skill', 'cancel-no-cast', 'release-cast', 'pause-resume']};
 };
