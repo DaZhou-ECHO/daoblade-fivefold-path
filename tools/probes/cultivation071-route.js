@@ -1,5 +1,5 @@
 // Drive only input and the normal simulation clock. The game owns all damage and settlement.
-async function clearCultivationRoute071(game, until, check, progress) {
+async function clearCultivationRoute071(game, until, check, progress, advance = game.advanceBattleFrame) {
   const player = game.player;
   const held = new Set();
   const hits = {};
@@ -12,6 +12,7 @@ async function clearCultivationRoute071(game, until, check, progress) {
   let ultimateSpent = false;
   const arrayEvents = [];
   const basicHits = [];
+  const damageTaken = [];
   const unsubscribe = game.events.subscribe(event => {
     if (event.skill_variant && event.outcome)
       basicEvents[event.outcome] = (basicEvents[event.outcome] || 0) + 1;
@@ -23,6 +24,13 @@ async function clearCultivationRoute071(game, until, check, progress) {
           basicHits.push({action:event.action_id,kind:target?.kind});
       }
       if (!refinedRetreat && event.action_id === 'journey_retreat_slash' && !basic) retreatStart = player.x;
+    }
+    if (event.type === 'player_hurt') {
+      const source = game.enemies.find(enemy => enemy.id === event.source_id);
+      damageTaken.push({source: event.source_id, action: event.action_id, damage: event.amount,
+        hp: Math.ceil(player.hp), x: Math.round(player.x), face: player.face,
+        enemyX: Math.round(source?.x ?? 0), direction: source?.attackDirection,
+        qi: Math.ceil(player.qi), keys: [...held]});
     }
     if(event.type==="skill_detail" && event.action_id==="sword_ultimate") arrayEvents.push(event.outcome);
     if (!basic && event.type === 'skill_detail' && event.action_id === 'retreat_slash') {
@@ -39,7 +47,7 @@ async function clearCultivationRoute071(game, until, check, progress) {
   const tap = code => { hold(code, true); hold(code, false); };
   const begin = player.x;
   // The animation loop still renders, while this test owns simulation stepping.
-  const advance = game.advanceBattleFrame;
+  const automaticAdvance = game.advanceBattleFrame;
   game.advanceBattleFrame = () => {};
   try {
     for (let step = 0; step < 60 * 150 && !game.finished; step += 1) {
@@ -52,13 +60,20 @@ async function clearCultivationRoute071(game, until, check, progress) {
       const space = basic && close && Math.abs(distance)<26;
       const floorThreat = basic && game.hazards.some(hazard=>player.x+player.w>hazard.x-8 &&
         player.x<hazard.x+hazard.w+8);
-      // Guard in close range and use ranged attacks on the approach.
-      const threatening = close && !drop && ['windup','strike'].includes(target?.attackState);
+      // The boss swings much farther than the normal close-range threshold.
+      const insideBossBlade = game.frontDashOnly && target?.kind === 'boss' &&
+        ['slash','dash'].includes(target.attackType) && Math.abs(distance) < 205;
+      const threatening = (close || insideBossBlade) && !drop && ['windup','strike'].includes(target?.attackState);
       const defending = threatening && !floorThreat
         && !player.slash && !player.qiCast && !player.basicAction && player.qi >= 20;
       for (const [code, direction] of [['KeyA', -1], ['KeyD', 1]]) {
         hold(code, !defending && !drop && (floorThreat ? direction===1 : ((space && (Math.sign(distance)||1)===-direction) ||
           (Math.sign(distance) === direction && (!close || (player.face !== direction && Math.abs(distance) > 8))))));
+      }
+      const aimDefense = insideBossBlade && defending && player.face !== -target.attackDirection;
+      if (aimDefense) {
+        hold('KeyA', target.attackDirection > 0);
+        hold('KeyD', target.attackDirection < 0);
       }
       hold('KeyK', defending && (!game.swordGuard || target.attackTimer <= .075));
       const approachingWall = game.platforms.some(surface => surface.collision === 'solid'
@@ -118,13 +133,13 @@ async function clearCultivationRoute071(game, until, check, progress) {
       if (step % 120 === 0) await new Promise(resolve => setTimeout(resolve, 0));
     }
   } finally {
-    game.advanceBattleFrame = advance;
+    game.advanceBattleFrame = automaticAdvance;
     for (const code of held) hold(code, false);
     unsubscribe();
   }
   Object.assign(progress, { begin, end: Math.round(player.x), elapsed: Number(game.elapsed.toFixed(1)),
     hp: Math.ceil(player.hp), hits, retreat, ultimateSpent, defeated: game.defeatedIds(),
-    outcome:game.lastOutcome, arrayEvents,basicHits,basicEvents });
+    outcome:game.lastOutcome, arrayEvents,basicHits,basicEvents,damageTaken });
   if (!game.finished) {
     progress.remaining = game.enemies.filter(enemy => !enemy.dead && !enemy.optional)
       .map(enemy => ({ id: enemy.id, x: Math.round(enemy.x), hp: enemy.hp }));

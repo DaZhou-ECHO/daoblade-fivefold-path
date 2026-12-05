@@ -146,40 +146,52 @@ async function checkCultivation085({$,check,until,click,read,choose,request,jour
     window.DaoBladeCreateSwordPractice=original;
   }
 
-  proof.routes=[];
-  let seed=20261202;
-  Math.random=()=>{ seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296; };
-  for(let run=1;run<=4;run++){
-    const map=run===2?"hollow":"ridge";
-    document.querySelector(".village-hud [data-go=atlas]").click();
-    (await until(()=>document.querySelector("[data-realm=fire]"),"fire map")).click();
-    (await until(()=>document.querySelector('[data-enter-route="'+map+'"]:not([disabled])'),"route "+map)).click();
-    const game=await until(()=>activeGame?.journey && !activeGame.labPending && activeGame,"formal "+map);
-    check(game.lab.gold_fire_basic_profile==="gold_fire_basics_v2" && game.labTrial.map_id===map,"frozen "+map);
-    const progress={run,map,trial:game.labTrial.id};
-    proof.routes.push(progress);
-    await clearCultivationRoute071(game,until,check,progress);
-    await click("return-sanctuary");
-    journey.click();
-    await until(()=>$("cultivation-primary").getClientRects().length && !$("cultivation-primary").disabled,"board return");
-    const data=await read();
-    check(!data.state.active_trial && data.state.cultivation_v2.victories===Math.min(run,3),"actual wins");
-    if(run===1) await choose(2,"retreat_slash");
-    if(run===2){
-      check(data.compiled.skills[1].fire_damage===15,"E growth");
-      document.querySelector('[data-cultivation-enhancement="long"]').click();
+  const localRandom=Math.random;
+  const manualAdvance=BattleGame.prototype.advanceBattleFrame;
+  // Own the simulation before the formal entry creates its first animation frame.
+  BattleGame.prototype.advanceBattleFrame=function(dt){
+    if(!this.journey)manualAdvance.call(this,dt);
+  };
+  try {
+    proof.routes=[];
+    let seed=20261202;
+    Math.random=()=>{ seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296; };
+    for(let run=1;run<=4;run++){
+      const map=run===2?"hollow":"ridge";
+      document.querySelector(".village-hud [data-go=atlas]").click();
+      (await until(()=>document.querySelector("[data-realm=fire]"),"fire map")).click();
+      (await until(()=>document.querySelector('[data-enter-route="'+map+'"]:not([disabled])'),"route "+map)).click();
+      const game=await until(()=>activeGame?.journey && !activeGame.labPending && activeGame,"formal "+map);
+      check(game.lab.gold_fire_basic_profile==="gold_fire_basics_v2" && game.labTrial.map_id===map,"frozen "+map);
+      const progress={run,map,trial:game.labTrial.id};
+      proof.routes.push(progress);
+      check(game.elapsed===0,"formal battle advanced before scripted input");
+      await clearCultivationRoute071(game,until,check,progress,manualAdvance);
+      await click("return-sanctuary");
+      journey.click();
+      await until(()=>$("cultivation-primary").getClientRects().length && !$("cultivation-primary").disabled,"board return");
+      const data=await read();
+      check(!data.state.active_trial && data.state.cultivation_v2.victories===Math.min(run,3),"actual wins");
+      if(run===1) await choose(2,"retreat_slash");
+      if(run===2){
+        check(data.compiled.skills[1].fire_damage===15,"E growth");
+        document.querySelector('[data-cultivation-enhancement="long"]').click();
+      }
+      if(run===3) await choose(3,"sword_ultimate");
+      if(run<4) {
+        await click("cultivation-save");
+        await until(async()=>{
+          const {compiled}=await read();
+          return run===1? compiled.skills[2]?.mechanic==="swallow_return" :
+            run===2? compiled.skills[0].reach_bonus===24 : compiled.skills[3]?.id==="sword_ultimate";
+        },"saved milestone");
+      }
     }
-    if(run===3) await choose(3,"sword_ultimate");
-    if(run<4) {
-      await click("cultivation-save");
-      await until(async()=>{
-        const {compiled}=await read();
-        return run===1? compiled.skills[2]?.mechanic==="swallow_return" :
-          run===2? compiled.skills[0].reach_bonus===24 : compiled.skills[3]?.id==="sword_ultimate";
-      },"saved milestone");
-    }
+    check(proof.routes.at(-1).ultimateSpent && proof.routes.at(-1).hits.journey_sword_ultimate>0,
+      "earned legacy ultimate did not hit");
+    check($("runtime-error").hidden,"runtime error");
+  } finally {
+    BattleGame.prototype.advanceBattleFrame=manualAdvance;
+    Math.random=localRandom;
   }
-  check(proof.routes.at(-1).ultimateSpent && proof.routes.at(-1).hits.journey_sword_ultimate>0,
-    "earned legacy ultimate did not hit");
-  check($("runtime-error").hidden,"runtime error");
 }
