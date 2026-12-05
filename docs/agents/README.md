@@ -6,8 +6,9 @@
 
 | 任务ID | 任务目标 | 状态 | 当前接续Agent | 分支/基线 | 最新交接链接 | 依赖或阻塞 |
 |---|---|---|---|---|---|---|
-| 085-gold-fire-basics | 金火四层淬刃、坠剑、折步 | 待验收 | agent-20261205-1235-basics | work/085-gold-fire-basics / 7d3d0e0 | [交接](085-gold-fire-basics/agents/agent-20261205-1235-basics/HANDOFF.md) | 本地 4 条回执和模拟触控通过，真人与远端 CI 待验 |
-| 084-gold-fire-readability | 共用技能提示、命中可视与全身动作 | 待验收 | agent-20261204-1233-gold-read | d6c2c1e | [交接](084-gold-fire-readability/agents/agent-20261204-1233-gold-read/HANDOFF.md) | 本地自动验收与两路线回执通过，真人待验 |
+| 086-local-vscode-final | 080–085 整合与 VS Code 本地部署 | 已完成 | agent-20261205-1311-deploy | local/vscode-final / bfae7c4 | [交接](086-local-vscode-final/agents/agent-20261205-1311-deploy/HANDOFF.md) | VS Code 与 5000 已验证，远端未变更 |
+| 085-gold-fire-basics | 金火四层淬刃、坠剑、折步 | 待验收 | agent-20261205-1235-basics | work/085-gold-fire-basics / bfae7c4 | [交接](085-gold-fire-basics/agents/agent-20261205-1235-basics/HANDOFF.md) | 本地 4 条回执和模拟触控通过，真人与远端 CI 待验 |
+| 084-gold-fire-readability | 共用技能提示、命中可视与全身动作 | 待验收 | agent-20261204-1233-gold-read、agent-20261204-1542-review | work/084-gold-fire-readability / 7d3d0e0 | [实施交接](084-gold-fire-readability/agents/agent-20261204-1233-gold-read/HANDOFF.md) · [阶段审查](084-gold-fire-readability/PROJECT_PHASE_AUDIT_AND_DEPTH_REVIEW.md) | 两条正式路线与回执复验通过，尚未发布，真人待验 |
 | 083-gold-fire-v1 | 主金副火 V1 四槽实现 | 待验收 | agent-20261204-0655-skills | work/083-gold-fire-v1 / 3b90f37 | [交接](083-gold-fire-v1/agents/agent-20261204-0655-skills/HANDOFF.md) | 本机自动和 Chrome 联验，真人与实体设备待验 |
 | 082-sword-guard | 架锋、回锋及重挡后闪 | 待验收 | agent-20261204-0211-guard | work/082-sword-guard / a04f975＋082 | [交接](082-sword-guard/agents/agent-20261204-0211-guard/HANDOFF.md) | Chrome 演武、正式结算、冻结旧档及自动回归通过；真人待验 |
 | 081-formal-playtest | 正式试玩入口与存档兼容 | 待验收 | agent-20261204-0148-formal | work/081-formal-playtest / cc5a2f6 | [交接](081-formal-playtest/agents/agent-20261204-0148-formal/HANDOFF.md) | 旧档三连、新局四式及 SQLite 结算通过；集成终端与真人待验 |

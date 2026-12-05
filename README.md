@@ -4,6 +4,7 @@
 
 > 当前开发归档包含青锋四式及金火构筑，见[5003 试玩版阶段总结](docs/implementation/080-青锋四式试玩版归档.md)。
 >
+> 本机 VS Code 整合版的运行入口和存档说明见 [086 本地部署](docs/agents/086-local-vscode-final/DEPLOYMENT.md)。
 > 阶段一封存基线为 `phase-1-complete`。该版本汇合 071 本命剑培养、072 五境 D07 地图与木境水墨，可用于本地课程内测和演示。查看[封存版本说明](docs/implementation/073-阶段一封存说明.md)及[阶段审查](docs/PROJECT_PHASE_AUDIT_AND_DEPTH_REVIEW.md)。
 
 **DaoBlade: Fivefold Path** 是一个可在浏览器运行的横版修仙动作游戏。角色从青云新手村出发，与山河图、师父和商人交互；挑战五境各两张地图，获得灵珠、修为与外观券，培养本命剑并突破筑基。

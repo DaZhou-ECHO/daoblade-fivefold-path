@@ -1,0 +1,44 @@
+{
+  "http": 200,
+  "release_folder": "work/vscode-final",
+  "branch": "local/vscode-final",
+  "candidate": "bfae7c40f6606675f958d4d7996cbea2687d8f56",
+  "remote_develop": "d4a82f6022a2552ab798c7f1109948828f723cd5",
+  "python_passed": 177,
+  "node_passed": 454,
+  "chromium_routes": [
+    {
+      "number": 1,
+      "map": "ridge",
+      "outcome": "victory",
+      "ultimate_spent": false
+    },
+    {
+      "number": 2,
+      "map": "hollow",
+      "outcome": "victory",
+      "ultimate_spent": false
+    },
+    {
+      "number": 3,
+      "map": "ridge",
+      "outcome": "victory",
+      "ultimate_spent": false
+    },
+    {
+      "number": 4,
+      "map": "ridge",
+      "outcome": "victory",
+      "ultimate_spent": true
+    }
+  ],
+  "sqlite": {
+    "receipts": 4,
+    "victories": 3,
+    "ridge": 3,
+    "hollow": 1
+  },
+  "play_save_copied": true,
+  "guest_upgrade_required": true,
+  "new_basic_profile": "gold_fire_basics_v2"
+}

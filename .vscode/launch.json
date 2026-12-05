@@ -1,0 +1,28 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "DaoBlade 最新本地版 · 5000",
+      "type": "debugpy",
+      "request": "launch",
+      "python": "${workspaceFolder}/../../.venv/Scripts/python.exe",
+      "module": "flask",
+      "args": [
+        "--app",
+        "app",
+        "run",
+        "--no-reload",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "5000"
+      ],
+      "cwd": "${workspaceFolder}",
+      "env": {
+        "DAOBLADE_DATABASE": "${workspaceFolder}/instance/daoblade.sqlite3"
+      },
+      "console": "integratedTerminal",
+      "justMyCode": true
+    }
+  ]
+}
