@@ -89,6 +89,11 @@ jobs:
           node-version: '22'
       - name: Install dependencies
         run: python -m pip install -r requirements.txt
+      - name: Gold Fire 085 formal progression and touch
+        run: |
+          python tools/check_cultivation_browser.py --basics
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tools/check_cultivation_browser.py --basics --touch
       - name: Isolated Chrome feedback test
         run: python tools/check_shanhe_browser.py 1366 768 feedback
       - name: Native keyboard and preview acceptance

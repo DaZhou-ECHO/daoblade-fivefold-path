@@ -34,7 +34,8 @@
   const goldFire = draft => draft?.primary === "metal" && draft.secondary === "fire";
   const slotName = i => i === 3 ? "终极槽" : "基础槽 " + (i + 1);
   const keyLabel = i => root.DaoBladeKeyLabel?.(i) || defaults[i];
-  const skillName = id => config()?.skills.find(skill => skill.id === id)?.name || "空位";
+  const activeCatalog = () => config()?.gold_fire_basics ?? config()?.gold_fire_skills ?? config()?.skills;
+  const skillName = id => activeCatalog()?.find(skill => skill.id === id)?.name || "空位";
   function draftStatus() {
     const draft = live();
     if (!snapshot || !draft) return "";
@@ -114,11 +115,18 @@
     });
   }
   function thrustOption(enhancement) {
-    return config().thrust_enhancements.find(option => option.id === enhancement);
+    const option=config().thrust_enhancements.find(item => item.id === enhancement);
+    return option && {...option, ...config().gold_fire_basic_upgrades?.[enhancement], name:option.name};
   }
   function skillDetails(skill, draft, base = false) {
     const ranked = !base && draft.victories >= 2;
     const stats = ranked && skill.id === "metal_thrust" ? thrustOption(draft.enhancement) ?? skill : skill;
+    if (skill.mechanic === "forge_edge") return stats.cost+" 剑意 · "+skill.charges+" 次 · "+skill.duration+
+      " 秒 · 伤害 ×"+skill.damage_scale.toFixed(2)+" · 攻击距离 +"+stats.reach_bonus+" · 冷却 "+skill.cooldown+" 秒";
+    if (skill.mechanic === "leap_slam") return skill.cost+" 剑意 · 金伤 "+skill.damage+" · 火伤 "+
+      (ranked ? config().gold_fire_advanced_slam.fire_damage : skill.fire_damage)+" · 冷却 "+skill.cooldown+" 秒";
+    if (skill.mechanic === "swallow_return") return skill.cost+" 剑意 · 突刺伤害 "+skill.damage+
+      " · 命中后可撤 "+skill.retreat_distance+" · 拔锋伤害 ×"+skill.follow_scale.toFixed(2)+" · 冷却 "+skill.cooldown+" 秒";
     const burn = skill.burn_duration && (ranked ? config().fire_brand_advanced_duration : skill.burn_duration);
     return [skill.type === "ultimate" ? "100 剑势" : stats.cost + " 剑意",
       "射程 " + stats.range + " · 基础伤害 " + skill.damage,
@@ -138,7 +146,8 @@
     const slot = draft.slots.indexOf(base.id);
     const savedSlot = goldFire(saved) ? saved.slots.indexOf(base.id) : -1;
     const slotText = index => index < 0 ? "未装配" : keyLabel(index) + " 槽";
-    const values = stats => "射程 " + stats.range + " · 消耗 " + stats.cost + " 剑意";
+    const values = stats => (base.mechanic ? "攻击距离 +" + stats.reach_bonus : "射程 " + stats.range)
+      + " · 消耗 " + stats.cost + " 剑意";
     const describe = (enhancement, stats, index) =>
       (thrustOption(enhancement)?.name ?? "未强化") + " · " + values(stats) + " · " + slotText(index);
     const changed = !goldFire(saved) || draft.enhancement !== saved.enhancement || slot !== savedSlot;
@@ -147,8 +156,9 @@
     $("cultivation-enhancement-current").textContent =
       (changed ? "当前草稿" : "当前已保存") + " · " + describe(draft.enhancement, currentStats, slot) +
       (changed ? "｜已保存 · " + describe(saved?.enhancement, savedStats, savedSlot) : "");
-    $("cultivation-enhancement-burn").textContent = "二胜同时将离火引灼烧延长至 " +
-      config().fire_brand_advanced_duration + " 秒。";
+    $("cultivation-enhancement-burn").textContent = base.mechanic
+      ? "二胜同时将旋锋震炉火爆提高至 "+config().gold_fire_advanced_slam.fire_damage+" 点基础伤害。"
+      : "二胜同时将离火引灼烧延长至 " + config().fire_brand_advanced_duration + " 秒。";
     section.querySelectorAll("[data-cultivation-enhancement]").forEach(button => {
       const option = thrustOption(button.dataset.cultivationEnhancement);
       button.disabled = !canEdit;
@@ -183,12 +193,13 @@
       return;
     }
     const wins = draft.victories;
-    milestones.innerHTML = [["入门","贯锋剑、离火引"],["一胜","掠锋退斩"],
-      ["二胜","贯锋剑强化、离火引进阶"],["三胜","万剑归宗"]].map(([step,label], i) =>
+    const [first,second,third,ultimate]=skills.map(skill=>skill.name);
+    milestones.innerHTML = [["入门",first+"、"+second],["一胜",third],
+      ["二胜",first+"强化、"+second+"进阶"],["三胜",ultimate]].map(([step,label], i) =>
       '<li class="' + (wins >= i ? 'reached' : '') + '"><strong>' + step +
       '</strong><span>' + label + '</span><small>' + (wins >= i ? '已达成' : '未达成') + '</small></li>').join("");
-    notes.textContent = wins < 1 ? "下一步：金主火副完成首次正式试炼，解锁掠锋退斩。" :
-      wins < 2 ? "下一步：第二次胜利解锁贯锋剑选择和离火引强化。" :
+    notes.textContent = wins < 1 ? "下一步：金主火副完成首次正式试炼，解锁"+third+"。" :
+      wins < 2 ? "下一步：第二次胜利解锁"+first+"选择和"+second+"强化。" :
       wins < 3 ? "下一步：第三次胜利解锁万剑归宗。" : "金火阶段已全部解锁。";
     $("cultivation-tree").innerHTML = skills.map(skill => {
       const ready = wins >= skill.required_wins;
@@ -317,8 +328,8 @@
     normalSword.textContent = (trial ? "本局普攻 · " : "已保存构筑普攻 · ") +
       normalSwordLabel(controller.usesQingfeng(compiled, combatVersion));
     $("cultivation-practice").disabled = !canEdit || !supported || !draft.slots.some(Boolean);
-    renderSlots(draft, c.skills, supported, canEdit);
-    renderTree(draft, c.gold_fire_skills ?? c.skills, supported, canEdit);
+    renderSlots(draft, activeCatalog(), supported, canEdit);
+    renderTree(draft, activeCatalog(), supported, canEdit);
     renderEquipment(draft, canEdit);
     renderStats();
     queuePreview();
@@ -367,11 +378,12 @@
     $("cultivation-practice-detail").textContent = skill
       ? skillDetails(skill, draft, !unlocked) + "。可移动、转身后再出招。试招不计入存档。"
       : "点击画面后使用战斗按键，或点击下方招式。试招不计入存档。";
-    if (!skill && compiled.gold_fire_skill_profile) $("cultivation-practice-detail").textContent +=
+    if (!skill && compiled.gold_fire_skill_profile && !compiled.gold_fire_basic_profile) $("cultivation-practice-detail").textContent +=
       " 退斩从落脚点取144。贯锋的剑尖从180开始；近身用退斩后转防，挂符后也可走位或后闪取剑尖。";
     if (compiled.skills[3]?.recall_open) $("cultivation-practice-detail").textContent +=
       " 满剑势按 " + keyLabel(3) + " 布剑，剑线亮起后再点按收剑，也可等待自动收剑。";
-    const thrustDemo = skill?.id === "metal_thrust";
+    const thrustDemo = skill?.id === "metal_thrust" && !skill.mechanic;
+    let basicTerrain="";
     let thrustGroup="near", retreatWall=false, strike=null, arrayMoving=false;
     let qingfengLayout="near", qingfengGuide=false, guardDrill="";
     const groupButtons = new Map();
@@ -381,10 +393,18 @@
       const thrustFacing = practice?.player.face;
       disposePractice();
       practice = root.DaoBladeCreateSwordPractice(compiled, canvas, "pounce",
-        {demoSkill:skill?.id, thrustGroup, thrustFacing, retreatWall, arrayMoving, qingfengLayout, qingfengGuide, guardDrill});
+        {demoSkill:skill?.id, basicTerrain, thrustGroup, thrustFacing, retreatWall, arrayMoving, qingfengLayout, qingfengGuide, guardDrill});
       strike = null;
       message.textContent = "选择招式开始。";
       practice.events?.subscribe(event => {
+        if (event.skill_variant && (skill?.mechanic || compiled.gold_fire_basic_profile)) {
+          const cue = {forge_applied:"炉火已附刃 · 四次出剑",forge_spent:"炉火剩余 "+event.amount+" 次",
+            slam_land:"金锋触地",slam_fire:"炉火爆裂",swallow_recast_ready:"刺中 · 可再按本槽后撤",
+            swallow_follow_ready:"落脚 · 普攻可拔锋",basic_interrupted:"招式中断"}[event.outcome];
+          if(cue) message.textContent=cue;
+          if(event.type==="enemy_hit") message.textContent=(event.phase==="fire"?"火爆":"命中")+" · "+Math.round(event.amount)+" 伤害";
+          return;
+        }
         if (practice.swordGuard) {
           if (event.type==="player_parried") message.textContent="完美格挡 · 剑意 +8";
           if (event.type==="player_blocked") message.textContent=(event.outcome==="heavy" ? "重挡" : "普通挡")+" · 剑意 −"+event.guard_cost;
@@ -475,6 +495,9 @@
           practice.performAction(actionBySlot[i]);
           return;
         }
+        if (root.DaoBladeGoldBasics?.recast(practice,i)) {
+          practice.performAction(actionBySlot[i]);return;
+        }
         if (p.skillCooldowns[i] > 0 || (i === 3 ? p.swordMomentum < 100 : p.qi < entry.cost)) {
           message.textContent = p.skillCooldowns[i] > 0 ? "招式冷却中。" : i === 3 ? "剑势未满。可重置后重演。" : "剑意不足。";
           return;
@@ -501,12 +524,20 @@
         reset();
       });
     }
-    if (skill?.id === "retreat_slash") {
+    if (skill?.id === "retreat_slash" && !skill.mechanic) {
       control("切换至贴墙试招", event => {
         retreatWall = !retreatWall;
         event.currentTarget.textContent = retreatWall ? "切换至开阔试招" : "切换至贴墙试招";
         reset();
       }).dataset.retreatTerrain = "";
+    }
+    if (skill?.mechanic) {
+      control("普攻",()=>{canvas.focus();practice?.performAction("slash");});
+      if (skill.mechanic==="forge_edge") control("架剑",()=>{canvas.focus();practice?.performAction("block");});
+      const layouts=[["","开阔"],["wall","墙体对照"]];
+      if (skill.mechanic==="leap_slam") layouts.push(["ceiling","低顶"]);
+      if (skill.mechanic==="swallow_return") layouts.push(["miss","远桩挥空"]);
+      for (const [value,label] of layouts) control(label,()=>{basicTerrain=value;reset();}).dataset.basicTerrain=value;
     }
     if (!skill && practice.goldAction) {
       for(const [label,action] of [["前闪","dash"],["后闪","dash_back"],["普攻","slash"]]){
@@ -578,7 +609,7 @@
     }
     control("重置木桩和资源", reset).id = "cultivation-practice-reset";
     if (skill) control("转身", () => {
-      if (practice && !practice.swordCast && !practice.player.qiCast) practice.player.face *= -1;
+      if (practice && !practice.swordCast && !practice.player.qiCast && !practice.player.basicAction) practice.player.face *= -1;
       canvas.focus();
     });
     let last = performance.now();

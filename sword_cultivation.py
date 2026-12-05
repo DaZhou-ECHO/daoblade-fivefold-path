@@ -72,6 +72,48 @@ SKILL_RULES = {
 }
 
 
+BASIC_PROFILE = "gold_fire_basics_v2"
+BASIC_RULES = {
+    "metal_thrust": dict(
+        name="炉火缠锋", mechanic="forge_edge", damage=0, cost=12, cooldown=10,
+        startup=.12, recovery=.10, duration=8, charges=4,
+        damage_scale=1.20, reach_bonus=14,
+        description="附刃后八秒内强化四次地面青锋出剑。挥空也计一次，可暂停连段转防。",
+    ),
+    "fire_brand": dict(
+        name="旋锋震炉", mechanic="leap_slam", element="metal", damage=24, cost=22, cooldown=8,
+        startup=.10, jump_speed=440, air_speed=140, dive_speed=640, min_height=8, air_limit=1,
+        recovery=.26, fire_delay=.18, range=108, hit_top=-76, hit_bottom=4,
+        fire_range=116, fire_top=-128, fire_damage=12, max_targets=5, lift_speed=280, boss_stagger=.16,
+        description="跃起转体，落地以金锋击飞近敌。短延迟后同点爆火，首领仅在可硬直时失衡。",
+    ),
+    "retreat_slash": dict(
+        name="惊鸿折锋", mechanic="swallow_return", damage=16, cost=14, cooldown=4.5,
+        startup=.075, advance_time=.10, advance_distance=58, recovery=.14,
+        range=74, low=22, high=52, recast_window=1.20,
+        retreat_distance=72, retreat_time=.12, brake=.06, follow_window=1,
+        follow_windup=.055, follow_active=.075, follow_recovery=.110,
+        follow_scale=1.25, follow_reach=28, follow_low=22, follow_high=49,
+        description="踏步窄刺。命中并收势后再次点按本槽可撤步，随后普攻变为折步拔锋。",
+    ),
+}
+
+
+def basic_skill(skill_id, enhancement=None, victories=0):
+    if skill_id == "sword_ultimate":
+        return v1_skill({"id": skill_id, **SKILLS[skill_id]})
+    base = SKILLS[skill_id]
+    skill = {"id": skill_id, "type": base["type"], "element": base["element"],
+             "required_wins": base["required_wins"], **BASIC_RULES[skill_id]}
+    if victories >= 2:
+        if skill_id == "metal_thrust":
+            skill["reach_bonus"] += 10 if enhancement == "long" else 0
+            skill["cost"] -= 2 if enhancement == "light" else 0
+        if skill_id == "fire_brand":
+            skill["fire_damage"] += 3
+    return skill
+
+
 def v1_skill(skill):
     return {**skill, **SKILL_RULES.get(skill["id"], {})}
 
@@ -93,6 +135,12 @@ CONFIG = {
     "version": VERSION, "elements": ELEMENTS, "sets": SETS,
     "skills": [{"id": key, **skill} for key, skill in SKILLS.items()],
     "gold_fire_skill_profile": SKILL_PROFILE,
+    "gold_fire_basic_profile": BASIC_PROFILE,
+    "gold_fire_basics": [basic_skill(key) for key in SKILLS],
+    "gold_fire_basic_upgrades": {
+        key: basic_skill("metal_thrust", key, 2) for key in ("long", "light")
+    },
+    "gold_fire_advanced_slam": basic_skill("fire_brand", victories=2),
     "gold_fire_skills": [v1_skill({"id": key, **skill}) for key, skill in SKILLS.items()],
     "thrust_enhancements": [
         {"id": key, "name": option["name"], **thrust_stats(key)}
@@ -189,7 +237,7 @@ def bead_traits(key, bead):
             "set_id": SETS_BY_BEAD.get(key), "affixes": affixes}
 
 
-def compile_build(state, capacity, *, skill_v1=True):
+def compile_build(state, capacity, *, skill_v1=True, basics_v2=True):
     validate(state, capacity)
     build = state[KEY]
     pair = [build["primary"], build["secondary"]]
@@ -236,4 +284,13 @@ def compile_build(state, capacity, *, skill_v1=True):
         "effective_bead_ids": sorted(sockets), "training": deepcopy(state["training"]),
         "cosmetic": state["cosmetics"]["equipped"], "skill": {"enabled": any(skills), "burn_damage": 4},
     }
-    return use_v1_skills(compiled) if skill_v1 else compiled
+    if not skill_v1:
+        return compiled
+    use_v1_skills(compiled)
+    if basics_v2 and compiled.get("action_profile") == "gold_fire_v1":
+        compiled["gold_fire_basic_profile"] = BASIC_PROFILE
+        compiled["skills"] = [
+            basic_skill(skill["id"], build["enhancement"], build["victories"]) if skill else None
+            for skill in compiled["skills"]
+        ]
+    return compiled

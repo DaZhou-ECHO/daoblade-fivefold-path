@@ -1,6 +1,7 @@
 "use strict";
 // Version-three actions. Timers belong to BattleGame; rendering only reads them.
 (function(root){
+  const basics = root.DaoBladeGoldBasics || (typeof module !== "undefined" ? require("./gold-fire-basics.js") : null);
   const center=e=>e.x+e.w/2;
   const CAST_WINDUP = .12;
   const RETREAT_STEP_START = .025;
@@ -199,6 +200,8 @@
     if (p.retreatDefendAt!==undefined && p.qiCast>0 && p.qiCast<=p.retreatDefendAt+RANGE_EPSILON) {
       return {text:labels.defend+" 可转防",button:null};
     }
+    const basicCue = basics?.cue(g, labels);
+    if (basicCue) return basicCue;
     if (g.skillNotice?.until>g.elapsed) return {text:g.skillNotice.text,button:null};
     return null;
   }
@@ -428,6 +431,7 @@
   function cast(g,slot){
     const p=g.player,skill=g.lab.skills[slot];
     if(g.pause||g.finished||g.disposed||g.labPending||g.labError||!skill||g.skillInputBlocked(slot)||p.blocking)return false;
+    if (basics?.mode(g) && skill.mechanic) return basics.begin(g,slot);
     if (skill.id === "sword_ultimate" && p.swordMomentum<100) {
       if (usesV1(g)) notice(g,"剑势未满 · "+p.swordMomentum+"/100");
       return false;
@@ -905,6 +909,6 @@
     }
     if(g.swordWindow){const p=g.player;ctx.save();ctx.strokeStyle="#e8d99c";ctx.lineWidth=3;ctx.beginPath();ctx.arc(center(p),p.y-18,14,-Math.PI/2,-Math.PI/2+Math.PI*2*g.swordWindow.remaining);ctx.stroke();ctx.fillStyle="#f4e5b5";ctx.font="12px sans-serif";ctx.fillText((root.DaoBladeKeyLabel?.(1)||"E")+" · "+g.lab.combo.name,p.x-45,p.y-40);ctx.restore();}
   }
-  const api={clear,cancel,cast,cues,gainMomentum,tick,draw,shieldHit,beginStrike,charge,release,liAction,cultivationAction,usesV1,requestRecall};
+  const api={basics,clear,cancel,cast,cues,gainMomentum,tick,draw,shieldHit,beginStrike,charge,release,liAction,cultivationAction,usesV1,requestRecall};
   root.DaoBladeSword=api;if(typeof module!=="undefined"&&module.exports)module.exports=api;
 })(globalThis);

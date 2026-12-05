@@ -3,14 +3,18 @@ async function clearCultivationRoute071(game, until, check, progress) {
   const player = game.player;
   const held = new Set();
   const hits = {};
+  const basic = Boolean(game.lab.gold_fire_basic_profile);
+  const basicEvents = {};
   const retreat = { count: 0, farthest: 0 };
-  let retreatStart = null;
+  let retreatStart = null, jumpHeldUntil = 0;
   const refinedRetreat = game.lab.skills.some(skill => skill?.id === 'retreat_slash' && skill.retreat_first);
   let previousMomentum = 0;
   let ultimateSpent = false;
   const arrayEvents = [];
   const basicHits = [];
   const unsubscribe = game.events.subscribe(event => {
+    if (event.skill_variant && event.outcome)
+      basicEvents[event.outcome] = (basicEvents[event.outcome] || 0) + 1;
     if (event.type === 'enemy_hit') {
       hits[event.action_id] = (hits[event.action_id] || 0) + 1;
       if (event.action_id?.startsWith("journey_")) {
@@ -18,10 +22,10 @@ async function clearCultivationRoute071(game, until, check, progress) {
         if (!basicHits.some(hit=>hit.action===event.action_id && hit.kind===target?.kind))
           basicHits.push({action:event.action_id,kind:target?.kind});
       }
-      if (!refinedRetreat && event.action_id === 'journey_retreat_slash') retreatStart = player.x;
+      if (!refinedRetreat && event.action_id === 'journey_retreat_slash' && !basic) retreatStart = player.x;
     }
     if(event.type==="skill_detail" && event.action_id==="sword_ultimate") arrayEvents.push(event.outcome);
-    if (event.type === 'skill_detail' && event.action_id === 'retreat_slash') {
+    if (!basic && event.type === 'skill_detail' && event.action_id === 'retreat_slash') {
       retreat.count += 1;
       retreat.farthest = Math.max(retreat.farthest, event.amount);
     }
@@ -43,30 +47,56 @@ async function clearCultivationRoute071(game, until, check, progress) {
         .sort((a, b) => Math.abs(a.x - player.x) - Math.abs(b.x - player.x))[0];
       const distance = target ? target.x + target.w / 2 - player.x - player.w / 2 : Infinity;
       const close = Math.abs(distance) < 75;
+      const drop = basic && close && target.y > player.y + player.h
+        && game.platforms.some(platform=>platform.id===player.groundPlatform && platform.collision==="oneway");
+      const space = basic && close && Math.abs(distance)<26;
+      const floorThreat = basic && game.hazards.some(hazard=>player.x+player.w>hazard.x-8 &&
+        player.x<hazard.x+hazard.w+8);
       // Guard in close range and use ranged attacks on the approach.
-      const threatening = close && ['windup','strike'].includes(target?.attackState);
-      const defending = threatening
-        && !player.slash && !player.qiCast && player.qi >= 20;
+      const threatening = close && !drop && ['windup','strike'].includes(target?.attackState);
+      const defending = threatening && !floorThreat
+        && !player.slash && !player.qiCast && !player.basicAction && player.qi >= 20;
       for (const [code, direction] of [['KeyA', -1], ['KeyD', 1]]) {
-        hold(code, !defending && Math.sign(distance) === direction
-          && (!close || (player.face !== direction && Math.abs(distance) > 8)));
+        hold(code, !defending && !drop && (floorThreat ? direction===1 : ((space && (Math.sign(distance)||1)===-direction) ||
+          (Math.sign(distance) === direction && (!close || (player.face !== direction && Math.abs(distance) > 8))))));
       }
       hold('KeyK', defending && (!game.swordGuard || target.attackTimer <= .075));
       const approachingWall = game.platforms.some(surface => surface.collision === 'solid'
         && surface.x >= player.x && surface.x - player.x < 100);
-      hold('Space', Boolean(held.has('KeyD') && approachingWall && player.vy <= 0));
-      if(game.swordArray?.ready && target) {
+      hold('KeyS',Boolean(drop));
+      if (basic) {
+        if (drop) {
+          hold("Space",false);tap("Space");jumpHeldUntil=0;
+        } else {
+          const nearWall=game.platforms.some(surface=>surface.collision==="solid" &&
+            surface.x>=player.x+player.w-.1 && surface.x-player.x-player.w<16 &&
+            surface.y<player.y+player.h-1);
+          if(player.onGround && !player.basicAction && held.has("KeyD") && nearWall && !held.has("Space"))
+            jumpHeldUntil=game.elapsed+.28;
+          hold("Space",jumpHeldUntil>game.elapsed);
+        }
+      } else hold("Space",Boolean(held.has("KeyD") && approachingWall && player.vy <= 0));
+      if(!drop && game.swordArray?.ready && target) {
         const array=game.swordArray;
         const x=(target.x+target.w/2-array.x)*array.face, y=target.y+target.h/2;
         if(x>0 && array.bands.some(band=>y>=band.top&&y<=band.bottom&&x<band.reach)) tap('KeyT');
-      }else if (target && !threatening && player.face === Math.sign(distance) && !player.slash && !player.qiCast) {
+      } else if (basic && game.basicRecast && !player.basicAction && !player.hurt && target &&
+                 Math.abs(distance)<100 && !threatening && !floorThreat && target.variant!=="charger") {
+        tap(['KeyQ','KeyE','KeyR'][game.basicRecast.slot]);
+      } else if (!drop && !space && !floorThreat && target && !threatening && player.face === Math.sign(distance) &&
+                 !player.slash && !player.qiCast && !player.basicAction) {
         const skill = [[3, 'KeyT'], [2, 'KeyR'], [1, 'KeyE'], [0, 'KeyQ']].find(([slot]) => {
           const item = game.lab.skills[slot];
-          return item && Math.abs(distance) < item.range - 8 && player.skillCooldowns[slot] <= 0
-            && (slot === 3 ? player.swordMomentum === 100 : player.qi >= item.cost);
+          if (!item || player.skillCooldowns[slot] > 0) return false;
+          if (basic && item.mechanic==="swallow_return" && Math.abs(distance)<78 && target.variant==="charger")
+            return false;
+          const reach = {forge_edge:120, leap_slam:96, swallow_return:136}[item.mechanic] ?? item.range-8;
+          return Math.abs(distance)<reach && (!item.mechanic || player.onGround) &&
+            (slot === 3 ? player.swordMomentum === 100 : player.qi >= item.cost);
         });
         if (skill) tap(skill[1]);
         else if (close && player.slashCooldown <= 0) tap('KeyJ');
+        else if (basic && Math.abs(distance)<260 && player.qi>=32 && player.qiCooldown<=0) tap('KeyL');
       } else if (!target && game.canExit() && Math.abs(player.x - game.level.exit.x) < 85) {
         tap('KeyF');
       }
@@ -94,11 +124,15 @@ async function clearCultivationRoute071(game, until, check, progress) {
   }
   Object.assign(progress, { begin, end: Math.round(player.x), elapsed: Number(game.elapsed.toFixed(1)),
     hp: Math.ceil(player.hp), hits, retreat, ultimateSpent, defeated: game.defeatedIds(),
-    outcome:game.lastOutcome, arrayEvents,basicHits });
+    outcome:game.lastOutcome, arrayEvents,basicHits,basicEvents });
   if (!game.finished) {
     progress.remaining = game.enemies.filter(enemy => !enemy.dead && !enemy.optional)
       .map(enemy => ({ id: enemy.id, x: Math.round(enemy.x), hp: enemy.hp }));
     progress.checkpoint = game.labTrial.checkpoint;
+    if (basic) progress.stuck={player:[player.x,player.y,player.w,player.h,player.face,player.onGround],
+      enemies:game.enemies.filter(e=>!e.dead&&!e.optional).map(e=>[e.x,e.y,e.w,e.h,e.attackState]),
+      platforms:game.platforms.filter(s=>Math.abs(s.x-player.x)<170)
+        .map(s=>[s.x,s.y,s.w,s.h,s.collision])};
   }
   check(game.finished, 'route timed out');
   await until(() => document.getElementById('result-dialog').open, 'settlement dialog');

@@ -4,6 +4,8 @@ import uuid
 import shanhe_story
 import sword_cultivation as cultivation
 from copy import deepcopy
+
+from flask import current_app, has_app_context
 from pathlib import Path
 
 from database import get_db, load_state_record
@@ -162,10 +164,16 @@ def validate_build(state):
     return state
 
 
+def uses_new_basics():
+    return not (has_app_context() and current_app.testing
+                and current_app.config.get("LEGACY_GOLD_FIRE_FIXTURE", False))
+
+
 def compile_journey(state):
     validate_build(state)
     if cultivation.KEY in state:
-        return cultivation.compile_build(state, CONFIG["ranks"][state["rank"]]["capacity"])
+        return cultivation.compile_build(state, CONFIG["ranks"][state["rank"]]["capacity"],
+                                         basics_v2=uses_new_basics())
     connected, inactive = [], {}
     for n in NODES:
         if state["nodes"][n["id"]] is None:

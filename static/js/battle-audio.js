@@ -53,6 +53,13 @@
           ["fire_brand_cashout","retreat_step","retreat_wall"].includes(event.outcome) ||
           event.outcome==="tip_hit" && event.phase==="gold_fire_v1")) soundKey=event.outcome;
         if(Object.hasOwn(goldFire,soundKey)) profile=goldFire[soundKey];
+        if(event?.type==="skill_detail") {
+          if(event.outcome==="slam_land") profile={...goldFire.array_deployed,from:190,to:48,gain:.043,duration:.15,priority:2};
+          if(event.outcome==="slam_fire") profile={...goldFire.fire_brand,from:360,to:128,gain:.024,duration:.12,priority:2};
+          if(event.outcome==="forge_applied") profile=goldFire.array_ready;
+          if(event.outcome==="swallow_retreat") profile=goldFire.retreat_step;
+        }
+        if(event?.type==="enemy_hit" && event.skill_variant==="leap_slam") profile=null;
         if(event?.type==="enemy_hit"&&event.outcome==="gold_finisher")
           profile={...profile,from:205,to:65,gain:.034,duration:.105,priority:2};
         if(event?.type==="enemy_hit"&&event.action_id==="gold_qi")

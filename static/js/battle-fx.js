@@ -67,7 +67,7 @@
       if(this.seen.size>16)this.seen.delete(this.seen.keys().next().value);
       const quench=e.type==="enemy_hit" && e.sword_form==="luoyue" && e.finisher;
       if((this.status!=="ready"&&!quench)||e.periodic||!["enemy_hit","player_parried"].includes(e.type))return;
-      const element = e.outcome === 'wood_fire_finish' ? 'fire'
+      const element = e.outcome === 'wood_fire_finish' || e.skill_variant==="leap_slam" && e.phase==="fire" ? 'fire'
         : e.outcome==="gold_metal"||e.outcome==="gold_finisher" ? "metal"
         : ['metal','wood','water','fire','earth'].includes(e.element) ? e.element : 'metal';
       const key=(e.type==='player_parried'?'parry':'hit-spark')+'-'+element;

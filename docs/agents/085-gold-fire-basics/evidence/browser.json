@@ -1,0 +1,615 @@
+{
+  "desktop": {
+    "width": 1366,
+    "height": 768,
+    "dpr": 1,
+    "proof": {
+      "older": false,
+      "observed": [
+        "fresh v2",
+        "fire/metal saved with locked tree",
+        "metal/fire saved via UI"
+      ],
+      "demos": {
+        "metal_thrust": [
+          [
+            "skill_detail",
+            "windup",
+            "basic_windup",
+            0,
+            1
+          ],
+          [
+            "skill_detail",
+            "recovery",
+            "forge_applied",
+            4,
+            1
+          ],
+          [
+            "skill_released",
+            "recovery",
+            null,
+            0,
+            1
+          ],
+          [
+            "skill_detail",
+            "active",
+            "forge_spent",
+            3,
+            1
+          ],
+          [
+            "enemy_hit",
+            "impact",
+            "gold_metal",
+            16.02,
+            1
+          ],
+          [
+            "skill_detail",
+            "active",
+            "forge_spent",
+            2,
+            1
+          ],
+          [
+            "enemy_hit",
+            "impact",
+            "gold_metal",
+            17.9424,
+            1
+          ],
+          [
+            "enemy_hit",
+            "impact",
+            "gold_metal",
+            17.9424,
+            1
+          ],
+          [
+            "skill_detail",
+            "active",
+            "forge_spent",
+            1,
+            1
+          ],
+          [
+            "enemy_hit",
+            "impact",
+            "gold_metal",
+            19.5444,
+            1
+          ],
+          [
+            "enemy_hit",
+            "impact",
+            "gold_metal",
+            19.5444,
+            1
+          ],
+          [
+            "skill_detail",
+            "active",
+            "forge_spent",
+            0,
+            1
+          ],
+          [
+            "enemy_hit",
+            "impact",
+            "gold_finisher",
+            24.830999999999996,
+            1
+          ],
+          [
+            "enemy_hit",
+            "impact",
+            "gold_finisher",
+            24.830999999999996,
+            1
+          ]
+        ],
+        "fire_brand": [
+          [
+            "skill_detail",
+            "windup",
+            "basic_windup",
+            0,
+            1
+          ],
+          [
+            "skill_released",
+            "rise",
+            null,
+            0,
+            1
+          ],
+          [
+            "skill_detail",
+            "landing_recovery",
+            "slam_land",
+            0,
+            1
+          ],
+          [
+            "enemy_hit",
+            "slam",
+            "gold_metal",
+            24,
+            1
+          ],
+          [
+            "enemy_hit",
+            "slam",
+            "gold_metal",
+            24,
+            1
+          ],
+          [
+            "enemy_hit",
+            "slam",
+            "gold_metal",
+            24,
+            1
+          ],
+          [
+            "skill_detail",
+            "fire",
+            "slam_fire",
+            0,
+            1
+          ],
+          [
+            "enemy_hit",
+            "fire",
+            null,
+            12,
+            1
+          ],
+          [
+            "enemy_hit",
+            "fire",
+            null,
+            12,
+            1
+          ],
+          [
+            "enemy_hit",
+            "fire",
+            null,
+            12,
+            1
+          ]
+        ],
+        "retreat_slash": [
+          [
+            "skill_detail",
+            "windup",
+            "basic_windup",
+            0,
+            1
+          ],
+          [
+            "enemy_hit",
+            "thrust",
+            "gold_metal",
+            16,
+            1
+          ],
+          [
+            "skill_detail",
+            "advance",
+            "swallow_hit",
+            0,
+            1
+          ],
+          [
+            "skill_released",
+            "advance",
+            null,
+            0,
+            1
+          ],
+          [
+            "skill_detail",
+            "recovery",
+            "swallow_recast_ready",
+            0,
+            1
+          ],
+          [
+            "skill_detail",
+            "retreat",
+            "swallow_retreat",
+            0,
+            1
+          ],
+          [
+            "skill_detail",
+            "brake",
+            "swallow_follow_ready",
+            0,
+            1
+          ],
+          [
+            "enemy_hit",
+            "impact",
+            "gold_metal",
+            16.6875,
+            1
+          ]
+        ]
+      },
+      "paintFallback": 3,
+      "routes": [
+        {
+          "run": 1,
+          "map": "ridge",
+          "trial": "journey-6341d8206bac4315a60f8b6b5ea0eacc",
+          "begin": 120,
+          "end": 3028,
+          "elapsed": 30.1,
+          "hp": 82,
+          "hits": {
+            "gold_qi": 8,
+            "sword_riposte": 6,
+            "slash": 19,
+            "journey_fire_brand": 6
+          },
+          "retreat": {
+            "count": 0,
+            "farthest": 0
+          },
+          "ultimateSpent": false,
+          "defeated": [
+            "enemy-1",
+            "enemy-2",
+            "enemy-3",
+            "enemy-4",
+            "enemy-6"
+          ],
+          "outcome": "victory",
+          "arrayEvents": [],
+          "basicHits": [
+            {
+              "action": "journey_fire_brand",
+              "kind": "melee"
+            },
+            {
+              "action": "journey_fire_brand",
+              "kind": "ranged"
+            },
+            {
+              "action": "journey_fire_brand",
+              "kind": "boss"
+            }
+          ],
+          "basicEvents": {
+            "basic_windup": 6,
+            "slam_land": 4,
+            "slam_fire": 4,
+            "forge_applied": 2,
+            "forge_spent": 8,
+            "gold_metal": 11
+          }
+        },
+        {
+          "run": 2,
+          "map": "hollow",
+          "trial": "journey-b13fb57543da43d2a031132824a96c0d",
+          "begin": 120,
+          "end": 3026,
+          "elapsed": 30.4,
+          "hp": 62,
+          "hits": {
+            "gold_qi": 6,
+            "journey_retreat_slash": 5,
+            "sword_riposte": 6,
+            "journey_fire_brand": 3,
+            "slash": 16
+          },
+          "retreat": {
+            "count": 0,
+            "farthest": 0
+          },
+          "ultimateSpent": false,
+          "defeated": [
+            "enemy-1",
+            "enemy-2",
+            "enemy-3",
+            "enemy-4",
+            "enemy-6"
+          ],
+          "outcome": "victory",
+          "arrayEvents": [],
+          "basicHits": [
+            {
+              "action": "journey_retreat_slash",
+              "kind": "melee"
+            },
+            {
+              "action": "journey_fire_brand",
+              "kind": "melee"
+            },
+            {
+              "action": "journey_retreat_slash",
+              "kind": "charger"
+            },
+            {
+              "action": "journey_retreat_slash",
+              "kind": "ranged"
+            },
+            {
+              "action": "journey_fire_brand",
+              "kind": "ranged"
+            },
+            {
+              "action": "journey_retreat_slash",
+              "kind": "boss"
+            }
+          ],
+          "basicEvents": {
+            "basic_windup": 11,
+            "gold_metal": 16,
+            "swallow_hit": 5,
+            "swallow_recast_ready": 4,
+            "swallow_retreat": 3,
+            "swallow_follow_ready": 3,
+            "forge_applied": 3,
+            "slam_land": 2,
+            "slam_fire": 2,
+            "forge_spent": 9,
+            "basic_interrupted": 2,
+            "hurt": 2
+          }
+        },
+        {
+          "run": 3,
+          "map": "ridge",
+          "trial": "journey-0920278d4dfe44078fe383d7ba18b34c",
+          "begin": 120,
+          "end": 3027,
+          "elapsed": 47.8,
+          "hp": 67,
+          "hits": {
+            "gold_qi": 7,
+            "journey_retreat_slash": 4,
+            "slash": 17,
+            "sword_riposte": 7,
+            "journey_fire_brand": 2
+          },
+          "retreat": {
+            "count": 0,
+            "farthest": 0
+          },
+          "ultimateSpent": false,
+          "defeated": [
+            "enemy-1",
+            "enemy-2",
+            "enemy-3",
+            "enemy-4",
+            "enemy-6"
+          ],
+          "outcome": "victory",
+          "arrayEvents": [],
+          "basicHits": [
+            {
+              "action": "journey_retreat_slash",
+              "kind": "melee"
+            },
+            {
+              "action": "journey_retreat_slash",
+              "kind": "charger"
+            },
+            {
+              "action": "journey_fire_brand",
+              "kind": "ranged"
+            },
+            {
+              "action": "journey_retreat_slash",
+              "kind": "boss"
+            }
+          ],
+          "basicEvents": {
+            "basic_windup": 10,
+            "gold_metal": 13,
+            "swallow_hit": 4,
+            "swallow_recast_ready": 4,
+            "swallow_retreat": 3,
+            "swallow_follow_ready": 3,
+            "forge_applied": 2,
+            "slam_land": 2,
+            "slam_fire": 2,
+            "forge_spent": 8,
+            "basic_interrupted": 1,
+            "hurt": 1
+          }
+        },
+        {
+          "run": 4,
+          "map": "ridge",
+          "trial": "journey-e02541983a9d49f2863c8056bed7ef48",
+          "begin": 120,
+          "end": 3027,
+          "elapsed": 37.5,
+          "hp": 75,
+          "hits": {
+            "gold_qi": 8,
+            "journey_retreat_slash": 6,
+            "slash": 14,
+            "journey_sword_ultimate": 2,
+            "sword_riposte": 4,
+            "journey_fire_brand": 3
+          },
+          "retreat": {
+            "count": 0,
+            "farthest": 0
+          },
+          "ultimateSpent": true,
+          "defeated": [
+            "enemy-1",
+            "enemy-2",
+            "enemy-3",
+            "enemy-4",
+            "enemy-6"
+          ],
+          "outcome": "victory",
+          "arrayEvents": [
+            "array_windup",
+            "array_deployed",
+            "array_ready",
+            "array_hit",
+            "array_windup",
+            "array_deployed",
+            "array_ready",
+            "array_hit"
+          ],
+          "basicHits": [
+            {
+              "action": "journey_retreat_slash",
+              "kind": "melee"
+            },
+            {
+              "action": "journey_retreat_slash",
+              "kind": "charger"
+            },
+            {
+              "action": "journey_sword_ultimate",
+              "kind": "charger"
+            },
+            {
+              "action": "journey_fire_brand",
+              "kind": "melee"
+            },
+            {
+              "action": "journey_retreat_slash",
+              "kind": "ranged"
+            },
+            {
+              "action": "journey_fire_brand",
+              "kind": "ranged"
+            },
+            {
+              "action": "journey_retreat_slash",
+              "kind": "boss"
+            },
+            {
+              "action": "journey_sword_ultimate",
+              "kind": "boss"
+            }
+          ],
+          "basicEvents": {
+            "basic_windup": 11,
+            "gold_metal": 16,
+            "swallow_hit": 6,
+            "swallow_recast_ready": 6,
+            "swallow_retreat": 5,
+            "swallow_follow_ready": 5,
+            "forge_applied": 2,
+            "slam_land": 3,
+            "slam_fire": 3,
+            "forge_spent": 8
+          }
+        }
+      ],
+      "sqlite": {
+        "receipts": 4,
+        "victories": 3,
+        "ridge": 3,
+        "hollow": 1
+      }
+    }
+  },
+  "touch": [
+    {
+      "width": 390,
+      "height": 844,
+      "dpr": 1,
+      "proof": {
+        "older": false,
+        "observed": [
+          "fresh v2",
+          "fire/metal saved with locked tree",
+          "metal/fire saved via UI"
+        ],
+        "touch": {
+          "recast": {
+            "x": 120,
+            "hits": [
+              "thrust"
+            ],
+            "follow": false,
+            "slot": 0,
+            "keys": [],
+            "pointers": 0
+          },
+          "retreat": {
+            "x": 48,
+            "hits": [
+              "thrust"
+            ],
+            "follow": true,
+            "keys": [],
+            "pointers": 0
+          },
+          "follow": {
+            "x": 49.565267831629285,
+            "hits": [
+              "thrust"
+            ],
+            "follow": false,
+            "slash": "swallow_follow",
+            "keys": [],
+            "pointers": 0
+          }
+        }
+      }
+    },
+    {
+      "width": 844,
+      "height": 390,
+      "dpr": 1,
+      "proof": {
+        "older": false,
+        "observed": [
+          "fresh v2",
+          "fire/metal saved with locked tree",
+          "metal/fire saved via UI"
+        ],
+        "touch": {
+          "recast": {
+            "x": 120,
+            "hits": [
+              "thrust"
+            ],
+            "follow": false,
+            "slot": 0,
+            "keys": [],
+            "pointers": 0
+          },
+          "retreat": {
+            "x": 48.00000000000001,
+            "hits": [
+              "thrust"
+            ],
+            "follow": true,
+            "keys": [],
+            "pointers": 0
+          },
+          "follow": {
+            "x": 49.56966557978523,
+            "hits": [
+              "thrust"
+            ],
+            "follow": false,
+            "slash": "swallow_follow",
+            "keys": [],
+            "pointers": 0
+          }
+        }
+      }
+    }
+  ]
+}

@@ -371,7 +371,11 @@ def create_app(test_config: dict | None = None, instance_path: str | None = None
             slot = save_slot(user)
             if request.args.get("cultivation") == "1" or not legacy_cultivation_diagnostics():
                 state, revision, preview = journey.read_cultivation(slot)
-                config = {**journey.CONFIG, journey.cultivation.KEY: journey.cultivation.CONFIG}
+                cultivation_config = journey.cultivation.CONFIG
+                if not journey.uses_new_basics():
+                    cultivation_config = {key: value for key, value in cultivation_config.items()
+                                          if not key.startswith("gold_fire_basic") and key != "gold_fire_advanced_slam"}
+                config = {**journey.CONFIG, journey.cultivation.KEY: cultivation_config}
                 return jsonify(**journey.response(state, revision), config=config,
                                owner_id=user["id"] if user else None, migration_required=False,
                                cultivation_migration=preview)

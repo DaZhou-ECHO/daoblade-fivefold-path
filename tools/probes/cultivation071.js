@@ -134,6 +134,12 @@ async function checkCultivation071(older) {
     await choose(1, 'fire_brand');
     await click('cultivation-save');
     await until(async () => (await read()).compiled.skills[0]?.id === 'metal_thrust', 'slot not equipped');
+    if (new URLSearchParams(location.search).has("basics")) {
+      await checkCultivation085({$, check, until, click, read, choose, request, journey, proof});
+      delete proof.posts;
+      document.title = 'PASS_048';
+      return;
+    }
     if (!older && !touch) {
       const beforeDemo = await read();
       // A deterministic short replay on the real browser canvas. The movement and

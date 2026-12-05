@@ -78,7 +78,7 @@
   }
 
   function formFor(p) {
-    return qingfeng.forms[p.qingfengStrike?.stage-1] || null;
+    return p.qingfengStrike?.form ?? qingfeng.forms[p.qingfengStrike?.stage-1] ?? null;
   }
 
   function clearQingfengChain(g) {
@@ -193,6 +193,7 @@
   }
   function permit(p,action){
     if(p.hp<=0)return {status:"rejected",reason:"dead"};
+    if(p.basicAction)return {status:"buffered",reason:"basic_action"};
     if(p.guardAction)return {status:"rejected",reason:"guard_action"};
     if(action==="block" && p.animTime+EPS < p.guardReadyAt)return {status:"rejected",reason:"guard_cooldown"};
     if(action==="dash_back"&&!p.goldAction)return {status:"rejected",reason:"disabled"};
@@ -228,6 +229,11 @@
       return {status:"rejected",reason:"guard_action"};
     }
     if(action==="jump"){g.player.jumpBuffer=config.jumpBuffer;g.player.jumpReleased=!g.keys.has("jump");return;}
+    const slot = skillActions.indexOf(action);
+    const basic = g.lab?.skills?.[slot]?.mechanic;
+    const basics = root.DaoBladeGoldBasics;
+    if (basics?.mode(g) && basic === "swallow_return" && g.player.basicAction?.skill.mechanic === basic)
+      return {status:"rejected",reason:"recast_not_ready"};
     const state=permit(g.player,action);
     if(g.swordGuard && action==="block" && state.status!=="accepted")return state;
     if(state.reason==="dead" || (state.status==="rejected" && (g.goldAction || action==="dash_back")))return state;
@@ -279,9 +285,13 @@
       }
       if(isSkill(action)){
         const slot=skillActions.indexOf(action), skill=g.lab?.skills?.[slot];
-        const insufficient=slot===3 ? p.swordMomentum<100 : p.qi<skill?.cost;
+        const second = root.DaoBladeGoldBasics?.recast(g, slot);
+        if (skill?.mechanic && root.DaoBladeGoldBasics?.mode(g) && !p.onGround) {
+          delete g.intents[key];g.lastActionResult={action,status:"rejected",reason:"ground_required"};continue;
+        }
+        const insufficient=!second && (slot===3 ? p.swordMomentum<100 : p.qi<skill?.cost);
         if(!skill||insufficient){delete g.intents[key];g.lastActionResult={action,status:"rejected",reason:"resource_or_disabled"};continue;}
-        if(p.skillCooldowns[slot]>0)continue;
+        if(!second && p.skillCooldowns[slot]>0)continue;
       }
       delete g.intents[key];
       if(g.combatVersion===3&&isSkill(action))g.swordIntentAt=request.time;
@@ -340,7 +350,7 @@
     if(!s||s.collision!=="oneway")return false;
     p.dropPlatform=s.id;p.onGround=false;p.coyote=0;p.jumpBuffer=0;p.vy=60;p.y+=2;return true;
   }
-  const api=freeze({config,gold,qingfeng,swordGuard,usesGoldAction,usesQingfeng,usesSwordGuard,guardResult,heavyEnemyAttack,staggerVelocity,guardCanvasGrip,guardBladeContact,riposteContact,formFor,bladeBands,swordRegions,swordContacts,clearQingfengChain,advanceDashCharges,firstContact,applyGoldBurn,skillActions,phase,permit,enqueue,consume,releaseJump,physics,drop,rects});
+  const api=freeze({config,gold,qingfeng,swordGuard,usesGoldAction,usesQingfeng,usesSwordGuard,guardResult,heavyEnemyAttack,staggerVelocity,guardCanvasGrip,guardBladeContact,riposteContact,formFor,bladeBands,bladeContact,swordRegions,swordContacts,clearQingfengChain,advanceDashCharges,firstContact,applyGoldBurn,skillActions,phase,permit,enqueue,consume,releaseJump,physics,drop,rects});
   root.DaoBladeController=api;
   if(typeof module!=="undefined"&&module.exports)module.exports=api;
 })(typeof globalThis!=="undefined"?globalThis:window);

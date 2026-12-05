@@ -1749,6 +1749,292 @@
         1,
         2
       ]
+    },
+    "forgeEdge": {
+      "src": "/static/sprites/player/combat/forgeEdge.png",
+      "frameCount": 4,
+      "fps": 20,
+      "frames": [
+        {
+          "hand": [
+            42,
+            41
+          ],
+          "weaponAngle": 0.38
+        },
+        {
+          "hand": [
+            40,
+            42
+          ],
+          "weaponAngle": 0.73
+        },
+        {
+          "hand": [
+            48,
+            35
+          ],
+          "weaponAngle": 0.46
+        },
+        {
+          "hand": [
+            47,
+            52
+          ],
+          "weaponAngle": 1.15
+        }
+      ],
+      "phaseFrames": [
+        2,
+        1,
+        1
+      ]
+    },
+    "slamWindup": {
+      "src": "/static/sprites/player/combat/slamWindup.png",
+      "frameCount": 2,
+      "fps": 20,
+      "frames": [
+        {
+          "hand": [
+            29,
+            42
+          ],
+          "weaponAngle": -0.62
+        },
+        {
+          "hand": [
+            30,
+            43
+          ],
+          "weaponAngle": -0.88
+        }
+      ]
+    },
+    "slamRise": {
+      "src": "/static/sprites/player/combat/slamRise.png",
+      "frameCount": 3,
+      "fps": 20,
+      "frames": [
+        {
+          "hand": [
+            30,
+            30
+          ],
+          "weaponAngle": -0.64
+        },
+        {
+          "hand": [
+            32,
+            26
+          ],
+          "weaponAngle": -0.18
+        },
+        {
+          "hand": [
+            37,
+            25
+          ],
+          "weaponAngle": 0.55
+        }
+      ]
+    },
+    "slamDive": {
+      "src": "/static/sprites/player/combat/slamDive.png",
+      "frameCount": 2,
+      "fps": 20,
+      "frames": [
+        {
+          "hand": [
+            50,
+            30
+          ],
+          "weaponAngle": 0.94
+        },
+        {
+          "hand": [
+            55,
+            58
+          ],
+          "weaponAngle": 2.65
+        }
+      ]
+    },
+    "slamLand": {
+      "src": "/static/sprites/player/combat/slamLand.png",
+      "frameCount": 3,
+      "fps": 20,
+      "frames": [
+        {
+          "hand": [
+            53,
+            67
+          ],
+          "weaponAngle": 2.76
+        },
+        {
+          "hand": [
+            48,
+            55
+          ],
+          "weaponAngle": 2.39
+        },
+        {
+          "hand": [
+            47,
+            52
+          ],
+          "weaponAngle": 1.15
+        }
+      ]
+    },
+    "swallowThrust": {
+      "src": "/static/sprites/player/combat/swallowThrust.png",
+      "frameCount": 6,
+      "fps": 20,
+      "frames": [
+        {
+          "hand": [
+            39,
+            47
+          ],
+          "weaponAngle": 1.51
+        },
+        {
+          "hand": [
+            44,
+            49
+          ],
+          "weaponAngle": 1.54
+        },
+        {
+          "hand": [
+            59,
+            46
+          ],
+          "weaponAngle": 1.57
+        },
+        {
+          "hand": [
+            61,
+            45
+          ],
+          "weaponAngle": 1.56
+        },
+        {
+          "hand": [
+            51,
+            53
+          ],
+          "weaponAngle": 1.71
+        },
+        {
+          "hand": [
+            47,
+            52
+          ],
+          "weaponAngle": 1.15
+        }
+      ],
+      "phaseFrames": [
+        2,
+        2,
+        2
+      ]
+    },
+    "swallowRetreat": {
+      "src": "/static/sprites/player/combat/swallowRetreat.png",
+      "frameCount": 5,
+      "fps": 20,
+      "frames": [
+        {
+          "hand": [
+            43,
+            38
+          ],
+          "weaponAngle": 0.72
+        },
+        {
+          "hand": [
+            37,
+            35
+          ],
+          "weaponAngle": 0.33
+        },
+        {
+          "hand": [
+            38,
+            41
+          ],
+          "weaponAngle": 0.19
+        },
+        {
+          "hand": [
+            36,
+            31
+          ],
+          "weaponAngle": -0.47
+        },
+        {
+          "hand": [
+            47,
+            52
+          ],
+          "weaponAngle": 1.15
+        }
+      ],
+      "phaseFrames": [
+        1,
+        2,
+        2
+      ]
+    },
+    "swallowFollow": {
+      "src": "/static/sprites/player/combat/swallowFollow.png",
+      "frameCount": 5,
+      "fps": 20,
+      "frames": [
+        {
+          "hand": [
+            30,
+            58
+          ],
+          "weaponAngle": -1
+        },
+        {
+          "hand": [
+            51,
+            50
+          ],
+          "weaponAngle": 1.4
+        },
+        {
+          "hand": [
+            58,
+            53
+          ],
+          "weaponAngle": 1.72
+        },
+        {
+          "hand": [
+            50,
+            57
+          ],
+          "weaponAngle": 2.04
+        },
+        {
+          "hand": [
+            47,
+            52
+          ],
+          "weaponAngle": 1.15
+        }
+      ],
+      "phaseFrames": [
+        1,
+        2,
+        2
+      ]
     }
   }
 }

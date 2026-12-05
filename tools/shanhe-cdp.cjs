@@ -35,7 +35,7 @@ async function connect(debuggerUrl){
   : null;
  const traceMode = screen === 'performance' && pageURL.searchParams.get('compositorTrace') === '1';
  let compositor;
- const touchMode = ['touch', 'cultivation-touch'].includes(screen);
+ const touchMode = ['touch', 'cultivation-touch'].includes(screen) || pageURL.searchParams.get('basics') === 'touch';
  if (['assets', 'asset-recovery', 'world-scope'].includes(screen)) {
   await call('Network.enable');
   await call('Network.setCacheDisabled',{cacheDisabled:true});
@@ -99,6 +99,11 @@ async function connect(debuggerUrl){
    const result=await probe({call,evaluate,key,pause}).catch(error=>({error:error.message}));
    await evaluate('window.__touch061Result='+JSON.stringify(result));
   }
+  if(title==='READY_TOUCH_085'&&!touchSent){
+   touchSent=true;
+   const result=await require('./probes/cultivation085-touch.cjs')({call,evaluate,pause}).catch(error=>({error:error.message}));
+   await evaluate('window.__cultivation085TouchResult='+JSON.stringify(result));
+  }
   if(title==='READY_TOUCH_071'&&!touchSent){
    touchSent=true;
    const probe=require('./probes/cultivation071-touch.cjs');
@@ -153,5 +158,9 @@ async function connect(debuggerUrl){
     && item.png.startsWith('data:image/png;base64,'))
    fs.writeFileSync(require('node:path').join(require('node:path').dirname(shot),'079-'+item.name+'.png'),Buffer.from(item.png.split(',')[1],'base64'));
  }
+ const basicsShots=await evaluate('window.__cultivation085Shots||[]');
+ for(const item of basicsShots) if(/^(forge-[1-4]|slam-(rise|dive|impact|fire)|swallow-(thrust|retreat|follow))(-zoom)?$/.test(item.name)
+   && item.png.startsWith('data:image/png;base64,'))
+  fs.writeFileSync(require('node:path').join(require('node:path').dirname(shot),'085-'+item.name+'.png'),Buffer.from(item.png.split(',')[1],'base64'));
  const img=await call('Page.captureScreenshot',{format:'png'});fs.writeFileSync(shot,Buffer.from(img.data,'base64'));page.close();console.log(JSON.stringify({title,metrics,compositor}));process.exit(title==='PASS_048'?0:1);
 })().catch(e=>{console.error(e);process.exit(1);});

@@ -417,7 +417,8 @@
         key=[guardClip,fallback].find(name=>this.images["clip:"+name]);
       }
       if (sword) {
-        const base=state.action_variant==="front_follow"?"qingfengLunge":"qingfeng"+sword.stage;
+        const base=state.action_variant==="swallow_follow"?"swallowFollow":
+          state.action_variant==="front_follow"?"qingfengLunge":"qingfeng"+sword.stage;
         const returning=sword.returning && state.phase==="recovery" ? base+"Return" : base;
         key=[returning,base,sword.stage===4?"goldSlash3":key,legacy].find(name=>this.images["clip:"+name]);
       }

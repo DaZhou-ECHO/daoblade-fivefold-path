@@ -34,6 +34,7 @@ def test_every_ordered_pair_can_save_and_only_metal_fire_compiles_skills():
         assert compiled.get("normal_sword_profile") == ("qingfeng_v1" if expected_profile else None)
         assert compiled.get("sword_guard_profile") == ("sword_guard_v1" if expected_profile else None)
         assert compiled.get("gold_fire_skill_profile") == (cultivation.SKILL_PROFILE if expected_profile else None)
+        assert compiled.get("gold_fire_basic_profile") == (cultivation.BASIC_PROFILE if expected_profile else None)
 
 
 def test_sets_and_sockets_do_not_change_paired_skills():
@@ -71,8 +72,9 @@ def test_v2_trial_victories_unlock_four_slots_and_preserve_preset(client):
         assert trial["trial_compiled"]["action_profile"] == "gold_fire_v1"
         assert trial["trial_compiled"]["normal_sword_profile"] == "qingfeng_v1"
         assert trial["trial_compiled"]["gold_fire_skill_profile"] == cultivation.SKILL_PROFILE
-        assert trial["trial_compiled"]["skills"][0]["tip_distance"] == 180
-        assert trial["trial_compiled"]["skills"][1]["cooldown"] == 2
+        assert trial["trial_compiled"]["gold_fire_basic_profile"] == cultivation.BASIC_PROFILE
+        assert trial["trial_compiled"]["skills"][0]["mechanic"] == "forge_edge"
+        assert trial["trial_compiled"]["skills"][1]["mechanic"] == "leap_slam"
         values = dict(trial_id=trial_id, win=True, exit_id="exit",
                       defeated_ids=[f"enemy-{number}" for number in range(1, 7)])
         current = post(client, trial, "settle", **values)
@@ -82,8 +84,9 @@ def test_v2_trial_victories_unlock_four_slots_and_preserve_preset(client):
     current = post(client, current, "cultivate", cultivation_v2=draft(
         current["state"], slots=slots, enhancement="long",
     ))
-    assert current["compiled"]["skills"][0]["burn_duration"] == 4
-    assert current["compiled"]["skills"][2]["range"] == 330
+    assert current["compiled"]["skills"][0]["fire_damage"] == 15
+    assert current["compiled"]["skills"][2]["reach_bonus"] == 24
+    assert current["compiled"]["skills"][3]["recall_auto"] == .62
     current = post(client, current, "cultivate", cultivation_v2=draft(
         current["state"], primary="fire", secondary="metal", slots=[None] * 4, enhancement=None,
     ))
@@ -340,3 +343,31 @@ def test_previous_active_trial_reloads_with_frozen_combat_profiles(app, client, 
     assert "gold_fire_skill_profile" not in loaded["trial_compiled"]
     assert loaded["trial_compiled"]["skills"][1]["cooldown"] == 1.5
     assert loaded["trial_compiled"]["skills"][0]["tip_start"] == .75
+
+
+def test_085_frozen_v1_and_shared_frontend_fixture(app, client):
+    from pathlib import Path
+
+    fixture = Path(__file__).parent / "helpers/gold-basics-build.json"
+    assert json.loads(fixture.read_text("utf-8")) == cultivation.CONFIG["gold_fire_basics"]
+    assert cultivation.basic_skill("metal_thrust", "light", 2)["cost"] == 10
+    assert cultivation.basic_skill("metal_thrust", "long", 2)["reach_bonus"] == 24
+    current = client.get("/api/journey?cultivation=1").get_json()
+    current = post(client, current, "cultivate", cultivation_v2=draft(
+        current["state"], slots=["fire_brand", "metal_thrust", None, None],
+    ))
+    started = post(client, current, "start", realm_id="fire")
+    assert started["trial_compiled"]["skills"][0]["mechanic"] == "leap_slam"
+    with app.app_context():
+        db = get_db()
+        state, _ = journey.read_journey("local")
+        capacity = journey.CONFIG["ranks"][state["rank"]]["capacity"]
+        legacy = cultivation.compile_build(state, capacity, basics_v2=False)
+        state["active_trial"]["compiled"] = legacy
+        db.execute("UPDATE journey_saves SET state_json=? WHERE slot='local'", (json.dumps(state),))
+        db.commit()
+    restored = client.get("/api/journey?cultivation=1").get_json()
+    assert restored["trial_compiled"] == legacy
+    assert restored["trial_compiled"]["skills"][0]["id"] == "fire_brand"
+    assert restored["trial_compiled"]["skills"][0]["burn_duration"] == 3
+    assert restored["compiled"]["gold_fire_basic_profile"] == cultivation.BASIC_PROFILE

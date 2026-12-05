@@ -13,6 +13,7 @@
     if (player.dash > 0) return "dash";
     if (player.slash > 0) return "slash";
     if (player.blocking) return "block";
+    if (player.basicAction) return "qi";
     if (player.qiCast > 0 || player.swordCharging) return "qi";
     if (!player.onGround) return player.vy < 0 ? "jump" : "fall";
     return Math.abs(player.vx) > 35 ? "run" : "idle";
