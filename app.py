@@ -21,6 +21,7 @@ from array_lab import CONFIG as LAB_CONFIG, default_lab_state, validate_lab_stat
 from database import load_lab_record, save_lab_state
 from array_lab_trials import transition_trial
 import journey
+import afang_experience
 import save_slots
 
 
@@ -262,7 +263,8 @@ def create_app(test_config: dict | None = None, instance_path: str | None = None
 
     @app.get("/")
     def index():
-        return render_template("index.html", ruleset=get_ruleset(), journey_maps=journey.MAPS_V2, journey_layouts=journey.D07_LAYOUTS)
+        return render_template("index.html", ruleset=get_ruleset(), journey_maps=journey.MAPS_V2, journey_layouts=journey.D07_LAYOUTS,
+                               afang_build=afang_experience.preview_build())
 
     @app.get("/api/rules")
     def get_rules():
@@ -376,10 +378,25 @@ def create_app(test_config: dict | None = None, instance_path: str | None = None
                     cultivation_config = {key: value for key, value in cultivation_config.items()
                                           if not key.startswith("gold_fire_basic") and key != "gold_fire_advanced_slam"}
                 if journey.uses_ember_motion():
+                    trails, forging = journey.uses_blade_trails(), journey.uses_forging()
+                    rotating_slam = journey.uses_rotating_slam()
                     cultivation_config = {**cultivation_config,
-                                          "gold_fire_basic_revision": journey.cultivation.BASIC_REVISION,
-                                          "gold_fire_basics": [journey.cultivation.basic_skill(key, ember=True)
+                                          "gold_fire_basic_revision": journey.cultivation.basic_revision(
+                                              trails=trails, forging=forging, rotating_slam=rotating_slam),
+                                          "gold_fire_advanced_slam": journey.cultivation.basic_skill(
+                                              "fire_brand", victories=2, trails=journey.uses_blade_trails(),
+                                              forging=journey.uses_forging()),
+                                          "gold_fire_basics": [journey.cultivation.basic_skill(
+                                              key, ember=True, trails=trails, forging=forging,
+                                              rotating_slam=rotating_slam)
                                                                for key in journey.cultivation.SKILLS]}
+                    if rotating_slam:
+                        cultivation_config["gold_fire_advanced_rotating_slam"] = journey.cultivation.basic_skill(
+                            "retreat_slash", victories=2, trails=trails, forging=forging, rotating_slam=True)
+                if journey.uses_qingfeng_flow():
+                    cultivation_config = {**cultivation_config, "normal_sword_profile":
+                                          journey.cultivation.QINGFENG_FORGING_PROFILE if journey.uses_forging()
+                                          else journey.cultivation.QINGFENG_FLOW_PROFILE}
                 config = {**journey.CONFIG, journey.cultivation.KEY: cultivation_config}
                 return jsonify(**journey.response(state, revision), config=config,
                                owner_id=user["id"] if user else None, migration_required=False,

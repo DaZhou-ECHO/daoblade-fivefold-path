@@ -71,7 +71,10 @@
   });
 
   function tick(now) {
-    if (!paused && !document.hidden) elapsed += Math.min((now - previous) / 1000, .1);
+    const forging = action.value.startsWith("qingfengFlow4Forging");
+    const form = DaoBladeCharacterArt.previewSwordForm(action.value);
+    const playTime = forging ? form.windup + form.active + form.recovery : 1;
+    if (!paused && !document.hidden) elapsed += Math.min((now - previous) / 1000, .1) / playTime;
     previous = now;
     ctx.fillStyle = colors[background.value];
     ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -82,8 +85,8 @@
     const phase = paused && !["idle", "run"].includes(action.value) ? Math.min(1, elapsed) : elapsed % 1;
     if (!paused) phaseControl.value = String(Math.round(phase * 100));
     const liState = action.value === "li" ? liPreviewState(phase) : null;
-    const qingfeng=/^qingfeng([1-4]|Lunge)/.exec(action.value);
-    const stage=qingfeng && (qingfeng[1]==="Lunge" ? 1 : Number(qingfeng[1]));
+    const qingfeng=/^qingfeng(Flow)?([1-4]|Lunge)/.exec(action.value);
+    const stage=qingfeng && (qingfeng[2]==="Lunge" ? 1 : Number(qingfeng[2]));
     for (const [x, floor, scale] of [[liState ? 205 : 170, 300, 1], [620, 400, 3]]) {
       ctx.fillStyle = "#867450";
       ctx.fillRect(x - 110, floor, 220, 2);
@@ -95,10 +98,11 @@
         slashVariant:action.value==="goldLunge" ? "front_follow" : null,
       });
       if (stage) {
-        const form=DaoBladeController.qingfeng.forms[stage-1], duration=form.windup+form.active+form.recovery;
+        const duration=form.windup+form.active+form.recovery;
         Object.assign(player,{goldAction:true,combo:stage,slash:remaining*duration,slashDuration:duration,
-          qingfengStrike:{stage,facing:player.face,linkPose:!action.value.endsWith("Return")},
-          slashVariant:qingfeng[1]==="Lunge"?"front_follow":null});
+          qingfengStrike:{stage,facing:player.face,form,flow:Boolean(qingfeng[1]),forging,
+            resumedFromReady:action.value.endsWith("Ready"),linkPose:!action.value.endsWith("Return")},
+          slashVariant:qingfeng[2]==="Lunge"?"front_follow":null});
       }
       if (["block", "parry"].includes(action.value)) Object.assign(player, { blocking: true, blockFlash: action.value === "parry" ? .2 : 0 });
       if (["jump", "fall"].includes(action.value)) Object.assign(player, {
@@ -136,13 +140,8 @@
         const frame = displayedFrame;
         ctx.fillStyle = "#7cffe0"; ctx.fillRect(-1, -1, 3, 3);
         ctx.fillStyle = "#ffce69";
-        const dx = frame.hand[0] - 32, dy = frame.hand[1] - 66;
-        const lean = frame.lean || 0;
-        const hx = dx * Math.cos(lean) - dy * Math.sin(lean);
-        const hy = -24 + dx * Math.sin(lean) + dy * Math.cos(lean);
-        const angle = frame.rootAngle || 0;
-        ctx.fillRect(player.face * ((frame.rootX || 0) + hx * Math.cos(angle) - hy * Math.sin(angle)) - 1,
-          (frame.rootY || 0) + hx * Math.sin(angle) + hy * Math.cos(angle) - 1, 3, 3);
+        const grip=renderer.gripForState(state);
+        if(grip) ctx.fillRect(player.face*grip.offset[0]-1,grip.offset[1]-1,3,3);
       }
       ctx.restore();
     }

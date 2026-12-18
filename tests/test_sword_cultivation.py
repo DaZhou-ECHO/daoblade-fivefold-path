@@ -31,8 +31,8 @@ def test_every_ordered_pair_can_save_and_only_metal_fire_compiles_skills():
         assert compiled["skill_unlocks"]["metal_thrust"] is ([primary, secondary] == cultivation.METAL_FIRE)
         expected_profile = "gold_fire_v1" if [primary, secondary] == cultivation.METAL_FIRE else None
         assert compiled.get("action_profile") == expected_profile
-        assert compiled.get("normal_sword_profile") == ("qingfeng_v1" if expected_profile else None)
-        assert compiled.get("sword_guard_profile") == ("sword_guard_v1" if expected_profile else None)
+        assert compiled.get("normal_sword_profile") == (cultivation.QINGFENG_FORGING_PROFILE if expected_profile else None)
+        assert compiled.get("sword_guard_profile") == ("sword_guard_v2" if expected_profile else None)
         assert compiled.get("gold_fire_skill_profile") == (cultivation.SKILL_PROFILE if expected_profile else None)
         assert compiled.get("gold_fire_basic_profile") == (cultivation.BASIC_PROFILE if expected_profile else None)
 
@@ -70,7 +70,7 @@ def test_v2_trial_victories_unlock_four_slots_and_preserve_preset(client):
         trial = post(client, current, "start", realm_id="wood")
         trial_id = trial["state"]["active_trial"]["id"]
         assert trial["trial_compiled"]["action_profile"] == "gold_fire_v1"
-        assert trial["trial_compiled"]["normal_sword_profile"] == "qingfeng_v1"
+        assert trial["trial_compiled"]["normal_sword_profile"] == cultivation.QINGFENG_FLOW_PROFILE
         assert trial["trial_compiled"]["gold_fire_skill_profile"] == cultivation.SKILL_PROFILE
         assert trial["trial_compiled"]["gold_fire_basic_profile"] == cultivation.BASIC_PROFILE
         assert trial["trial_compiled"]["skills"][0]["mechanic"] == "forge_edge"
@@ -317,7 +317,7 @@ def test_previous_active_trial_reloads_with_frozen_combat_profiles(app, client, 
         current["state"], slots=["metal_thrust", "fire_brand", None, None],
     ))
     trial = post(client, current, "start", realm_id="fire")
-    assert trial["trial_compiled"]["normal_sword_profile"] == "qingfeng_v1"
+    assert trial["trial_compiled"]["normal_sword_profile"] == cultivation.QINGFENG_FLOW_PROFILE
     assert trial["trial_compiled"]["sword_guard_profile"] == "sword_guard_v1"
     # Restore the shape used by each previous release, without rewriting it on load.
     with app.app_context():
@@ -335,7 +335,7 @@ def test_previous_active_trial_reloads_with_frozen_combat_profiles(app, client, 
 
     loaded = client.get("/api/journey?cultivation=1").get_json()
     assert loaded["state"]["active_trial"]["id"] == trial["state"]["active_trial"]["id"]
-    assert loaded["compiled"]["normal_sword_profile"] == "qingfeng_v1"
+    assert loaded["compiled"]["normal_sword_profile"] == cultivation.QINGFENG_FLOW_PROFILE
     assert loaded["compiled"]["sword_guard_profile"] == "sword_guard_v1"
     assert loaded["trial_compiled"]["action_profile"] == "gold_fire_v1"
     assert loaded["trial_compiled"].get("normal_sword_profile") == previous_normal_profile
@@ -374,6 +374,7 @@ def test_085_frozen_v1_and_shared_frontend_fixture(app, client):
 
 
 def test_087_frozen_previous_basics_and_current_catalog(app, client):
+    app.config["GOLD_FIRE_087_FIXTURE"] = True
     previous = cultivation.basic_skill("retreat_slash")
     current = cultivation.basic_skill("retreat_slash", ember=True)
     changed = {key for key, value in current.items() if value != previous[key]}
@@ -399,3 +400,80 @@ def test_087_frozen_previous_basics_and_current_catalog(app, client):
     assert restored["trial_compiled"] == old
     assert "gold_fire_basic_revision" not in old
     assert restored["compiled"]["gold_fire_basic_revision"] == cultivation.BASIC_REVISION
+
+
+def test_088_new_trial_preserves_frozen_087(app, client):
+    initial = client.get("/api/journey?cultivation=1").get_json()
+    initial = post(client, initial, "cultivate", cultivation_v2=draft(initial["state"]))
+    started = post(client, initial, "start", realm_id="fire")
+    assert started["trial_compiled"]["gold_fire_basic_revision"] == cultivation.TRAILS_REVISION
+    with app.app_context():
+        db = get_db()
+        state, _ = journey.read_journey("local")
+        capacity = journey.CONFIG["ranks"][state["rank"]]["capacity"]
+        old = cultivation.compile_build(state, capacity, trails=False)
+        state["active_trial"]["compiled"] = old
+        db.execute("UPDATE journey_saves SET state_json=? WHERE slot='local'", (json.dumps(state),))
+        db.commit()
+    restored = client.get("/api/journey?cultivation=1").get_json()
+    assert restored["trial_compiled"] == old
+    assert restored["trial_compiled"]["normal_sword_profile"] == "qingfeng_v1"
+    assert restored["compiled"]["normal_sword_profile"] == cultivation.QINGFENG_FLOW_PROFILE
+    assert restored["compiled"]["gold_fire_basic_revision"] == cultivation.TRAILS_REVISION
+    current = restored["config"][cultivation.KEY]["gold_fire_basics"]
+    assert next(s for s in current if s["id"] == "retreat_slash")["advance_distance"] == 192
+
+
+def test_forging_revision_is_opt_in_for_frozen_trials(app, client):
+    initial = client.get("/api/journey?cultivation=1").get_json()
+    initial = post(client, initial, "cultivate", cultivation_v2=draft(initial["state"]))
+    equipped = post(client, initial, "cultivate", cultivation_v2=draft(
+        initial["state"], slots=["metal_thrust", "fire_brand", None, None]))
+    before = post(client, equipped, "start", realm_id="fire")
+    old = before["trial_compiled"]
+    app.config["GOLD_FIRE_TUNING_FIXTURE"] = True
+    resumed = client.get("/api/journey?cultivation=1").get_json()
+    assert resumed["trial_compiled"] == old
+    new = resumed["compiled"]
+    assert new["gold_fire_basic_revision"] == "forge_crossing_v1"
+    assert new["normal_sword_profile"] == "qingfeng_v3"
+    assert new["sword_guard_profile"] == "sword_guard_v2"
+    assert new["skills"][1]["mechanic"] == "thunder_cross"
+    assert new["skills"][0]["final_fire_share"] == .25
+
+
+def test_rotating_slam_keeps_old_frozen_skill_and_reuses_third_slot(app, client):
+    app.config["GOLD_FIRE_TUNING_FIXTURE"] = True
+    current = client.get("/api/journey?cultivation=1").get_json()
+    post(client, current, "cultivate", cultivation_v2=draft(current["state"]))
+    with app.app_context():
+        state, _ = journey.read_journey("local")
+        build = state[cultivation.KEY]
+        build.update(victories=2, slots=["metal_thrust", "fire_brand", "retreat_slash", None])
+        db = get_db()
+        db.execute("UPDATE journey_saves SET state_json=? WHERE slot='local'", (json.dumps(state),))
+        db.commit()
+    current = client.get("/api/journey?cultivation=1").get_json()
+    old = post(client, current, "start", realm_id="fire")
+    assert old["trial_compiled"]["skills"][2]["mechanic"] == "swallow_return"
+    app.config["GOLD_FIRE_SLAM_FIXTURE"] = True
+    current = client.get("/api/journey?cultivation=1").get_json()
+    assert current["trial_compiled"] == old["trial_compiled"]
+    current = post(client, current, "abandon", trial_id=current["state"]["active_trial"]["id"])
+    new = post(client, current, "start", realm_id="fire")["trial_compiled"]
+    assert new["gold_fire_basic_revision"] == cultivation.ROTATING_SLAM_REVISION
+    assert new["skills"][1]["mechanic"] == "thunder_cross"
+    slam = new["skills"][2]
+    assert slam["id"] == "retreat_slash"
+    assert (slam["name"], slam["mechanic"]) == ("旋锋震炉", "leap_slam")
+    assert (slam["cost"], slam["damage"], slam["fire_damage"], slam["required_wins"]) == (22, 24, 15, 1)
+
+
+def test_107_ultimate_damage_compiled_once():
+    import afang_experience
+    assert cultivation.SKILLS["sword_ultimate"]["damage"] == 24 * 5
+    active = afang_experience.preview_build()["skills"][-1]
+    assert active["id"] == "sword_ultimate"
+    assert active["damage"] == cultivation.basic_skill("sword_ultimate")["damage"] == 34 * 5
+    assert cultivation.v1_skill(active) == active
+    assert (active["max_targets"], active["recall_auto"], active["cost"]) == (4, .62, 0)

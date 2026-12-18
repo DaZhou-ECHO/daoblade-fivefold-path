@@ -1,5 +1,5 @@
 // Drive only input and the normal simulation clock. The game owns all damage and settlement.
-async function clearCultivationRoute071(game, until, check, progress, advance = game.advanceBattleFrame) {
+async function clearCultivationRoute071(game, until, check, progress, advance = game.advanceBattleFrame, record) {
   const player = game.player;
   const held = new Set();
   const hits = {};
@@ -116,6 +116,7 @@ async function clearCultivationRoute071(game, until, check, progress, advance = 
         tap('KeyF');
       }
       advance.call(game, 1 / 60);
+      if (record && step % 2 === 0 && (hits.slash || player.qingfengStrike)) record(game);
       if (retreatStart !== null) {
         retreat.count += 1;
         retreat.farthest = Math.max(retreat.farthest, Math.abs(retreatStart - player.x));

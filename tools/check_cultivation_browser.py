@@ -20,7 +20,7 @@ class Quiet(WSGIRequestHandler):
         pass
 
 
-def check(output, older, viewport=(1366, 768), touch=False, mixed=False, basics=False, ember=False):
+def check(output, older, viewport=(1366, 768), touch=False, mixed=False, basics=False, ember=False, trails=False, flow=False, forging=False, rotating_slam=False):
     # Set the path before importing app.py because the module also creates an app.
     # Chrome descendants can briefly hold their disposable cache on Windows.
     with tempfile.TemporaryDirectory(prefix="daoblade-071-", ignore_cleanup_errors=True) as folder:
@@ -32,7 +32,8 @@ def check(output, older, viewport=(1366, 768), touch=False, mixed=False, basics=
 
         app = create_app({"TESTING": True, "SECRET_KEY": "isolated-071-browser",
                           "DATABASE": str(work / "isolated.sqlite3"), "LEGACY_GOLD_FIRE_FIXTURE": not basics,
-                          "GOLD_FIRE_085_FIXTURE": not ember})
+                          "GOLD_FIRE_085_FIXTURE": not ember, "GOLD_FIRE_087_FIXTURE": not trails,
+                          "GOLD_FIRE_088_FIXTURE": not flow, "GOLD_FIRE_TUNING_FIXTURE": forging, "GOLD_FIRE_SLAM_FIXTURE": rotating_slam})
         if older:
             with app.app_context():
                 journey.transition("local", 0, {"action": "start", "realm_id": "fire"})
@@ -43,11 +44,26 @@ def check(output, older, viewport=(1366, 768), touch=False, mixed=False, basics=
                 db.execute("UPDATE journey_saves SET state_json=? WHERE slot='local'",
                            (json.dumps(state),))
                 db.commit()
-        probes = ("cultivation071-route.js", "qingfeng079.js", "cultivation085.js", "cultivation071.js")
+        probes = ("cultivation071-route.js", "qingfeng079.js", "qingfeng089.js", "cultivation085.js", "forging092.js", "cultivation071.js")
+        hero_flow = os.environ.get("DAOBLADE_HERO_FLOW") == "1"
+        if hero_flow:
+            from flask import send_from_directory
+            baseline = ROOT / "work/hero-flow-polish/baseline"
+            app.add_url_rule("/__098_baseline/<path:asset>", "hero_flow_baseline",
+                             lambda asset: send_from_directory(baseline, asset))
+            probes += ("hero-flow098.js",)
         probe = "\n".join(
             (ROOT / "tools/probes" / name).read_text(encoding="utf-8")
             for name in probes
         )
+        if hero_flow:
+            probe += """
+const run094BeforeHeroCheck = checkForging092;
+checkForging092 = async args => {
+  await run094BeforeHeroCheck(args);
+  args.proof.heroFlow = await checkHeroFlow098((await args.read()).compiled, args.check);
+};
+"""
         home = app.view_functions["index"]
 
         def instrumented_home():
@@ -87,13 +103,22 @@ def check(output, older, viewport=(1366, 768), touch=False, mixed=False, basics=
                         url += "?basics=touch" if touch else "?basics=routes"
                         if ember:
                             url += "&ember=1"
+                        if trails:
+                            url += "&trails=1"
+                        if flow:
+                            url += "&flow=1"
+                        if forging:
+                            url += "&forging=1"
+                        if rotating_slam:
+                            url += "&rotating-slam=1"
                     elif touch:
                         url += "?screen=cultivation-touch"
                     elif mixed:
                         url += "?routes=mixed"
                     result = subprocess.run(
                         ["node", "--experimental-websocket", str(ROOT / "tools/shanhe-cdp.cjs"),
-                         port, url, str(viewport[0]), str(viewport[1]), str(output)],
+                         port, url, str(viewport[0]), str(viewport[1]), str(output),
+                         os.environ.get("DAOBLADE_DPR", "1")],
                         capture_output=True, encoding="utf-8", timeout=75,
                     )
                     print(result.stdout, end="", flush=True)
@@ -107,7 +132,7 @@ def check(output, older, viewport=(1366, 768), touch=False, mixed=False, basics=
         finally:
             server.shutdown()
 
-        if not older and not touch:
+        if not older and not touch and not forging:
             with app.app_context():
                 if basics:
                     verify_basics_progress(get_db(), metrics["proof"])
@@ -170,6 +195,10 @@ if __name__ == "__main__":
     parser.add_argument("--mixed-routes", action="store_true", help="run fresh desktop progression with both fire routes")
     parser.add_argument("--basics", action="store_true", help="run the 085 build and replay both formal routes")
     parser.add_argument("--087", dest="ember", action="store_true", help="run current ember-motion combat")
+    parser.add_argument("--088", dest="trails", action="store_true", help="run blade trails and its formal route")
+    parser.add_argument("--089", dest="flow", action="store_true", help="record Qingfeng v2 and verify formal routes")
+    parser.add_argument("--092", dest="forging", action="store_true", help="prove the new gold/fire revision in Chrome")
+    parser.add_argument("--094", dest="rotating_slam", action="store_true", help="verify official R rotating slam")
     args = parser.parse_args()
     destination = ROOT / "work/cultivation-071"
     destination.mkdir(parents=True, exist_ok=True)
@@ -178,9 +207,32 @@ if __name__ == "__main__":
     print(f"Chrome evidence: {run}", flush=True)
     if args.touch:
         check(run / "touch-portrait.png", False, viewport=(390, 844), touch=True,
-              basics=args.basics or args.ember, ember=args.ember)
+              basics=args.basics or args.ember or args.trails,
+              ember=args.ember or args.trails, trails=args.trails)
         check(run / "touch-landscape.png", False, viewport=(844, 390), touch=True,
-              basics=args.basics or args.ember, ember=args.ember)
+              basics=args.basics or args.ember or args.trails,
+              ember=args.ember or args.trails, trails=args.trails)
+    elif args.rotating_slam:
+        check(run / "094-rotating-slam.png", False, basics=True, ember=True, trails=True, flow=True,
+              forging=True, rotating_slam=True)
+    elif args.forging:
+        check(run / "092-forging.png", False, basics=True, ember=True, trails=True, flow=True, forging=True)
+    elif args.flow:
+        check(run / "089-two-routes.png", False, basics=True, ember=True, trails=True, flow=True)
+        from PIL import Image
+
+        for label in ("right", "left", "stop-2", "stop-3", "lit", "front", "bright", "formal"):
+            sources = sorted(run.glob(f"089-{label}-*.png"))
+            if not sources:
+                continue
+            frames = []
+            for path in sources:
+                with Image.open(path) as frame:
+                    frames.append(frame.convert("RGB"))
+            frames[0].save(run / f"089-{label}.gif", save_all=True, append_images=frames[1:],
+                           duration=33, loop=0)
+    elif args.trails:
+        check(run / "088-two-routes.png", False, basics=True, ember=True, trails=True)
     elif args.ember:
         check(run / "087-two-routes.png", False, basics=True, ember=True)
     elif args.basics:

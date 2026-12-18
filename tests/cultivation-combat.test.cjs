@@ -769,3 +769,16 @@ test("084 marked fire cannot be extended or paid twice through ordinary burns", 
     assert.equal([...natural,...paid].reduce((sum,event)=>sum+event.amount,0),3*g.lab.skill.burn_damage);
   }
 });
+
+test("107 new compilation pays 5x direct recall, frozen V1 and fire conversion stay independent",()=>{
+  const current=require('./helpers/gold-basics-build.json').find(s=>s.id==='sword_ultimate');
+  for(const skill of [current,ultimateV1]){
+    const {g,target}=make(v1([...v1Skills.slice(0,3),skill]));
+    const e=target(g.player.x+107);e.labBurn=e.fireBrandUntil=3;e.labBurnTick=1;
+    const direct=hits(g,'journey_sword_ultimate'),cash=hits(g,'fire_brand_cashout');
+    g.player.swordMomentum=100;cast(g,'ultimate',70);
+    assert.deepEqual(direct.map(h=>h.amount),[skill===current?170:34]);
+    assert.deepEqual(cash.map(h=>h.amount),[2*g.lab.skill.burn_damage]);
+    assert.equal(g.player.swordMomentum,0);
+  }
+});

@@ -6,6 +6,24 @@
 
 | 任务ID | 任务目标 | 状态 | 当前接续Agent | 分支/基线 | 最新交接链接 | 依赖或阻塞 |
 |---|---|---|---|---|---|---|
+| 107-afang | 焦土幻境演出 | 待验收 | agent-20261214-1016-stage | local/main-playtest-094 / 8771486 | [交接](107-afang/agents/agent-20261214-1016-stage/HANDOFF.md) | 106 |
+| 106-afang | 阿房宫完整副本 | 待验收 | agent-20261214-0203-resume | local/main-playtest-094 / 8771486 | [交接](106-afang/agents/agent-20261214-0203-resume/HANDOFF.md) | 已部署并通关，真人手感、音频与实体设备待验 |
+| 104-guard-dash-palette | 架剑与前闪裤装色板一致性 | 待验收 | agent-20261213-1245-guard-palette | local/main-playtest-094 / 103 | [交接](104-guard-dash-palette/agents/agent-20261213-1245-guard-palette/HANDOFF.md) | 已部署三张图集、回归和 60fps 审计，待真人原速验收 |
+| 103-hero-palette | 主角色板与衣缘精修 | 待验收 | agent-20261212-1810-palette、agent-20261212-1826-gemini | local/main-playtest-094 / 102 | [交接](103-hero-palette/agents/agent-20261212-1810-palette/HANDOFF.md) · [外审归档](103-hero-palette/agents/agent-20261212-1826-gemini/HANDOFF.md) | 29 张图集已同步及复验，待真人原速观察 |
+| 102-skill-fx-clarity | 旋锋剑身与惊雷前冲图层 | 待验收 | agent-20261212-1602-skill-fx | local/main-playtest-094 / 101 | [交接](102-skill-fx-clarity/agents/agent-20261212-1602-skill-fx/HANDOFF.md) | 主目录已复验，待真人原速观察 |
+| 101-attack-clarity | 攻击清晰度与演武像素对齐 | 待验收 | agent-20261212-1447-clarity、agent-20261212-1510-video-audit | local/main-playtest-094 / 100 | [交接](101-attack-clarity/agents/agent-20261212-1447-clarity/HANDOFF.md) · [录制交接](101-attack-clarity/agents/agent-20261212-1510-video-audit/HANDOFF.md) | 完整审计录像已交付，待原速真人试玩 |
+| 100-luoyue-polish | 落岳首帧发力与基础动作收尾 | 待验收 | agent-20261212-1351-luoyue | local/main-playtest-094 / 099 | [交接](100-luoyue-polish/agents/agent-20261212-1351-luoyue/HANDOFF.md) | 图集、同输入与实机对照 |
+| 099-hero-attack-anatomy | 旋锋人体姿态与青锋发力衔接 | 待验收 | agent-20261211-2004-anatomy | local/main-playtest-094 / 098 美术 | [交接](099-hero-attack-anatomy/agents/agent-20261211-2004-anatomy/HANDOFF.md) | 图集、同输入与浏览器检查 |
+| 098-hero-flow-polish | 主角比例与青锋四式衔接精修 | 待验收 | agent-20261211-1840-flow | local/main-playtest-094 / 097 美术 | [交接](098-hero-flow-polish/agents/agent-20261211-1840-flow/HANDOFF.md) | 本机图集与战斗回归 |
+| 097-hero-refine | 深靛衣剑客四组动作精修 | 待验收 | agent-20261211-1743-refine | local/main-playtest-094 / 097 美术 | [交接](097-hero-refine/agents/agent-20261211-1743-refine/HANDOFF.md) | 主目录已同步，等真人试玩 |
+| 095-main-local-playtest | 将 094 部署到 VS Code 根目录 | 待验收 | agent-20261210-2250-main | local/main-playtest-094 / 094 | [交接](095-main-local-playtest/agents/agent-20261210-2250-main/HANDOFF.md) | 根目录测试通过，待真人测评 |
+| 094-rotating-slam | 恢复 R 旋锋震炉 | 待验收 | agent-20261210-2242-slam | local/vscode-final / 093 | [交接](094-rotating-slam/agents/agent-20261210-2242-slam/HANDOFF.md) | 真人手感 |
+| 093-blade-skill-vfx | 青锋四式与三基础技能视觉升级 | 待验收 | agent-20261210-1108-vfx | local/vscode-final / 092 | [交接](093-blade-skill-vfx/agents/agent-20261210-1108-vfx/HANDOFF.md) | 人工试玩 |
+| 092-gold-fire-forging | 金火末剑、惊雷回焰与持续架剑 | 待验收 | agent-20261210-1102-forging | local/vscode-final / 091 | [交接](092-gold-fire-forging/agents/agent-20261210-1102-forging/HANDOFF.md) | 本地人工试玩 |
+| 091-qingfeng-pixel-frames | 青锋硬边像素与四肢衔接 | 待验收 | agent-20261206-1106-pixel | local/vscode-final / 090 | [交接](091-qingfeng-pixel-frames/agents/agent-20261206-1106-pixel/HANDOFF.md) | 本地人眼验收 |
+| 090-qingfeng-silhouette | 青锋四式空手与躯干轮廓 | 待验收 | agent-20261206-1054-silhouette | local/vscode-final / 089 | [交接](090-qingfeng-silhouette/agents/agent-20261206-1054-silhouette/HANDOFF.md) | 本地人眼验收 |
+| 089-qingfeng-flow | 青锋四式全身动作与横向距离 | 待验收 | agent-20261206-1032-flow | local/vscode-final / 088 | [交接](089-qingfeng-flow/agents/agent-20261206-1032-flow/HANDOFF.md) | 本地验收 |
+| 088-blade-trails | 剑迹、三基础技能与三段剑气 | 待验收 | agent-20261205-1931-trails | local/vscode-final / 8771486 | [交接](088-blade-trails/agents/agent-20261205-1931-trails/HANDOFF.md) | 本地验收 |
 | 087-ember-motion | 附刃火焰、三招特效与单前闪 | 待验收 | agent-20261205-1834-sync | work/087-ember-motion / 0fe52bf | [交接](087-ember-motion/agents/agent-20261205-1834-sync/HANDOFF.md) | 自动回归通过，VS Code 验收入口见交接 |
 | 086-local-vscode-final | 080–085 整合与 VS Code 本地部署 | 已完成 | agent-20261205-1311-deploy | local/vscode-final / bfae7c4 | [交接](086-local-vscode-final/agents/agent-20261205-1311-deploy/HANDOFF.md) | VS Code 与 5000 已验证，远端未变更 |
 | 085-gold-fire-basics | 金火四层淬刃、坠剑、折步 | 待验收 | agent-20261205-1235-basics | work/085-gold-fire-basics / bfae7c4 | [交接](085-gold-fire-basics/agents/agent-20261205-1235-basics/HANDOFF.md) | 本地 4 条回执和模拟触控通过，真人与远端 CI 待验 |

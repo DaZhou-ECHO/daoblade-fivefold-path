@@ -24,6 +24,29 @@
   const controller = root.DaoBladeController;
   const actionBySlot = controller.skillActions;
   const normalSwordLabel = qingfeng => qingfeng ? "青锋四式" : "旧式三连";
+  function practiceCanvasMeasure(canvas) {
+    const viewport = canvas.parentElement;
+    const desktopAtTwo = root.matchMedia("(resolution: 2dppx) and (pointer: fine)");
+    return () => {
+      if (!desktopAtTwo.matches) return canvas.getBoundingClientRect();
+      const rect = viewport.getBoundingClientRect();
+      if (!rect.width || !rect.height) return rect;
+      // Measure the stable layout box. Only the composed bitmap is pixel-aligned.
+      const snap = value => Math.round(value * 2) / 2;
+      const values = {
+        "--practice-left": snap(rect.left) - rect.left,
+        "--practice-top": snap(rect.top) - rect.top,
+        "--practice-width": snap(rect.width),
+        "--practice-height": snap(rect.height)
+      };
+      for (const [name, value] of Object.entries(values)) {
+        const pixels = value + "px";
+        if (canvas.style.getPropertyValue(name) !== pixels) canvas.style.setProperty(name, pixels);
+      }
+      return rect;
+    };
+  }
+
   const api = () => root.DaoBladeJourneyUI;
   const live = () => snapshot?.draft?.cultivation_v2;
   const config = () => snapshot?.config?.cultivation_v2;
@@ -123,8 +146,15 @@
     const stats = ranked && skill.id === "metal_thrust" ? thrustOption(draft.enhancement) ?? skill : skill;
     if (skill.mechanic === "forge_edge") return stats.cost+" 剑意 · "+skill.charges+" 次 · "+skill.duration+
       " 秒 · 伤害 ×"+skill.damage_scale.toFixed(2)+" · 攻击距离 +"+stats.reach_bonus+" · 冷却 "+skill.cooldown+" 秒";
-    if (skill.mechanic === "leap_slam") return skill.cost+" 剑意 · 金伤 "+skill.damage+" · 火伤 "+
+    if (skill.mechanic === "thunder_cross") return skill.cost+" 剑意 · 前冲 "+skill.advance_distance+
+      " · 金伤 "+skill.damage+" · "+skill.recast_window.toFixed(2)+" 秒再按 · 火伤 "+
       (ranked ? config().gold_fire_advanced_slam.fire_damage : skill.fire_damage)+" · 冷却 "+skill.cooldown+" 秒";
+    if (skill.mechanic === "leap_slam") {
+      const advanced = skill.id === "retreat_slash" ? config().gold_fire_advanced_rotating_slam
+        : config().gold_fire_advanced_slam;
+      return skill.cost+" 剑意 · 金伤 "+skill.damage+" · 火伤 "+
+        (ranked ? advanced?.fire_damage ?? skill.fire_damage : skill.fire_damage)+" · 冷却 "+skill.cooldown+" 秒";
+    }
     if (skill.mechanic === "swallow_return") return skill.cost+" 剑意 · 突刺伤害 "+skill.damage+
       " · 命中后可撤 "+skill.retreat_distance+" · 向前位移上限 "+skill.advance_distance+" · 正面窄刃 "+skill.range+" · 拔锋伤害 ×"+skill.follow_scale.toFixed(2)+" · 冷却 "+skill.cooldown+" 秒";
     const burn = skill.burn_duration && (ranked ? config().fire_brand_advanced_duration : skill.burn_duration);
@@ -156,8 +186,9 @@
     $("cultivation-enhancement-current").textContent =
       (changed ? "当前草稿" : "当前已保存") + " · " + describe(draft.enhancement, currentStats, slot) +
       (changed ? "｜已保存 · " + describe(saved?.enhancement, savedStats, savedSlot) : "");
+    const fireUpgrades = [config().gold_fire_advanced_slam, config().gold_fire_advanced_rotating_slam].filter(Boolean);
     $("cultivation-enhancement-burn").textContent = base.mechanic
-      ? "二胜同时将旋锋震炉火爆提高至 "+config().gold_fire_advanced_slam.fire_damage+" 点基础伤害。"
+      ? "二胜同时提升火伤：" + fireUpgrades.map(skill=>skill.name+" "+skill.fire_damage+" 点").join("、")+"。"
       : "二胜同时将离火引灼烧延长至 " + config().fire_brand_advanced_duration + " 秒。";
     section.querySelectorAll("[data-cultivation-enhancement]").forEach(button => {
       const option = thrustOption(button.dataset.cultivationEnhancement);
@@ -326,7 +357,8 @@
     const normalSword = $("cultivation-normal-sword");
     normalSword.hidden = !trial && !next.state.cultivation_v2.confirmed;
     normalSword.textContent = (trial ? "本局普攻 · " : "已保存构筑普攻 · ") +
-      normalSwordLabel(controller.usesQingfeng(compiled, combatVersion));
+      normalSwordLabel(controller.usesQingfeng(compiled, combatVersion)) +
+      (controller.usesQingfengFlow(compiled, combatVersion) ? " · 连势新版" : "");
     $("cultivation-practice").disabled = !canEdit || !supported || !draft.slots.some(Boolean);
     renderSlots(draft, activeCatalog(), supported, canEdit);
     renderTree(draft, activeCatalog(), supported, canEdit);
@@ -365,6 +397,7 @@
     const {compiled} = await api().previewBuild({cultivation_v2:trialDraft}, true);
     if (token !== practiceToken || !$("panel-journey").classList.contains("active")) return;
     const canvas = $("cultivation-practice-canvas");
+    const measureCanvas = practiceCanvasMeasure(canvas);
     const dialog = $("cultivation-practice-dialog");
     const controls = $("cultivation-practice-controls");
     const message = $("cultivation-practice-result");
@@ -393,24 +426,26 @@
       const thrustFacing = practice?.player.face;
       disposePractice();
       practice = root.DaoBladeCreateSwordPractice(compiled, canvas, "pounce",
-        {demoSkill:skill?.id, basicTerrain, thrustGroup, thrustFacing, retreatWall, arrayMoving, qingfengLayout, qingfengGuide, guardDrill});
+        {demoSkill:skill?.id, basicTerrain, thrustGroup, thrustFacing, retreatWall, arrayMoving, qingfengLayout, qingfengGuide, guardDrill, measureCanvas});
       strike = null;
       message.textContent = "选择招式开始。";
       practice.events?.subscribe(event => {
         if (event.skill_variant && (skill?.mechanic || compiled.gold_fire_basic_profile)) {
           const cue = {forge_applied:"炉火已附刃 · 四次出剑",forge_spent:"炉火剩余 "+event.amount+" 次",
-            slam_land:"金锋触地",slam_fire:"炉火爆裂",swallow_recast_ready:"刺中 · 可再按本槽后撤",
+            slam_land:"金锋触地",slam_fire:"炉火爆裂",thunder_recast_ready:"可再按本槽 · 后撤火斩",
+            swallow_recast_ready:"刺中 · 可再按本槽后撤",
             swallow_follow_ready:"落脚 · 普攻可拔锋",basic_interrupted:"招式中断"}[event.outcome];
           if(cue) message.textContent=cue;
-          if(event.type==="enemy_hit") message.textContent=(event.phase==="fire"?"火爆":"命中")+" · "+Math.round(event.amount)+" 伤害";
+          if(event.type==="enemy_hit") message.textContent=(event.phase==="thunder_fire"?"回焰":event.phase==="fire"?"火爆":"命中")+" · "+Math.round(event.amount)+" 伤害";
           return;
         }
         if (practice.swordGuard) {
+          const riposte=practice.heldSwordGuard?"贴锋回斩":"回锋";
           if (event.type==="player_parried") message.textContent="完美格挡 · 剑意 +8";
           if (event.type==="player_blocked") message.textContent=(event.outcome==="heavy" ? "重挡" : "普通挡")+" · 剑意 −"+event.guard_cost;
           if (event.type==="player_guard_broken") message.textContent="剑意不足 · 破防";
           if (event.action_id==="sword_riposte") {
-            message.textContent=event.type==="enemy_hit" ? "回锋 · "+Math.round(event.amount)+" 伤害" : "完美格挡 · 回锋起手";
+            message.textContent=event.type==="enemy_hit" ? riposte+" · "+Math.round(event.amount)+" 伤害" : "完美格挡 · "+riposte+"起手";
             return;
           }
         }
@@ -536,7 +571,7 @@
       if (skill.mechanic==="forge_edge") control("架剑",()=>{canvas.focus();practice?.performAction("block");});
       const layouts=[["","开阔"],["wall","墙体对照"]];
       if (skill.mechanic==="leap_slam") layouts.push(["ceiling","低顶"]);
-      if (skill.mechanic==="swallow_return") layouts.push(["miss","远桩挥空"]);
+      if (["swallow_return","thunder_cross"].includes(skill.mechanic)) layouts.push(["miss","远桩挥空"]);
       for (const [value,label] of layouts) control(label,()=>{basicTerrain=value;reset();}).dataset.basicTerrain=value;
     }
     if (!skill && practice.goldAction) {
@@ -552,7 +587,7 @@
       drill.onchange=()=>{guardDrill=drill.value;reset();};
       controls.append(drill);
       control("架剑",()=>{canvas.focus();practice?.performAction("block");});
-      $("cultivation-practice-detail").textContent+=" 选格挡对手后点按 "+root.DaoBladeInputLabel("block")+" 单次架剑。近身完美挡可回锋，普通挡重击可按 "+root.DaoBladeInputLabel(practice.frontDashOnly?"dash":"dash_back")+(practice.frontDashOnly?" 缓冲前闪。":" 缓冲后闪。");
+      $("cultivation-practice-detail").textContent+=" 选格挡对手后"+(practice.heldSwordGuard?"按住 ":"点按 ")+root.DaoBladeInputLabel("block")+(practice.heldSwordGuard?" 持续架剑。近身完美挡可贴锋回斩。":" 单次架剑。近身完美挡可回锋。")+"普通挡重击可按 "+root.DaoBladeInputLabel(practice.frontDashOnly?"dash":"dash_back")+(practice.frontDashOnly?" 缓冲前闪。":" 缓冲后闪。");
       const wave=control("剑气 · 可按住蓄力",()=>canvas.focus());
       wave.addEventListener("pointerdown",event=>{
         event.preventDefault();canvas.focus();
@@ -571,7 +606,7 @@
       const hint = practice.qingfeng
         ? " · 在地面按节奏点按普攻。前三式收势可格挡或闪避。"
         : " · 按节奏点按普攻可接三连。";
-      $("cultivation-practice-detail").textContent += " 演武普攻 · " + normalSwordLabel(practice.qingfeng) + hint;
+      $("cultivation-practice-detail").textContent += " 演武普攻 · " + normalSwordLabel(practice.qingfeng) + (practice.qingfengFlow ? " · 连势新版" : "") + hint;
     }
     if (!skill && practice.qingfeng) {
       const layout=document.createElement("select");

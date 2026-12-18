@@ -1,0 +1,114 @@
+{
+  "guard": {
+    "source": "concepts/batch24/04_小怪侧视动作/M01-guard-actions.png",
+    "sha256": "3c29d0bf040c6eeb4abd128e658faace92d74427aeb607262b87a6a540aa2feb",
+    "w": 69,
+    "h": 80,
+    "n": 6
+  },
+  "archer": {
+    "source": "concepts/batch24/04_小怪侧视动作/M02-crossbow-actions.png",
+    "sha256": "d189816edb4ab382599a89ee6fe2fff41a9e4c0f755ca56b523601680d5084e7",
+    "w": 59,
+    "h": 75,
+    "n": 6
+  },
+  "puppet": {
+    "source": "concepts/batch24/04_小怪侧视动作/M03-puppet-actions.png",
+    "sha256": "2345da1ebf55bc297f7788d2055643afab76a7ca3d40d2cd8600f78bf6e17bab",
+    "w": 63,
+    "h": 78,
+    "n": 6
+  },
+  "dance": {
+    "source": "concepts/batch24/04_小怪侧视动作/M04-dancer-actions.png",
+    "sha256": "18a072ed0998e1046afd0e1b9b512e099b40a42828dfc55e9f705ec5fdf71b79",
+    "w": 85,
+    "h": 84,
+    "n": 6
+  },
+  "drum": {
+    "source": "concepts/batch24/04_小怪侧视动作/M05-golem-actions.png",
+    "sha256": "2d7d4c81d47efe9eaf625637e1ea6299b7e879782c31c7d17ba10b4bf7d19977",
+    "w": 89,
+    "h": 110,
+    "n": 6
+  },
+  "king": {
+    "source": "concepts/batch23/actions/A01-S1-swipe.png",
+    "sha256": "912d02ef1681909b0f8b15ed4ff2aeba6d3d5324790668763d1c8c01c75bf2eb",
+    "w": 133,
+    "h": 153,
+    "n": 4
+  },
+  "raise": {
+    "source": "concepts/batch24/03_Boss姿态/A02-S2-curtain.png",
+    "sha256": "b53328bb6ae088c6862bd9816e60bffa3cc3ad3a217ad7f9693148eac0ac1bd3",
+    "w": 85,
+    "h": 153,
+    "n": 5
+  },
+  "gift": {
+    "source": "concepts/batch24/03_Boss姿态/A05-E1-bribe.png",
+    "sha256": "7df8073eca8fcb1543e47306869431b870627f4a7618a2ae88d34e57166503e7",
+    "w": 87,
+    "h": 153,
+    "n": 5
+  },
+  "maid": {
+    "source": "concepts/batch24/03_Boss姿态/A04-S4-maid-sleeve.png",
+    "sha256": "0f37c26ba062e4dbfc449e9e5aec3246e72a854e4d10593cb8e84632cb9c866d",
+    "w": 52,
+    "h": 82,
+    "n": 5
+  },
+  "tail": {
+    "source": "concepts/batch23/actions/A06-H1-tail-sweep.png",
+    "sha256": "92cc81714d09ebe577648555193caa43dd2f44633e965b46281bddd207460ddc",
+    "w": 306,
+    "h": 153,
+    "n": 3
+  },
+  "coil": {
+    "source": "concepts/batch24/03_Boss姿态/A09-H4-body-slam.png",
+    "sha256": "e607de61e3af8c90fd8d81995aa462bfed1b17ac2b378b5d19d270e9422bdb47",
+    "w": 110,
+    "h": 182,
+    "n": 1
+  },
+  "lift": {
+    "source": "concepts/batch24/03_Boss姿态/A09-H4-body-slam.png",
+    "sha256": "e607de61e3af8c90fd8d81995aa462bfed1b17ac2b378b5d19d270e9422bdb47",
+    "w": 145,
+    "h": 186,
+    "n": 1
+  },
+  "snake": {
+    "source": "concepts/batch24/02_Boss侧视结构/B10-serpent-side.png",
+    "sha256": "058c986556004e57ab66876ec321720033045ab5f60d66e48016b89d67b5510c",
+    "w": 271,
+    "h": 200,
+    "n": 1
+  },
+  "rush": {
+    "source": "concepts/batch24/03_Boss姿态/A07-H2-lunge.png",
+    "sha256": "71a29ce01cf568fe6446e9a040be7a5fbe25fc865445682045c6106594f42b39",
+    "w": 184,
+    "h": 116,
+    "n": 6
+  },
+  "ring": {
+    "source": "concepts/batch24/03_Boss姿态/A10-H5-dragon-claim.png",
+    "sha256": "0a594c4c9b0acbb1f57da89478ae11ee4b6cad098d4391ae9a4b4b0dc98a1dd0",
+    "w": 178,
+    "h": 197,
+    "n": 6
+  },
+  "gem": {
+    "source": "concepts/batch23/components/C04-jewelry.png",
+    "sha256": "397b442b29e75901fccb320a41d43ef77e5ebf6fc7e4c1f91bc4f333092470bd",
+    "w": 26,
+    "h": 22,
+    "n": 1
+  }
+}

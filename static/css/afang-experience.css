@@ -1,0 +1,21 @@
+#afang-dialog .afang-seals { display:flex; gap:.6rem; margin:.75rem 0; }
+#afang-dialog .afang-seals span { border:1px solid currentColor; padding:.22rem .55rem; }
+#afang-dialog .afang-wood { color:#99c8ad; }
+#afang-dialog .afang-fire { color:#f0a780; }
+#afang-cover { display:block; width:100%; aspect-ratio:16/9; object-fit:cover; border:1px solid #a88c57; }
+#afang-cover[hidden], #afang-visual[hidden], #afang-encounter[hidden] { display:none; }
+#afang-status:empty { display:none; }
+#afang-tools { position:absolute; top:64px; left:50%; transform:translateX(-50%); z-index:5; display:flex; gap:8px; }
+#afang-tools button { min-height:44px; white-space:nowrap; }
+body.afang-active #afang-abandon, body.afang-active #retry-run { display:none; }
+@media (max-width:700px) {
+  #afang-tools { top:64px; left:8px; transform:none; flex-direction:column; }
+}
+
+.afang-result .dialog-body{background:linear-gradient(145deg,#321e1b,#161322 68%);border:2px solid #ba8447;box-shadow:inset 0 0 0 5px #23191b,inset 0 0 0 6px #745036}
+.afang-result h2{color:#f9d28b;letter-spacing:.08em}
+.palace-notice.afang-caption{top:31%;color:#ffefce;font-weight:400;letter-spacing:.12em}
+.palace-notice{position:absolute;top:23%;bottom:auto;left:50%;transform:translateX(-50%);color:#ffe3a6;text-shadow:1px 1px #120a08;padding:4px 14px;background:linear-gradient(90deg,transparent,#241619df 12% 88%,transparent);font:600 clamp(12px,1.45vw,17px) serif;pointer-events:none;white-space:nowrap;z-index:3}
+.afang-result .dialog-actions{display:flex;gap:10px;flex-wrap:wrap}
+#afang-kit{background:#372621;color:#ffdfaa;padding:6px}
+

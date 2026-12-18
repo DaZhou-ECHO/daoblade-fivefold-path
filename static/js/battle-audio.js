@@ -2,6 +2,9 @@
 
 (function (root) {
   const profiles = {
+    afang_gate:{wave:"triangle",from:240,to:110,gain:.03,duration:.32,priority:2},
+    afang_fire:{wave:"sawtooth",from:116,to:40,gain:.018,duration:.85,priority:2},
+    afang_gong:{wave:"sine",from:120,to:56,gain:.065,duration:.65,priority:2},
     slash_started: { wave: "triangle", from: 340, to: 150, gain: .012, duration: .055, priority: 0 },
     enemy_hit: { wave: "square", from: 180, to: 90, gain: .025, duration: .085, priority: 1 },
     player_blocked: { wave: "triangle", from: 260, to: 130, gain: .018, duration: .075, priority: 2 },
@@ -10,6 +13,9 @@
     wood_fire_mark: { wave: "triangle", from: 450, to: 250, gain: .010, duration: .08, priority: 0, singleLayer: true },
     wood_fire_ignite: { wave: "sawtooth", from: 625, to: 180, gain: .011, duration: .10, priority: 0, singleLayer: true },
   };
+  [196,220,261.63,293.66,329.63].forEach((hz,i)=>{
+    profiles["afang_note"+i]={wave:"triangle",from:hz,to:hz*.998,gain:.009,duration:.68,priority:0,singleLayer:true};
+  });
   const goldFire = {
     metal_thrust: {wave:"triangle",from:940,to:410,gain:.021,duration:.07,priority:1,singleLayer:true},
     fire_brand: {wave:"sawtooth",from:320,to:96,gain:.014,duration:.085,priority:1,singleLayer:true},

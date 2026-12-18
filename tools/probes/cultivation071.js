@@ -135,7 +135,8 @@ async function checkCultivation071(older) {
     await click('cultivation-save');
     await until(async () => (await read()).compiled.skills[0]?.id === 'metal_thrust', 'slot not equipped');
     if (new URLSearchParams(location.search).has("basics")) {
-      await checkCultivation085({$, check, until, click, read, choose, request, journey, proof});
+      const checkBasics=new URLSearchParams(location.search).has("forging") ? checkForging092 : checkCultivation085;
+      await checkBasics({$, check, until, click, read, choose, request, journey, proof});
       delete proof.posts;
       document.title = 'PASS_048';
       return;

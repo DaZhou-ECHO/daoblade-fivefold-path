@@ -31,6 +31,8 @@
           guard_cost: number(data.guard_cost), amount: number(data.amount), critical: Boolean(data.critical), periodic: Boolean(data.periodic),
           combo: number(data.combo), outcome: text(data.outcome),
           ...(Number.isInteger(data.cast_id) && {cast_id:data.cast_id}),
+          ...(data.element_mix && {element_mix:Object.freeze({...data.element_mix})}),
+          ...(data.element_damage && {element_damage:Object.freeze({...data.element_damage})}),
           ...(data.skill_variant && {skill_variant:text(data.skill_variant)}),
           ...(data.sword_form && {sword_form:text(data.sword_form),finisher:Boolean(data.finisher)}),
         });

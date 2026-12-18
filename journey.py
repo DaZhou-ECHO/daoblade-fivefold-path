@@ -174,11 +174,34 @@ def uses_ember_motion():
                                      and current_app.config.get("GOLD_FIRE_085_FIXTURE", False))
 
 
+def uses_blade_trails():
+    return uses_ember_motion() and not (has_app_context() and current_app.testing
+                                       and current_app.config.get("GOLD_FIRE_087_FIXTURE", False))
+
+
+def uses_qingfeng_flow():
+    return uses_blade_trails() and not (has_app_context() and current_app.testing
+                                       and current_app.config.get("GOLD_FIRE_088_FIXTURE", False))
+
+
+def uses_forging():
+    return uses_qingfeng_flow() and (not has_app_context() or not current_app.testing
+                                   or current_app.config.get("GOLD_FIRE_TUNING_FIXTURE", False))
+
+
+def uses_rotating_slam():
+    return uses_forging() and (not has_app_context() or not current_app.testing
+                               or current_app.config.get("GOLD_FIRE_SLAM_FIXTURE", False))
+
+
 def compile_journey(state):
     validate_build(state)
     if cultivation.KEY in state:
         return cultivation.compile_build(state, CONFIG["ranks"][state["rank"]]["capacity"],
-                                         basics_v2=uses_new_basics(), ember=uses_ember_motion())
+                                         basics_v2=uses_new_basics(), ember=uses_ember_motion(),
+                                         trails=uses_blade_trails(),
+                                         sword_flow=uses_qingfeng_flow(), forging=uses_forging(),
+                                         rotating_slam=uses_rotating_slam())
     connected, inactive = [], {}
     for n in NODES:
         if state["nodes"][n["id"]] is None:

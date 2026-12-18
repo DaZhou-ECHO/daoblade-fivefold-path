@@ -7,6 +7,7 @@
   const prompt=document.getElementById("village-prompt");
   const dialogue=document.getElementById("village-dialogue");
   const targets=[
+    {x:475,panel:"afang",label:"赋境台 · 阿房宫",speaker:"赋境台",line:"六王毕，四海一。入宫一观？",choices:[["进入阿房宫","afang"]]},
     {x:173,panel:"atlas",label:"山河图传送台",speaker:"山河图",line:"五境皆可前往。想从哪条路开始？",choices:[["查看十境","atlas"]]},
     {x:360,panel:"quests",label:"悬赏栏",speaker:"村中告示",line:"井水断流，药队未归。这里记着村民的托付与山路悬赏。",choices:[["查看山河调查","quests","main"],["接取悬赏","quests","bounty"]]},
     {x:590,panel:"journey",label:"师父",speaker:"师父",line:"剑法须护得住眼前的人。旧镇脉的事，待你带回五地记录再谈。",choices:[["修习师门","journey","training"],["筑基心劫","journey","breakthrough"],["复核调查记录","quests","main"]]},
@@ -20,7 +21,7 @@
   image.onload=()=>{background=image;};
   image.onerror=()=>{background=null;};
   image.src="/static/sprites/world-v1/wood-far.png";
-  const open=(panel,focusId)=>{closeDialogue(false);if(panel==='quests'){root.DaoBladeShanhe.open(focusId);return;}document.querySelector(`.nav-button[data-panel="${panel}"]`)?.click();if(panel==='journey'&&focusId)root.DaoBladeBagua?.openTab(focusId);root.DaoBladeShanhe?.visit(panel==='shop'?'merchant':focusId==='board'?'sword':'mentor');};
+  const open=(panel,focusId)=>{closeDialogue(false);if(panel==="afang"){document.getElementById("afang-open").click();return;}if(panel==='quests'){root.DaoBladeShanhe.open(focusId);return;}document.querySelector(`.nav-button[data-panel="${panel}"]`)?.click();if(panel==='journey'&&focusId)root.DaoBladeBagua?.openTab(focusId);root.DaoBladeShanhe?.visit(panel==='shop'?'merchant':focusId==='board'?'sword':'mentor');};
   function closeDialogue(restore=true){dialogue.hidden=true;if(restore)canvas.focus({preventScroll:true});}
   function converse(target){
     if(!active())return;
@@ -58,7 +59,7 @@
   });
   document.getElementById("village-interact").onclick=interact;
   document.querySelectorAll("[data-village]").forEach(button=>button.onclick=()=>converse(targets.find(target=>target.panel===button.dataset.village)));
-  for(const [panel,x,label] of [['quests',37.5,'悬赏栏'],['sword',75.5,'本命剑台']]){const b=document.createElement('button');b.type='button';b.className='village-hotspot';b.dataset.village=panel;b.style.setProperty('--target-x',x+'%');b.setAttribute('aria-label','与'+label+'交互');b.onclick=()=>converse(targets.find(t=>t.panel===panel));world.append(b);}
+  for(const [panel,x,label] of [['afang',49.48],['quests',37.5,'悬赏栏'],['sword',75.5,'本命剑台']]){const b=document.createElement('button');b.type='button';b.className='village-hotspot';b.dataset.village=panel;b.style.setProperty('--target-x',x+'%');b.setAttribute('aria-label','与'+label+'交互');b.onclick=()=>converse(targets.find(t=>t.panel===panel));world.append(b);}
   document.querySelector('[data-village=journey]').style.setProperty('--target-x','61.5%');
   document.querySelector('[data-village=shop]').style.setProperty('--target-x','88.5%');
   function camera(){
@@ -123,6 +124,14 @@
     for(let x=25;x<950;x+=43){ctx.fillStyle=x%2?"#557d61":"#72946a";ctx.fillRect(x,289,2,10);ctx.fillRect(x-3,295,8,2);}
     for(let i=0;i<11;i++){const x=(i*89+30)%930,y=102+Math.sin(t*.0005+i*2)*8+i%3*27;ctx.fillStyle="rgba(240,218,151,.65)";ctx.fillRect(x,y,3,3);}
     for(const point of [376,647,904]){ctx.fillStyle="#34453e";ctx.fillRect(point,244,6,56);ctx.fillStyle="#e7c583";ctx.fillRect(point-3,229,12,18);ctx.fillStyle="rgba(242,207,119,.17)";ctx.fillRect(point-11,225,28,30);}
+    ctx.save();ctx.translate(475,0);
+    ctx.fillStyle="#37212a";ctx.fillRect(-35,297,70,10);
+    for(const x of [-25,20]){ctx.fillStyle="#633a2e";ctx.fillRect(x,180,6,117);ctx.fillStyle="#c18951";ctx.fillRect(x,182,2,115);}
+    ctx.fillStyle="#113739";ctx.fillRect(-33,180,66,11);
+    ctx.fillStyle="#dfb069";ctx.fillRect(-36,178,72,3);ctx.fillRect(-19,199,38,78);
+    ctx.fillStyle="#742c24";ctx.fillRect(-16,201,32,74);ctx.textAlign="center";
+    ctx.font="bold 17px serif";ctx.fillStyle="#ffe7aa";
+    [..."阿房宫"].forEach((ch,i)=>ctx.fillText(ch,0,221+i*22));ctx.restore();
     const selected=nearest();
     for(const target of targets){if(target===selected&&Math.abs(target.x-player.x)<=90&&dialogue.hidden){ctx.strokeStyle="#f5dd9d";ctx.lineWidth=3;ctx.strokeRect(target.x-32,154,64,154);}}
     ctx.restore();

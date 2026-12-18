@@ -3,7 +3,9 @@ async function checkCultivation085({$,check,until,click,read,choose,request,jour
   const query=new URLSearchParams(location.search);
   const touch=query.get("basics")==="touch", ember=query.has("ember");
   const state=await read();
-  check((state.compiled.gold_fire_basic_revision==="ember_motion_v1")===ember,"087 revision mismatch");
+  const trails=query.has("trails"), flow=query.has("flow");
+  const revision=trails?"blade_trails_v1":ember?"ember_motion_v1":undefined;
+  check(state.compiled.gold_fire_basic_revision===revision,"combat revision mismatch");
   check(state.compiled.gold_fire_basic_profile==="gold_fire_basics_v2","085 compile missing");
   for (const name of ["炉火缠锋","旋锋震炉","惊鸿折锋"])
     check($("cultivation-tree").textContent.includes(name),"missing card "+name);
@@ -39,8 +41,10 @@ async function checkCultivation085({$,check,until,click,read,choose,request,jour
     return;
   }
 
+  if(flow)check(state.compiled.normal_sword_profile==="qingfeng_v2","089 sword profile");
   const renderer=DaoBladeCharacterArt.renderer;
   await renderer.load();
+  if(flow)proof.qingfengFlow=await checkQingfengFlow089(state.compiled,check);
   const original=window.DaoBladeCreateSwordPractice;
   let practice;
   window.DaoBladeCreateSwordPractice=(...args)=>(practice=original(...args));
@@ -93,6 +97,7 @@ async function checkCultivation085({$,check,until,click,read,choose,request,jour
           wait(()=>g.player.qingfengStrike?.forgeId,"forge "+stage);
           check(g.player.qingfengStrike.stage===stage,"forge qingfeng "+stage);
           if(ember && stage===4) check(DaoBladeGoldBasics.bladeVfx(g)?.kind==="luoyue","finisher blade");
+          if(trails)step(stage===4?8:5);
           shot(g,"forge-"+stage);
         }
         check(events.filter(e=>e.outcome==="forge_spent").length===4,"forge four iterations");
@@ -104,6 +109,7 @@ async function checkCultivation085({$,check,until,click,read,choose,request,jour
           shot(g,"slam-"+name);
         }
         wait(()=>g.slamWave?.fired,"delayed fire burst");
+        if(trails)step(6);
         shot(g,"slam-fire");
         check(events.some(e=>e.type==="enemy_hit" && e.phase==="slam") &&
           events.some(e=>e.type==="enemy_hit" && e.phase==="fire"),"two separate Chrome hits");
@@ -111,6 +117,11 @@ async function checkCultivation085({$,check,until,click,read,choose,request,jour
         wait(()=>g.player.basicAction?.phase==="advance","thrust");
         step(3);shot(g,"swallow-thrust");
         wait(()=>g.basicRecast,"same slot ready");
+        if(trails){
+          check(g.player.skillCooldowns[index]===0,"cooldown must wait for retreat");
+          check(document.querySelector('[data-practice-slot="'+index+'"]').classList.contains("skill-recast-ring"),
+            "preview recast ring");
+        }
         pick();wait(()=>g.player.basicAction?.phase==="retreat","recast from preview");
         step(6);shot(g,"swallow-retreat");
         wait(()=>g.basicFollow,"ground brake");
@@ -118,6 +129,26 @@ async function checkCultivation085({$,check,until,click,read,choose,request,jour
         wait(()=>g.player.slashVariant==="swallow_follow" && DaoBladeController.phase(g.player)==="active","follow active");
         shot(g,"swallow-follow");
         check(events.some(e=>e.type==="enemy_hit" && e.skill_variant==="swallow_follow"),"retreat blade did not connect");
+      }
+      if(trails && index===0){
+        wait(()=>!g.player.slash,"finisher settles");
+        for(const [offset,enemy] of g.enemies.entries()) {
+          enemy.x=g.player.x+g.player.w+100+offset*18;
+          enemy.y=g.player.y;
+        }
+        for(let stage=0;stage<3;stage++){
+          g.performAction("qi");
+          wait(()=>g.projectiles.some(shot=>shot.stage===stage),"sword qi "+stage);
+          shot(g,"wave-"+(stage+1));
+          wait(()=>!g.trailQi.pose,"sword qi recovery");
+          if(stage===2)shot(g,"wave-burst");
+        }
+        check(g.trailQi.charges===0,"three qi cells consumed");
+        check(events.some(e=>e.outcome==="trail_qi_burst"),"third sword qi burst");
+        g.player.face=-1;
+        g.performAction("slash");
+        wait(()=>g.bladeSamples.some(sample=>sample.id===g.player.attackId && sample.face===-1),"mirrored slice");
+        step(6);shot(g,"forge-left");
       }
       const beforeDraw={events:events.length, hp:g.enemies.map(e=>e.hp), x:g.player.x, y:g.player.y,
         time:g.elapsed, qi:g.player.qi, charges:g.forgedEdge?.remaining};
@@ -166,7 +197,9 @@ async function checkCultivation085({$,check,until,click,read,choose,request,jour
       const progress={run,map,trial:game.labTrial.id};
       proof.routes.push(progress);
       check(game.elapsed===0,"formal battle advanced before scripted input");
-      await clearCultivationRoute071(game,until,check,progress,manualAdvance);
+      if(flow)check(game.lab.normal_sword_profile==="qingfeng_v2","089 frozen formal");
+      const recorder=flow && run===1 ? flowRecorder089("formal") : null;
+      await clearCultivationRoute071(game,until,check,progress,manualAdvance,recorder);
       await click("return-sanctuary");
       journey.click();
       await until(()=>$("cultivation-primary").getClientRects().length && !$("cultivation-primary").disabled,"board return");

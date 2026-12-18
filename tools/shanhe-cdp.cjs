@@ -55,9 +55,9 @@ async function connect(debuggerUrl){
   await evaluate('__nativeProof.jumped=!__nativeGame.player.onGround');
   await key('KeyJ','j',74,true);await pause(40);await key('KeyJ','j',74,false);
   await evaluate('__nativeProof.slashed=__nativeGame.player.slash>0');await pause(400);
-  await evaluate('window.__nativeQi=__nativeGame.player.qi');
+  await evaluate('window.__nativeQi=__nativeGame.bladeTrails?__nativeGame.trailQi.charges:__nativeGame.player.qi');
   await key('KeyL','l',76,true);await pause(100);await key('KeyL','l',76,false);await pause(40);
-  await evaluate('__nativeProof.qi=__nativeGame.player.qi<__nativeQi');await pause(400);
+  await evaluate('__nativeProof.qi=(__nativeGame.bladeTrails?__nativeGame.trailQi.charges:__nativeGame.player.qi)<__nativeQi');await pause(400);
   await key('KeyK','k',75,true);await pause(70);await evaluate('__nativeProof.blocked=__nativeGame.player.blocking');await key('KeyK','k',75,false);
   await key('Escape','Escape',27,true);await key('Escape','Escape',27,false);
   await evaluate('__nativeProof.paused=__nativeGame.pause;window.__nativeTime=__nativeGame.elapsed');await pause(120);
@@ -159,8 +159,23 @@ async function connect(debuggerUrl){
    fs.writeFileSync(require('node:path').join(require('node:path').dirname(shot),'079-'+item.name+'.png'),Buffer.from(item.png.split(',')[1],'base64'));
  }
  const basicsShots=await evaluate('window.__cultivation085Shots||[]');
- for(const item of basicsShots) if(/^(forge-([1-4]|ignite|idle)|slam-(rise|dive|impact|fire)|swallow-(thrust|retreat|follow))(-zoom)?$/.test(item.name)
+ for(const item of basicsShots) if(/^(wave-([1-3]|burst)|forge-([1-4]|ignite|idle|left)|slam-(rise|dive|impact|fire)|swallow-(thrust|retreat|follow))(-zoom)?$/.test(item.name)
    && item.png.startsWith('data:image/png;base64,'))
   fs.writeFileSync(require('node:path').join(require('node:path').dirname(shot),'085-'+item.name+'.png'),Buffer.from(item.png.split(',')[1],'base64'));
+ for(const item of basicsShots) if(/^092-(advance|fire|ash|edge|wheel|finisher|held-guard|plain-finisher|plain-fallback|plain-ash|r-thrust|r-retreat|r-skid|r-slam)$/.test(item.name)
+   && item.png.startsWith('data:image/png;base64,'))
+  fs.writeFileSync(require('node:path').join(require('node:path').dirname(shot),item.name+'.png'),Buffer.from(item.png.split(',')[1],'base64'));
+ if(pageURL.searchParams.has('flow')){
+  const clips=await evaluate('Object.entries(window.__qingfeng089Frames||{}).map(([key,frames])=>[key,frames.length])');
+  const dirname=require('node:path').dirname(shot);
+  for(const [key,count] of clips){
+   if(!/^(right|left|stop-[23]|lit|front|bright|formal)$/.test(key)||count>59)continue;
+   for(let i=0;i<count;i++){
+    const png=await evaluate('window.__qingfeng089Frames['+JSON.stringify(key)+']['+i+']');
+    fs.writeFileSync(require('node:path').join(dirname,'089-'+key+'-'+String(i).padStart(3,'0')+'.png'),
+      Buffer.from(png.split(',')[1],'base64'));
+   }
+  }
+ }
  const img=await call('Page.captureScreenshot',{format:'png'});fs.writeFileSync(shot,Buffer.from(img.data,'base64'));page.close();console.log(JSON.stringify({title,metrics,compositor}));process.exit(title==='PASS_048'?0:1);
 })().catch(e=>{console.error(e);process.exit(1);});

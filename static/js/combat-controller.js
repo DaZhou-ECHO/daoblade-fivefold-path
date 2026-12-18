@@ -19,9 +19,17 @@
       {id:"luoyue", name:"淬锋落岳", windup:.150, active:.100, recovery:.185, range:104, bands:[[35,68],[12,50]], targets:2, multiplier:gold.finisherScale, push:105, finisher:true},
     ],
   });
+  const qingfengFlow=freeze({
+    id:"qingfeng_v2",
+    forms:qingfeng.forms.map(form=>({...form,range:Math.round(form.range*12)/10,
+      windup:form.finisher?.210:form.windup})),
+  });
+  const qingfengForging=freeze({id:"qingfeng_v3",forms:qingfengFlow.forms.map(form=>
+    form.finisher?{...form,windup:.240}:form)});
   const swordGuard = freeze({id:"sword_guard_v1", perfect:.090, window:.220, miss:.120, light:.110,
     cooldown:1.5, refund:8, stagger:.240, retreatStep:.085, retreat:[12,16],
     riposte:{range:92, bands:[[16,60]], windup:.070, active:.075, recovery:.125, multiplier:gold.finisherScale}});
+  const heldGuard=freeze({...swordGuard,id:"sword_guard_v2",riposte:{...swordGuard.riposte,windup:.055}});
   const EPS = 1e-8;
   const isDash = action => action === "dash" || action === "dash_back";
   const heavyBossMoves=new Set(["slash","slam","rock","thrust","pierce","wave","delayed_slash"]);
@@ -33,19 +41,19 @@
   }
 
   function usesQingfeng(compiled, combatVersion) {
-    return usesGoldAction(compiled, combatVersion) && compiled.normal_sword_profile === qingfeng.id;
+    return usesGoldAction(compiled, combatVersion) && [qingfeng.id,qingfengFlow.id,qingfengForging.id].includes(compiled.normal_sword_profile);
   }
 
   function usesSwordGuard(compiled, combatVersion) {
-    return usesGoldAction(compiled, combatVersion) && compiled.sword_guard_profile === swordGuard.id;
+    return usesGoldAction(compiled, combatVersion) && [swordGuard.id,heldGuard.id].includes(compiled.sword_guard_profile);
   }
 
   function guardResult(p, incoming) {
     const action=p.guardAction;
     if (action?.kind!=="ready" || incoming?.from!==action.facing || !incoming.instance) return null;
     const age=p.animTime-action.started;
-    if (age>=swordGuard.window-EPS) return null;
-    return age<swordGuard.perfect-EPS ? "perfect" : incoming.heavy ? "heavy" : "light";
+    if (!p.heldSwordGuard && age>=swordGuard.window-EPS) return null;
+    return !action.ordinary && age<swordGuard.perfect-EPS ? "perfect" : incoming.heavy ? "heavy" : "light";
   }
 
   function heavyEnemyAttack(enemy, move) {
@@ -75,6 +83,10 @@
     const point=impact || [base[0]+facing*20,base[1]-16];
     const along=Math.max(8,Math.min(51,(point[0]-base[0])*axis[0]+(point[1]-base[1])*axis[1]));
     return [base[0]+along*axis[0],base[1]+along*axis[1]];
+  }
+
+  function usesQingfengFlow(compiled, combatVersion) {
+    return usesQingfeng(compiled,combatVersion) && [qingfengFlow.id,qingfengForging.id].includes(compiled.normal_sword_profile);
   }
 
   function formFor(p) {
@@ -129,7 +141,7 @@
 
   function riposteContact(p, platforms, target, facing) {
     if (!target || target.dead || (target.x+target.w/2-p.x-p.w/2)*facing<=0) return null;
-    return bladeContact(target,swordRegions(p,platforms,swordGuard.riposte,facing));
+    return bladeContact(target,swordRegions(p,platforms,(p.heldSwordGuard?heldGuard:swordGuard).riposte,facing));
   }
 
   function swordContacts(p, platforms, enemies) {
@@ -212,8 +224,9 @@
       return {status:"buffered",reason:"slash_"+phase(p)};
     if(action==="slash"&&p.slashCooldown>0)return {status:"buffered",reason:"cooldown"};
     if(isDash(action)&&p.dashCooldown>0)return {status:"buffered",reason:"cooldown"};
-    if(action==="qi"&&p.qi<(p.swordQiCost??20))return {status:"rejected",reason:"resource"};
-    if(action==="qi"&&p.qiCooldown>0)return {status:"buffered",reason:"cooldown"};
+    if(action==="qi"&&p.trailQiCharges===0)return {status:"rejected",reason:"resource"};
+    if(action==="qi"&&p.trailQiCharges===undefined&&p.qi<(p.swordQiCost??20))return {status:"rejected",reason:"resource"};
+    if(action==="qi"&&p.trailQiCharges===undefined&&p.qiCooldown>0)return {status:"buffered",reason:"cooldown"};
     return {status:"accepted",reason:"ready"};
   }
   const skillActions=["dao","dao2","dao3","ultimate"];
@@ -243,7 +256,7 @@
     const slot = skillActions.indexOf(action);
     const basic = g.lab?.skills?.[slot]?.mechanic;
     const basics = root.DaoBladeGoldBasics;
-    if (basics?.mode(g) && basic === "swallow_return" && g.player.basicAction?.skill.mechanic === basic)
+    if (basics?.mode(g) && ["swallow_return","thunder_cross"].includes(basic) && g.player.basicAction?.skill.mechanic === basic)
       return {status:"rejected",reason:"recast_not_ready"};
     const state=permit(g.player,action);
     if(g.swordGuard && action==="block" && state.status!=="accepted")return state;
@@ -264,7 +277,7 @@
       }
     }
     g.intents[key]={action,time:g.elapsed,remaining,ordinary:action==="block"&&state.status!=="accepted",
-      ...(qingfengLink && {qingfengLink}), ...(frontDash && {frontDash})};
+      ...(qingfengLink && {qingfengLink}), ...(frontDash && {frontDash}), pointerId};
     if(g.combatVersion===3&&action==="dao2"&&g.swordWindow)g.intents[key].remaining=Math.max(.18,g.player.qiCast+.03);
     if(action!=="block"){g.player.guardRecovery=false;g.guardInput=0;if(g.intents.block?.time<g.elapsed-1e-8)delete g.intents.block;}
     return state;
@@ -297,7 +310,8 @@
       if(isSkill(action)){
         const slot=skillActions.indexOf(action), skill=g.lab?.skills?.[slot];
         const second = root.DaoBladeGoldBasics?.recast(g, slot);
-        if (skill?.mechanic && root.DaoBladeGoldBasics?.mode(g) && !p.onGround) {
+        if (skill?.mechanic && root.DaoBladeGoldBasics?.mode(g) && !p.onGround &&
+            !root.DaoBladeGoldBasics.canUseAir(g,skill)) {
           delete g.intents[key];g.lastActionResult={action,status:"rejected",reason:"ground_required"};continue;
         }
         const insufficient=!second && (slot===3 ? p.swordMomentum<100 : p.qi<skill?.cost);
@@ -326,7 +340,10 @@
       g.intents={};
       if(action==="slash")g.beginSlash(request.qingfengLink);
       else if(isDash(action))g.dash(action==="dash_back"?"back":"front",request.frontDash?.face);
-      else if(action==="qi")g.swordQi();
+      else if(action==="qi"){
+        if(g.bladeTrails)root.DaoBladeTrails.begin(g,request.pointerId);
+        else g.swordQi();
+      }
       else g.daoSkill(skillActions.indexOf(action));
       return;
     }
@@ -361,7 +378,7 @@
     if(!s||s.collision!=="oneway")return false;
     p.dropPlatform=s.id;p.onGround=false;p.coyote=0;p.jumpBuffer=0;p.vy=60;p.y+=2;return true;
   }
-  const api=freeze({config,gold,qingfeng,swordGuard,usesGoldAction,usesQingfeng,usesSwordGuard,guardResult,heavyEnemyAttack,staggerVelocity,guardCanvasGrip,guardBladeContact,riposteContact,formFor,bladeBands,bladeContact,swordRegions,swordContacts,clearQingfengChain,advanceDashCharges,firstContact,applyGoldBurn,skillActions,phase,permit,enqueue,consume,releaseJump,physics,drop,rects});
+  const api=freeze({config,gold,qingfeng,qingfengFlow,qingfengForging,swordGuard,heldGuard,usesGoldAction,usesQingfeng,usesQingfengFlow,usesSwordGuard,guardResult,heavyEnemyAttack,staggerVelocity,guardCanvasGrip,guardBladeContact,riposteContact,formFor,bladeBands,bladeContact,swordRegions,swordContacts,clearQingfengChain,advanceDashCharges,firstContact,applyGoldBurn,skillActions,phase,permit,enqueue,consume,releaseJump,physics,drop,rects});
   root.DaoBladeController=api;
   if(typeof module!=="undefined"&&module.exports)module.exports=api;
 })(typeof globalThis!=="undefined"?globalThis:window);

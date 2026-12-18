@@ -245,7 +245,7 @@
       count++;
     }
     arrayDetail(g,count ? "array_hit" : "array_missed",array);
-    notice(g,count ? "收剑 · 命中 "+count+" 个目标" : "收剑 · 阵内无目标");
+    notice(g,count ? "收剑 · 命中 "+count+" 个目标" : (g.palace?"剑归鞘":"收剑 · 阵内无目标"));
     effect(g,{kind:"array_recall",skillId:skill.id,x,y,face:p.face,array,
       v1:true,active:array.active,recovery:array.recovery,duration:array.active+array.recovery});
   }

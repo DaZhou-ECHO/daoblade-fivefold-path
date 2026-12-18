@@ -4,7 +4,7 @@
     {
       "label": "DaoBlade 启动最新版 · 5000",
       "type": "process",
-      "command": "${workspaceFolder}/../../.venv/Scripts/python.exe",
+      "command": "${workspaceFolder}/.venv/Scripts/python.exe",
       "args": [
         "-m",
         "flask",

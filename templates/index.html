@@ -13,6 +13,7 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='css/shanhe.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/sword.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/cultivation.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/afang-experience.css') }}">
 </head>
 <body class="entry-locked">
   <section id="entry-screen" class="entry-screen" aria-label="行旅入口">
@@ -36,7 +37,7 @@
     </div>
     <div class="journey-topline" aria-live="polite"><span id="home-top-rank">征程读取中</span><span id="home-top-clears">五境首通 0/5</span></div>
     <div class="account-actions"><span id="account-label">游客试玩</span><button id="account-login" class="pixel-button small" type="button">注册 / 登录</button><button id="account-import" class="pixel-button small" type="button" hidden>导入游客存档</button><button id="account-logout" class="pixel-button small" type="button" hidden>退出登录</button></div>
-    <div class="village-menu-wrap"><button id="village-menu-toggle" class="pixel-button small" type="button" aria-expanded="false" aria-controls="village-menu">菜单</button><div id="village-menu" class="village-menu" hidden><button type="button" data-go="manual">剑诀说明</button><button id="village-settings" type="button">按键设置</button><button id="village-account-action" type="button">注册 / 登录</button><button id="village-import-action" type="button" hidden>导入游客存档</button></div></div>
+    <div class="village-menu-wrap"><button id="village-menu-toggle" class="pixel-button small" type="button" aria-expanded="false" aria-controls="village-menu">菜单</button><div id="village-menu" class="village-menu" hidden><button id="afang-open" type="button">阿房宫</button><button type="button" data-go="manual">剑诀说明</button><button id="village-settings" type="button">按键设置</button><button id="village-account-action" type="button">注册 / 登录</button><button id="village-import-action" type="button" hidden>导入游客存档</button></div></div>
   </header>
   <nav class="main-nav" aria-label="主要页面">
     <button class="nav-button active" data-panel="sanctuary">新手村</button>
@@ -175,7 +176,7 @@
           </div>
 
           <dialog id="cultivation-skill-dialog" class="pixel-dialog" aria-labelledby="cultivation-choose-copy"><h3 id="cultivation-choose-copy"></h3><p id="cultivation-choose-detail"></p><div id="cultivation-choose-slots" class="cultivation-choose-slots"></div><p id="cultivation-slot-change" aria-live="polite"></p><div class="cultivation-actions"><button id="cultivation-skill-confirm" type="button" class="pixel-button primary">配入草稿</button><button id="cultivation-skill-cancel" type="button" class="pixel-button">返回</button></div></dialog>
-          <dialog id="cultivation-practice-dialog" class="pixel-dialog cultivation-practice" aria-labelledby="cultivation-practice-title"><div class="cultivation-head"><h3 id="cultivation-practice-title">本命剑试招</h3><button id="cultivation-practice-close" type="button" class="pixel-button small">收剑 · Esc</button></div><canvas id="cultivation-practice-canvas" width="960" height="540" tabindex="0" aria-label="试招练习场"></canvas><p id="cultivation-practice-detail"></p><div id="cultivation-practice-controls" class="cultivation-actions"></div><p id="cultivation-practice-status"></p><p id="cultivation-practice-result" role="status"></p></dialog>
+          <dialog id="cultivation-practice-dialog" class="pixel-dialog cultivation-practice" aria-labelledby="cultivation-practice-title"><div class="cultivation-head"><h3 id="cultivation-practice-title">本命剑试招</h3><button id="cultivation-practice-close" type="button" class="pixel-button small">收剑 · Esc</button></div><div class="cultivation-practice-viewport"><canvas id="cultivation-practice-canvas" width="960" height="540" tabindex="0" aria-label="试招练习场"></canvas></div><p id="cultivation-practice-detail"></p><div id="cultivation-practice-controls" class="cultivation-actions"></div><p id="cultivation-practice-status"></p><p id="cultivation-practice-result" role="status"></p></dialog>
         </section>
         <div id="cultivation-previous-board" hidden>
 
@@ -262,6 +263,19 @@
   <dialog id="cultivation-migration-dialog" class="pixel-dialog" aria-labelledby="cultivation-migration-title"><h3 id="cultivation-migration-title">升级到新版培养</h3><p id="cultivation-migration-copy"></p><p id="cultivation-migration-error" role="alert"></p><div class="cultivation-actions"><button id="cultivation-migration-confirm" type="button" class="pixel-button primary">确认升级</button><button id="cultivation-migration-cancel" type="button" class="pixel-button">返回</button></div></dialog>
   <dialog id="journey-import-dialog" class="pixel-dialog import-dialog"><div class="dialog-body"><p class="eyebrow">一次性合档预览</p><h2>确认并入唯一征程</h2><p>旧珠与阵盘试验珠按规则换算。确认后全部进行中挑战清除，旧档删除。</p><div id="journey-import-detail"></div><p id="journey-import-error" role="alert"></p><div class="dialog-actions"><button id="journey-import-cancel" class="pixel-button" type="button">返回</button><button id="journey-import-confirm" class="pixel-button primary" type="button">确认合档并删除旧档</button></div></div></dialog>
   <dialog id="result-dialog" class="pixel-dialog result-dialog"><form method="dialog"><p class="eyebrow">秘境结算</p><h2 id="result-title">试炼完成</h2><p id="result-message"></p><div id="reward-list" class="reward-list"></div><div class="dialog-actions"><button id="continue-checkpoint" type="button" class="pixel-button" hidden>从剑碑继续</button><button id="retry-result" type="button" class="pixel-button">重新挑战</button><button id="return-sanctuary" value="default" class="pixel-button primary">返回新手村</button></div></form></dialog>
+  <dialog id="afang-dialog" class="pixel-dialog" aria-labelledby="afang-title">
+    <div class="dialog-body">
+      <p class="eyebrow">赋境台 · 独立挑战</p>
+      <h2 id="afang-title">阿房宫·焦土幻境</h2>
+      <div class="afang-seals"><span class="afang-wood">木</span><span class="afang-fire">火</span></div>
+      <img id="afang-cover" alt="阿房宫廊腰缦回的实机景色" width="640" height="360" hidden>
+      <p>覆压三百余里的秦宫幻境，金玉歌舞皆为迷障。一炬之后，可怜焦土。</p>
+      <p>击破六阵守军，穿过重门，挑战幕影君王。建议熟悉前闪、格挡与剑气。成绩保存在本机，不消耗征程资源。</p>
+      <p id="afang-best"></p><label>挑战构筑 <select id="afang-kit"><option>金火 · 临时满配</option><option>当前已保存构筑</option></select></label>
+      <p id="afang-status" role="status"></p>
+      <div class="dialog-actions"><button id="afang-back" class="pixel-button" type="button">返回</button><button id="afang-enter" class="pixel-button primary" type="button">进入副本</button></div>
+    </div>
+  </dialog>
   <div id="toast" class="toast" role="status"></div>
   <script>globalThis.DaoBladeJourneyMaps = {{ journey_maps | tojson }}; globalThis.DaoBladeJourneyLayouts = {{ journey_layouts | default({}) | tojson }};</script>
   <script src="{{ url_for('static', filename='js/combat-controller.js') }}"></script>
@@ -284,6 +298,7 @@
   <script src="{{ url_for('static', filename='js/battle-viewport.js') }}"></script>
   <script src="{{ url_for('static', filename='js/save-slots.js') }}"></script>
   <script src="{{ url_for('static', filename='js/gold-fire-basics.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/blade-trails.js') }}"></script>
   <script src="{{ url_for('static', filename='js/sword-combat.js') }}"></script>
   <script src="{{ url_for('static', filename='js/battle-fx.js') }}"></script>
   <script src="{{ url_for('static', filename='js/battle-presentation.js') }}"></script>
@@ -298,5 +313,11 @@
   <script src="{{ url_for('static', filename='js/shanhe-ui.js') }}"></script>
   <script src="{{ url_for('static', filename='js/sword-ui.js') }}"></script>
   <script src="{{ url_for('static', filename='js/cultivation-ui.js') }}"></script>
+  <script>globalThis.DaoBladeAfangBuild = {{ afang_build | default(none) | tojson }};</script>
+  <script src="/static/js/afang-challenge.js"></script>
+  <script src="/static/js/afang-stage.js"></script>
+  <script src="/static/js/afang-theatre.js"></script>
+  <script src="/static/js/afang-score.js"></script>
+  <script src="{{ url_for('static', filename='js/afang-experience.js') }}"></script>
 </body>
 </html>

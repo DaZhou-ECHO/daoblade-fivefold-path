@@ -279,5 +279,5 @@
   $("journey-import-confirm").onclick=run(confirmImport);
   $("journey-import-cancel").onclick=()=>$("journey-import-dialog").close();
   $("journey-import-dialog").onclose=()=>{importPreview=null;$("journey-import-error").textContent='';};
-  root.DaoBladeJourneyUI={load,reset,entrySummary,saveDraft:save,discardDraft,editCultivation,confirmCultivationMigration,previewBuild,trialAction:action,previewUnify:previewImport,resumeTrial,abandonTrial,restartTrial,selectMap,focusPalace,editNode,assignSlot,startMap,startSelected:()=>startTrial(false),mapScenes};
+  root.DaoBladeJourneyUI={afangBuild:()=>data?.compiled?.campaign&&data.compiled.cultivation_version===1?data.compiled:null,load,reset,entrySummary,saveDraft:save,discardDraft,editCultivation,confirmCultivationMigration,previewBuild,trialAction:action,previewUnify:previewImport,resumeTrial,abandonTrial,restartTrial,selectMap,focusPalace,editNode,assignSlot,startMap,startSelected:()=>startTrial(false),mapScenes};
 })(globalThis);

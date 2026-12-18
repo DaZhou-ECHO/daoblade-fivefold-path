@@ -94,3 +94,14 @@ body.board-screen .bagua-element{font-size:11px}.scene-mobile-open{display:none}
 #battle-skill-cue::after{content:"";position:absolute;inset:auto auto 0 0;width:var(--recall-left,0%);height:2px;background:#f4db92}
 #battle-skill-cue[hidden]{display:none}
 @media(max-width:960px){#battle-skill-cue{top:auto;bottom:34%;font-size:12px}}
+
+/* The recast ring never intercepts a touch pointer. */
+.skill-recast-ring {position:relative}
+.skill-recast-ring::after {
+  position:absolute;inset:-1px;border-radius:inherit;padding:3px;pointer-events:none;content:"";
+  background:conic-gradient(#ffde86 var(--recast-angle),#565640 var(--recast-angle));
+  mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);
+}
+#scene-wave-cells {color:#ffe2a0;font-variant-numeric:tabular-nums}
+.scene-boss-status {display:block;margin-top:3px;color:#ffd287}
+.scene-boss-status[hidden],#scene-wave-cells[hidden] {display:none}

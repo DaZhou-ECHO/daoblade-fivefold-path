@@ -449,7 +449,10 @@ window.addEventListener('load',async()=>{
    $('.village-hud [data-go=atlas]').click();await idle();$('[data-realm=fire]').click();$('[data-enter-route=ridge]').click();
    await until(()=>activeGame?.journey,'feedback battle');await idle();
    const g=activeGame;await until(()=>g.characterArt.status==='ready'&&g.fx.status==='ready','local clip/fx loading');
-   check(Object.keys(g.fx.images).length===15,'fifteen themed atlases');check(g.characterArt.manifest.clips.slash3.frameCount>=4,'real body clips');
+   const loadedAtlases=Object.keys(g.fx.images);
+   check(['metal','wood','water','fire','earth'].every(element=>['sword-slash','hit-spark','parry']
+     .every(effect=>loadedAtlases.includes(effect+'-'+element))), 'fifteen themed atlases');
+   check(['furnace-ground','furnace-eruption'].every(effect=>loadedAtlases.includes(effect)), '088 furnace atlases');check(g.characterArt.manifest.clips.slash3.frameCount>=4,'real body clips');
    g.setPause(true);const before=JSON.stringify({p:g.player,e:g.enemies}),clock=g.presentation.time;
    for(let i=0;i<10;i++)g.draw();check(JSON.stringify({p:g.player,e:g.enemies})===before,'draw does not mutate entities');check(g.presentation.time===clock,'draw does not advance feedback');
    const evt={battle_id:'feedback-probe',sequence:1,type:'enemy_hit',target_id:g.enemies[0].id,element:'water',position:[400,350],amount:5,combo:3};
@@ -458,7 +461,7 @@ window.addEventListener('load',async()=>{
    await pause(150);check(g.presentation.time===clock,'pause freezes feedback');g.updateFeedback(.13);check(!g.presentation.impact(evt.target_id).flash,'flash expires');
    const bad=new DaoBladeFX.Player();check(!await bad.load(async()=>{throw Error('offline');},Image),'offline fallback');
    const sample=[];for(let i=0;i<60;i++){const at=performance.now();g.draw();sample.push(performance.now()-at);}sample.sort((a,b)=>a-b);
-   proof.feedback={atlases:15,bodyFrames:34,draw_p95_ms:sample[Math.floor(sample.length*.95)],benchmark:'paused draw microbenchmark; not full GPU/frame acceptance',chrome:navigator.userAgent};
+   proof.feedback={atlases:loadedAtlases.length,bodyFrames:34,draw_p95_ms:sample[Math.floor(sample.length*.95)],benchmark:'paused draw microbenchmark; not full GPU/frame acceptance',chrome:navigator.userAgent};
    g.setPause(false);await pause(300);g.setPause(true);check(g.presentation.time>clock,'feedback resumes');
   }
   await pause(200);check($('#runtime-error').hidden,'no runtime errors '+$('#runtime-error').textContent);document.title='PASS_048';

@@ -13,6 +13,12 @@ def check() -> None:
     manifest = json.loads((ROOT / "static/sprites/player/manifest.json").read_text("utf-8"))
     count = 0
     for name, action in {**manifest["animations"], **manifest.get("clips", {})}.items():
+        if "phaseStarts" in action:
+            starts = action["phaseStarts"]
+            assert len(starts) == len(action["phaseFrames"]) == 3, name
+            for phase, expected in zip(starts, action["phaseFrames"]):
+                assert len(phase) == expected and phase[0] == 0 and phase[-1] < 1, name
+                assert all(a < b for a, b in zip(phase, phase[1:])), name
         image = Image.open(ROOT / action["src"].lstrip("/"))
         assert image.format == "PNG" and image.mode == "RGBA", name
         assert image.size == (action["frameCount"] * 64, 96), name

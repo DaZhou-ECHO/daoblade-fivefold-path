@@ -34,8 +34,9 @@
   }
 
   class Player {
-    constructor(atlases = new Atlases()) {
+    constructor(atlases = new Atlases(), clearSkillFx = false) {
       this.atlases = atlases;
+      this.clearSkillFx = clearSkillFx;
       this.status = 'unloaded';
       this.images = {};
       this.items = [];
@@ -61,18 +62,25 @@
       });
       return this.pending;
     }
-    push(e, ember = false){
+    push(e, ember = false, crisp = false, forging = false){
       if(!e||typeof e.battle_id!=='string'||!Number.isInteger(e.sequence))return;
       if(e.sequence<=(this.seen.get(e.battle_id)||0))return;this.seen.set(e.battle_id,e.sequence);
       if(this.seen.size>16)this.seen.delete(this.seen.keys().next().value);
-      const quench=e.type==="enemy_hit" && e.sword_form==="luoyue" && e.finisher;
-      if((this.status!=="ready"&&!quench)||e.periodic||!["enemy_hit","player_parried"].includes(e.type))return;
+      const quench=e.type==="enemy_hit" && (forging ? Boolean(e.element_mix?.fire) : e.sword_form==="luoyue" && e.finisher);
+      const skillContact = this.clearSkillFx && e.type === "enemy_hit" &&
+        (e.skill_variant === "leap_slam" && e.phase === "slam" ? "slam" :
+          e.skill_variant === "thunder_cross" && e.phase === "thunder_advance" ? "thunder" : null);
+      if((this.status!=="ready"&&!quench&&!crisp&&!skillContact)||e.periodic||!["enemy_hit","player_parried"].includes(e.type))return;
       const element = e.outcome === 'wood_fire_finish' || e.skill_variant==="leap_slam" && e.phase==="fire" ? 'fire'
         : e.outcome==="gold_metal"||e.outcome==="gold_finisher" ? "metal"
         : ['metal','wood','water','fire','earth'].includes(e.element) ? e.element : 'metal';
+      const luoyue=forging && e.type==="enemy_hit" && e.sword_form==="luoyue" && e.finisher===true;
+      const fireHit=forging && e.type==="enemy_hit" &&
+        (e.sword_form==="luoyue" || e.phase==="thunder_fire" || Boolean(e.element_mix?.fire));
       const key=(e.type==='player_parried'?'parry':'hit-spark')+'-'+(ember && quench ? "fire" : element);
-      if(!this.images[key]&&!quench)return;
-      this.items.push({key,at:this.time,x:e.position[0],y:e.position[1],duration:e.type==="player_parried"?.32:.22,quench});
+      if(!this.images[key]&&!quench&&!crisp&&!skillContact)return;
+      const duration = skillContact ? .10 : e.type==="player_parried"?.32:crisp?.14:.22;
+      this.items.push({key,at:this.time,x:e.position[0],y:e.position[1],duration,quench,crisp,fireHit,luoyue,skillContact});
       if(this.items.length>48)this.items.shift();
     }
     update(dt){this.time+=Number.isFinite(dt)?Math.max(0,dt):0;this.items=this.items.filter(v=>this.time-v.at<v.duration);}
@@ -84,8 +92,44 @@
         ctx.drawImage(image,f.x,f.y,f.w,f.h,Math.round(-s.pivot[0]*scale),Math.round(-s.pivot[1]*scale),Math.round(f.w*scale),Math.round(f.h*scale));return true;
       }catch(_){delete this.images[key];return false;}finally{ctx.restore();}
     }
+    drawLuoyueBackground(ctx){
+      for(const v of this.items){
+        if(v.luoyue) this.sprite(ctx,"qingfeng-fire-hit",(this.time-v.at)/v.duration,v.x,v.y,1,.72);
+      }
+    }
+    drawSkillContacts(ctx) {
+      for (const item of this.items) {
+        if (!item.skillContact) continue;
+        const x = Math.round(item.x), y = Math.round(item.y);
+        const progress = (this.time - item.at) / item.duration;
+        const reach = Math.round(4 + 4 * progress);
+        ctx.save();
+        ctx.globalAlpha *= 1 - progress;
+        ctx.fillStyle = item.skillContact === "slam" ? "#ffc577" : "#fff0bf";
+        ctx.fillRect(x - 4, y - 1, 9, 2);
+        ctx.fillRect(x, y - 3, 2, 7);
+        ctx.fillRect(x - reach, y + 3, 2, 1);
+        ctx.fillRect(x + reach, y - 4, 2, 1);
+        ctx.restore();
+      }
+    }
     draw(ctx){for(const v of this.items){
-      const t=(this.time-v.at)/v.duration;this.sprite(ctx,v.key,t,v.x,v.y);
+      if(v.skillContact)continue;
+      const t=(this.time-v.at)/v.duration;
+      if(v.fireHit && !v.luoyue && this.sprite(ctx,"qingfeng-fire-hit",t,v.x,v.y,1,.72))continue;
+      if(v.crisp || v.luoyue){
+        const x=Math.round(v.x), y=Math.round(v.y), step=Math.floor(t*4);
+        ctx.save();
+        ctx.fillStyle=v.quench?"#ffad54":"#eac069";
+        if(step<2){ctx.fillRect(x-3,y,7,2);ctx.fillRect(x,y-3,2,7);}
+        for(const [dx,dy] of [[-1,-1],[1,-1],[0,1]]) {
+          const offset=4+step*3;
+          ctx.fillRect(x+dx*offset,y+dy*offset,step<2?3:2,2);
+        }
+        ctx.restore();
+        continue;
+      }
+      this.sprite(ctx,v.key,t,v.x,v.y);
       if(typeof ctx.beginPath!=='function')continue;
       const element=v.key.split('-').at(-1),colors={metal:'#eef5ff',wood:'#7bdca2',water:'#93dcff',fire:'#ffb767',earth:'#d4b787'};
       ctx.save();try{ctx.translate(Math.round(v.x),Math.round(v.y));ctx.globalAlpha=Math.max(0,1-t);ctx.fillStyle=colors[element];ctx.strokeStyle=colors[element];ctx.lineWidth=2;

@@ -23,7 +23,8 @@
       || (clip.phaseFrames && (!Array.isArray(clip.phaseFrames) || clip.phaseFrames.length !== 3
         || clip.phaseFrames.some(count => !Number.isInteger(count) || count < 1)
         || clip.phaseFrames.reduce((a,b)=>a+b,0) !== clip.frameCount))
-      || clip.frames.some(f=>!point(f.hand,64,96)||!Number.isFinite(f.weaponAngle)))))return false;
+      || clip.frames.some(f=>!point(f.hand,64,96)||!Number.isFinite(f.weaponAngle)
+        || (f.assistHand && !point(f.assistHand,64,96))))))return false;
     return ["idle", "run"].every(key => {
       const action = data.animations[key];
       return action && localAsset(action.src) && Number.isInteger(action.frameCount)
@@ -221,6 +222,7 @@
       return;
     }
 
+    if (regions && !regions.some(band=>band.reach>0)) return;
     ctx.save();
     const x=frame.hand[0]-footX,y=frame.hand[1]-footY;
     if(regions?.length) {
@@ -256,16 +258,27 @@
     ctx.save();
     try {
       ctx.translate(-10, -53);
-      ctx.shadowColor = color; ctx.shadowBlur = 10;
+      const azure = id === "azure";
+      ctx.shadowColor = color;
+      ctx.shadowBlur = azure ? 0 : 10;
       ctx.fillStyle = "#27343d"; ctx.fillRect(8, 48, 4, 15);
+      if (azure) {
+        ctx.fillStyle = "#517671";
+        ctx.fillRect(8, 42, 4, 7);
+        ctx.fillStyle = "#a0bfab";
+        ctx.fillRect(9, 42, 2, 5);
+      }
       ctx.fillStyle = "#d6af72"; ctx.fillRect(3, 47, 14, 4);
-      ctx.fillStyle = color;
+      ctx.fillStyle = azure ? "#529e8f" : color;
+      if (azure) ctx.shadowBlur = 3;
       ctx.beginPath();
-      if (id === "azure") {ctx.moveTo(10, 1);ctx.lineTo(16, 13);ctx.lineTo(13, 43);ctx.lineTo(7, 43);ctx.lineTo(4, 13);}
+      if (azure) {ctx.moveTo(10, 1);ctx.lineTo(15, 13);ctx.lineTo(12, 43);ctx.lineTo(8, 43);ctx.lineTo(5, 13);}
       else if (id === "sunset") {ctx.moveTo(10, 0);ctx.lineTo(17, 14);ctx.lineTo(15, 39);ctx.lineTo(13, 45);ctx.lineTo(7, 45);ctx.lineTo(5, 39);ctx.lineTo(3, 14);}
       else {ctx.moveTo(10, 2);ctx.lineTo(15, 18);ctx.lineTo(16, 28);ctx.lineTo(12, 44);ctx.lineTo(8, 44);ctx.lineTo(4, 28);ctx.lineTo(5, 18);}
       ctx.closePath();ctx.fill();
-      ctx.shadowBlur=0;ctx.fillStyle="#f9fff1";ctx.fillRect(9,8,2,33);
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = azure ? "#c4eadf" : "#f9fff1";
+      ctx.fillRect(9, 8, 2, 33);
       if (id === "sunset") {ctx.fillStyle="#ffde95";ctx.fillRect(5,18,2,8);ctx.fillRect(13,26,2,7);}
       if (id === "frost") {ctx.fillStyle="#e5f9ff";ctx.fillRect(3,25,3,3);ctx.fillRect(14,21,3,3);}
     } finally {ctx.restore();}
@@ -276,12 +289,20 @@
   function phaseBoundaries(state) {
     if (state?.normal_sword) return state.normal_sword.boundaries;
     if (state?.action_id==="guardRiposte") {
-      const {windup,active,recovery}=root.DaoBladeController.swordGuard.riposte;
+      const {windup,active,recovery}=(state.held_guard?root.DaoBladeController.heldGuard:root.DaoBladeController.swordGuard).riposte;
       const duration=windup+active+recovery;
       return [0,windup/duration,(windup+active)/duration,1];
     }
     const config = root.DaoBladeController?.config;
     return [0, config?.windup ?? .18, config?.activeEnd ?? .78, 1];
+  }
+
+  function phaseFrameStarts(clip, phase) {
+    const starts = clip.phaseStarts?.[phase];
+    if (Array.isArray(starts) && starts.length === clip.phaseFrames[phase] && starts[0] === 0
+        && starts.every((value, i) => Number.isFinite(value) && value < 1 && (!i || value > starts[i - 1])))
+      return starts;
+    return null;
   }
 
   function clipIndex(state, clip) {
@@ -292,7 +313,9 @@
         const fraction = (state.progress - boundaries[phase]) / (boundaries[phase+1] - boundaries[phase]);
         const count = clip.phaseFrames[phase];
         const start = clip.phaseFrames.slice(0,phase).reduce((a,b)=>a+b,0);
-        return start + Math.min(count-1, Math.max(0, Math.floor(fraction*count)));
+        const starts = phaseFrameStarts(clip, phase);
+        const sampled = starts ? starts.findLastIndex(value => fraction + 1e-9 >= value) : Math.floor(fraction * count);
+        return start + Math.min(count - 1, Math.max(0, sampled));
       }
     }
     if (state.action_id === "block") return Math.floor(state.animation_time * clip.fps) % clip.frameCount;
@@ -305,17 +328,29 @@
     return Math.min(clip.frameCount - 1, Math.max(0, Math.floor(state.progress * clip.frameCount)));
   }
 
-  // 预览逐帧使用选帧规则的反向映射，而非用fps猜测动作进度。
+  function previewSwordForm(action) {
+    if (/^qingfengFlow4Forging(?:Ready)?$/.test(action))
+      return root.DaoBladeController?.qingfengForging.forms[3];
+    const match = /^qingfeng(Flow)?([1-4]|Lunge)/.exec(action);
+    if (!match) return null;
+    const controller = root.DaoBladeController;
+    const preset = match[1] ? controller?.qingfengFlow : controller?.qingfeng;
+    return preset?.forms[match[2] === "Lunge" ? 0 : Number(match[2]) - 1];
+  }
+
+  // 预览从同一视觉采样表反查帧区间的中点。
   function previewTime(action, index, clip) {
     if (clip.phaseFrames) {
-      const match=/^qingfeng([1-4]|Lunge)/.exec(action);
-      const form=match && root.DaoBladeController?.qingfeng.forms[match[1]==="Lunge"?0:Number(match[1])-1];
+      const form=previewSwordForm(action);
       const duration=form && form.windup+form.active+form.recovery;
       const boundaries=form?[0,form.windup/duration,(form.windup+form.active)/duration,1]:phaseBoundaries();
       let offset = 0;
       for (const [phase, count] of clip.phaseFrames.entries()) {
         if (index < offset + count) {
-          return boundaries[phase] + (boundaries[phase+1]-boundaries[phase])*(index-offset+.5)/count;
+          const starts = phaseFrameStarts(clip, phase);
+          const local = index - offset;
+          const middle = starts ? (starts[local] + (starts[local + 1] ?? 1)) / 2 : (local + .5) / count;
+          return boundaries[phase] + (boundaries[phase + 1] - boundaries[phase]) * middle;
         }
         offset += count;
       }
@@ -414,22 +449,29 @@
       let key=styled && this.images['clip:' + styled] ? styled : legacy;
       if (fallback) {
         const guardClip={miss:"guardMiss",light:"guardLight"}[state.guard_pose] || action;
-        key=[guardClip,fallback].find(name=>this.images["clip:"+name]);
+        key=[state.held_guard && action==="guardRiposte" ? "closeGuardRiposte" : guardClip,guardClip,fallback].find(name=>this.images["clip:"+name]);
       }
       if (sword) {
         const base=state.action_variant==="swallow_follow"?"swallowFollow":
           state.action_variant==="front_follow"?"qingfengLunge":"qingfeng"+sword.stage;
-        const returning=sword.returning && state.phase==="recovery" ? base+"Return" : base;
-        key=[returning,base,sword.stage===4?"goldSlash3":key,legacy].find(name=>this.images["clip:"+name]);
+        const returning=sword.returning && state.phase==="recovery";
+        const flowBase=sword.forging && sword.stage===4?"qingfengFlow4Forging":state.action_variant==="front_follow"?"qingfengFlowLunge":"qingfengFlow"+sword.stage;
+        const flowClip=returning ? flowBase+"Return" :
+          sword.from_ready && state.phase==="windup" ? flowBase+"Ready" : flowBase;
+        key=[...(sword.flow?[flowClip,flowBase,...(sword.forging && sword.stage===4?["qingfengFlow4"]:[])]:[]),returning?base+"Return":base,base,
+          sword.stage===4?"goldSlash3":key,legacy].find(name=>this.images["clip:"+name]);
       }
-      const skillClip = state.skill_clip && this.manifest.clips?.[state.skill_clip];
-      if (skillClip && this.images["clip:"+state.skill_clip]) {
+      const skillFallback={thunderCrossAdvance:"swallowThrust087",thunderCrossRetreat:"swallowRetreat087",
+        slamAirWindup:"slamRise"};
+      const skillKey=state.skill_clip && [state.skill_clip,skillFallback[state.skill_clip]].find(name=>this.images["clip:"+name]);
+      const skillClip=skillKey && this.manifest.clips?.[skillKey];
+      if (skillClip) {
         const phase=state.skill_phase==="windup"?0:state.skill_phase==="release"?1:2;
         const counts=skillClip.phaseFrames;
         const count=counts?.[phase] ?? skillClip.frameCount;
         const start=counts?.slice(0,phase).reduce((a,b)=>a+b,0) ?? 0;
         const index=start+Math.min(count-1,Math.floor(state.skill_frame_progress*count));
-        return {action,index,...skillClip.frames[index],imageKey:"clip:"+state.skill_clip,
+        return {action,index,...skillClip.frames[index],imageKey:"clip:"+skillKey,
           rig:false,rootX:0,rootY:0,rootAngle:0};
       }
       const clip=this.manifest.clips?.[key];
@@ -439,7 +481,7 @@
           ? (state.skill_phase === "windup" ? Number(state.skill_progress >= .45)
             : state.skill_phase === "release" ? 2 : 3)
           : clipIndex(state, clip);
-        if(sword?.from_ready && state.phase==="windup" && index===0 && this.images["clip:qingfeng1"])
+        if(sword?.from_ready && !key.startsWith("qingfengFlow") && state.phase==="windup" && index===0 && this.images["clip:qingfeng1"])
           return {action,index:0,...this.manifest.clips.qingfeng1.frames[0],imageKey:"clip:qingfeng1",
             rig:false,rootX:0,rootY:0,rootAngle:0};
         return {action,index,...clip.frames[index],imageKey:'clip:'+key,rig:false,rootX:0,rootY:state.feedback.death_drop,rootAngle:0};
@@ -476,6 +518,11 @@
           ctx.rotate(frame.rootAngle);
         }
         const image = this.images[frame.imageKey || frame.action];
+        const qingfengTrail = !options.ghost && state.normal_sword &&
+          (options.trails !== false || options.structuredTrail);
+        // Flow attacks keep the decorative arc behind the opaque body and hands.
+        if (qingfengTrail && state.normal_sword.flow && !options.structuredTrail)
+          drawQingfengTrail(ctx,state,frame,footX,footY,options.swordRegions);
         if (frame.rig) {
           if (frame.legs) drawLegs(ctx, image, frame.legs, footX, footY);
           else ctx.drawImage(image, 0, 66, 64, 30, -footX, 66 - footY, 64, 30);
@@ -494,15 +541,26 @@
             ctx.rotate(frame.weaponAngle);
             const weapon = this.manifest.weapon;
             if (!drawCosmeticSword(ctx, cosmetic)) ctx.drawImage(this.images.weapon, -weapon.grip[0], -weapon.grip[1]);
-            root.DaoBladeGoldBasics?.paintBlade(ctx, options.bladeVfx);
+            // World trails are already below the actor. Keep the local flame
+            // off the guard and fingers while retaining its full tip reach.
+            if (options.bladeVfx && state.normal_sword) {
+              const reach = weapon.size[1] * 2;
+              ctx.beginPath();
+              ctx.rect(-reach, -reach, reach * 2, reach - 8);
+              ctx.clip();
+            }
+            root.DaoBladeGoldBasics?.paintBlade(ctx, options.bladeVfx, weapon.grip[1]);
           } finally { ctx.restore(); }
-          // 手指置于剑柄上方，握点与旋转中心始终重合。
-          const hx = frame.hand[0] - 2, hy = frame.hand[1] - 2;
-          ctx.drawImage(image, frame.index * 64 + hx, hy, 4, 4,
-            hx - footX, hy - footY, 4, 4);
+          // 主手决定剑的转轴。双手蓄势时，柄尾也盖回其对应的指节。
+          for (const [x, y] of frame.assistHand ? [frame.hand, frame.assistHand] : [frame.hand]) {
+            const hx = x - 2, hy = y - 2;
+            ctx.drawImage(image, frame.index * 64 + hx, hy, 4, 4,
+              hx - footX, hy - footY, 4, 4);
+          }
           if(!options.ghost) {
             if(state.normal_sword){
-              if(options.trails!==false)drawQingfengTrail(ctx,state,frame,footX,footY,options.swordRegions);
+              if(qingfengTrail && !state.normal_sword.flow)
+                drawQingfengTrail(ctx,state,frame,footX,footY,options.swordRegions);
             }else if(state.gold_action && frame.action==="slash" && !state.sword_pose && !state.counter){
               if(state.phase==="active" && options.trails!==false){
                 const [ ,start,end]=phaseBoundaries();
@@ -534,7 +592,7 @@
     }
   }
 
-  const api = { Renderer, validManifest, selectAction, clipIndex, previewTime, thrustPose, retreatPose, thrustGrip,
+  const api = { Renderer, validManifest, selectAction, clipIndex, previewTime, previewSwordForm, thrustPose, retreatPose, thrustGrip,
     COSMETICS, DEFEAT_DURATION, renderer: new Renderer() };
   root.DaoBladeCharacterArt = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;

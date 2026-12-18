@@ -8,14 +8,20 @@ const skills = require("./helpers/gold-basics-build.json");
 const visuals = require("../static/js/gold-fire-basics.js");
 function make(order = skills, ember = false) {
   const compiledSkills = structuredClone(order);
+  if (ember==="forging") {
+    Object.assign(compiledSkills[0],{final_reach:32,final_targets:3,final_fire_share:.25});
+    Object.assign(compiledSkills[1],{mechanic:"thunder_cross",startup:.075,advance_time:.100,
+      advance_distance:160,recovery:.100,retreat_time:.120,retreat_distance:120,
+      brake:.140,recast_window:1.2,range:18,low:20,high:56,fire_range_scale:1.2});
+  }
   if (ember) Object.assign(compiledSkills.find(skill=>skill?.mechanic==="swallow_return"),
-    {advance_time:.125, advance_distance:96});
+    {advance_time:.125, advance_distance:ember==='trails'||ember==='flow'?192:96});
   const g = loadGame([], null, 71).createSwordPractice({
     ...structuredClone(fixture), cultivation_version:1, element_pair:["metal","fire"],
-    normal_sword_profile:"qingfeng_v1", action_profile:"gold_fire_v1",
-    sword_guard_profile:"sword_guard_v1", gold_fire_skill_profile:"gold_fire_skills_v1",
+    normal_sword_profile:ember==="forging"?"qingfeng_v3":ember==="flow"?"qingfeng_v2":"qingfeng_v1", action_profile:"gold_fire_v1",
+    sword_guard_profile:ember==="forging"?"sword_guard_v2":"sword_guard_v1", gold_fire_skill_profile:"gold_fire_skills_v1",
     gold_fire_basic_profile:"gold_fire_basics_v2", combo:null, minds:[],
-    ...(ember && {gold_fire_basic_revision:"ember_motion_v1"}),
+    ...(ember && {gold_fire_basic_revision:ember==="forging"?"forge_crossing_v1":ember==="trails"||ember==="flow"?"blade_trails_v1":"ember_motion_v1"}),
     skills:compiledSkills, bead_stats:{}, palace_stats:{},
   });
   g.stats.qiRegen=0;
@@ -321,4 +327,282 @@ test("087 swallow reaches a distant target once while retaining true walls and f
     advance(g,.35,rate);
     assert.ok(Math.abs(g.player.x-start-96)<1e-6);
   }
+});
+
+test("088 finisher timing, no-hit traces and one empowered attack",()=>{
+  const {g,events}=make(skills,"trails");
+  for(const d of [.22,.24,.32])press(g,"slash",d);
+  g.performAction("slash");
+  advance(g,.18);
+  assert.equal(g.player.qingfengStrike.form.windup,.21);
+  assert.equal(g.player.qingfengStrike.hits.size,0);
+  assert.equal(g.bladeSamples.filter(s=>s.id===g.player.attackId).length,0);
+  advance(g,.06);
+  assert.ok(g.bladeSamples.some(s=>s.id===g.player.attackId));
+  assert.ok(g.bladeSamples.length<=32);
+  assert.equal(events.filter(e=>e.type==="enemy_hit").length,0);
+  advance(g,.7);
+  assert.equal(g.bladeSamples.length,0);
+});
+
+test("088 airborne slam commits once after touch, then erupts independently",()=>{
+  for (const departure of [4,113]) {
+    const {g,target,events}=make(skills,"trails");
+    const e=target(g.player.x+56);
+    g.player.y-=departure;
+    g.player.onGround=false;
+    g.player.vy=280;
+    g.performAction("dao2");
+    advance(g,.08);
+    assert.equal(events.filter(x=>x.type==="enemy_hit").length,0);
+    advance(g,.53);
+    const hits=events.filter(x=>x.type==="enemy_hit"&&x.target_id===e.id);
+    assert.deepEqual(hits.map(x=>x.phase),["slam","fire"]);
+    assert.equal(hits[0].cast_id,hits[1].cast_id);
+  }
+});
+
+test("slam visuals select airborne preparation until support, and show three grounded dive cels",()=>{
+  const Renderer = require("../static/js/character-art.js").Renderer;
+  const {createActionState} = require("../static/js/action-state.js");
+  const manifest = require("../static/sprites/player/manifest.json");
+  const renderer = new Renderer();
+  renderer.status = "ready";
+  renderer.manifest = manifest;
+  renderer.images = Object.fromEntries(Object.keys(manifest.clips).map(key=>["clip:"+key,{}]));
+
+  for (const airborne of [false,true]) {
+    const {g,events}=make(skills,"trails");
+    if (airborne) {
+      g.player.y-=5;
+      g.player.vy=80;
+      g.player.onGround=false;
+    }
+    g.performAction("dao2");
+    const seen = new Set();
+    const dive = new Set();
+    for(let i=0; i<114; i++) {
+      advance(g,1/120);
+      const view = visuals.view(g);
+      if(!view) continue;
+      const state = createActionState(g.player,view);
+      const frame = renderer.frameFromState(state);
+      if (g.player.basicAction.phase==="windup")
+        assert.equal(frame.imageKey,g.player.onGround ? "clip:slamWindup" : "clip:slamAirWindup");
+      seen.add(frame.imageKey);
+      if (frame.imageKey==="clip:slamDive") dive.add(frame.index);
+    }
+    assert.ok(seen.has("clip:slamWindup") && seen.has("clip:slamLand"));
+    assert.equal(seen.has("clip:slamAirWindup"),airborne);
+    if(!airborne) assert.deepEqual([...dive],[0,1,2]);
+    for (const outcome of ["slam_land","slam_fire"]) assert.equal(facts(events,outcome).length,1);
+  }
+});
+
+test("088 swallow moves up to 192, delays cooldown, and uses same slot",()=>{
+  for (const hit of [true,false]) {
+    const {g,target}=make([skills[2],skills[1],skills[0],skills[3]],"trails");
+    const start=g.player.x;
+    if(hit)target(start+g.player.w+220);
+    g.performAction("dao");
+    advance(g,.18);
+    assert.equal(g.player.skillCooldowns[0],0);
+    advance(g,.25);
+    if(!hit){
+      assert.ok(Math.abs(g.player.x-start-192)<1e-6);
+      assert.ok(g.player.skillCooldowns[0]>4.35);
+      continue;
+    }
+    assert.equal(g.basicRecast.slot,0);
+    assert.equal(g.player.skillCooldowns[0],0);
+    g.performAction("dao");
+    advance(g,.21);
+    assert.ok(g.player.skillCooldowns[0]>4.4);
+    assert.ok(g.basicFollow);
+  }
+});
+
+test("088 three sword qi shots are free, non-penetrating and launch at 832",()=>{
+  for(const fps of [30,60,120]){
+    const {g,events,target}=make(skills,"trails");
+    const e=target(g.player.x+114);
+    const behind=target(g.player.x+320);
+    g.player.qi=0;
+    g.performAction("qi");
+    advance(g,.067,fps);
+    assert.equal(g.projectiles[0].vx,832);
+    advance(g,.30,fps);
+    const deadline=g.trailQi.due;
+    press(g,"qi",.35);
+    press(g,"qi",.54);
+    assert.equal(g.trailQi.charges,0);
+    assert.equal(g.player.qi,0);
+    assert.equal(g.trailQi.due,deadline);
+    assert.deepEqual(facts(events,"trail_qi_burst").length,1);
+    assert.ok(!events.some(x=>x.target_id===behind.id));
+    assert.equal(e.trailMark.pending,3);
+    const hp=e.hp;
+    g.hitEnemy(e,10,false,false,"sword_riposte","metal");
+    assert.equal(hp-e.hp,13);
+    g.hitEnemy(e,10,false,false,"journey_sword_ultimate","metal");
+    assert.equal(hp-e.hp,26);
+    advance(g,1.04);
+    const expired=e.hp;
+    g.hitEnemy(e,10,false,false,"slash","metal");
+    assert.equal(expired-e.hp,10);
+    advance(g,6);
+    assert.equal(g.trailQi.charges,3);
+    assert.equal(events.filter(x=>x.action_id==="gold_qi_burn"&&x.type==="enemy_hit").length,2);
+  }
+});
+
+test("088 fire sword qi detonates at a wall and cannot damage through it",()=>{
+  const {g,events,target}=make(skills,"trails");
+  const edge=g.player.x+g.player.w;
+  g.platforms.push({id:"wall",collision:"solid",x:edge+130,y:g.floorY-135,w:8,h:135});
+  g.trailQi.charges=g.player.trailQiCharges=1;
+  const nearby=target(edge+90), hidden=target(edge+141);
+  nearby.y-=57;
+  press(g,"qi",.42);
+  assert.equal(facts(events,"trail_qi_burst").length,1);
+  assert.ok(Math.abs(facts(events,"trail_qi_burst")[0].position[0]-edge-130)<.1);
+  assert.ok(events.some(x=>x.type==="enemy_hit" && x.target_id===nearby.id));
+  assert.ok(!events.some(x=>x.target_id===hidden.id));
+  assert.equal(nearby.labBurn,undefined);
+});
+
+test("088 late reserved wave leaves the next set full, and interruption reserves nothing",()=>{
+  const {g}=make(skills,"trails");
+  g.trailQi.charges=g.player.trailQiCharges=1;
+  g.trailQi.due=g.elapsed+.065;
+  g.performAction("qi");
+  advance(g,.075);
+  assert.equal(g.trailQi.charges,3);
+  assert.equal(g.trailQi.pose.stage,2);
+  advance(g,.15);
+  assert.equal(g.trailQi.charges,3);
+  assert.equal(g.trailQi.due,null);
+  advance(g,.32);
+  g.performAction("qi");
+  advance(g,.02);
+  g.setPause(true);
+  g.setPause(false);
+  advance(g,.22);
+  assert.equal(g.trailQi.charges,3);
+});
+
+test("089 Q extends the upgraded normal form while simultaneous Q and R preserve the original draw",()=>{
+  const controller=require("../static/js/combat-controller.js");
+  const {g,target}=make(skills,"flow");
+  press(g,"dao");
+  g.performAction("slash");
+  advance(g,.08);
+  assert.ok(Math.abs(controller.formFor(g.player).range-117.2)<1e-8);
+  advance(g,.31);
+  target(g.player.x+g.player.w+54);
+  press(g,"dao3",.44);
+  assert.ok(g.basicRecast);
+  press(g,"dao3",.23);
+  assert.ok(g.basicFollow);
+  g.performAction("slash");
+  advance(g,.08);
+  assert.equal(g.player.slashVariant,"swallow_follow");
+  assert.equal(controller.formFor(g.player).range,114);
+  assert.equal(g.player.qingfengStrike.flow,false);
+  assert.equal(g.forgedEdge.remaining,2);
+});
+
+test("forging uses gold only until the fourth spent attack, settled once per target",()=>{
+  const {g,target,events}=make(skills,"forging");
+  const x=g.player.x;
+  const e=target(x+55);
+  press(g,"dao");
+  for(let i=0;i<4;i++){
+    g.player.x=x;g.player.vx=0;
+    press(g,"slash",.7);
+  }
+  const hits=events.filter(ev=>ev.type==="enemy_hit" && ev.target_id===e.id);
+  assert.deepEqual(facts(events,"forge_spent").map(ev=>ev.amount),[3,2,1,0]);
+  assert.equal(hits.length,4);
+  assert.ok(hits.slice(0,3).every(ev=>ev.element==="metal" && !ev.element_mix));
+  assert.deepEqual({...hits[3].element_mix},{metal:.75,fire:.25});
+  assert.equal(hits[3].element_damage.metal+hits[3].element_damage.fire,hits[3].amount);
+  assert.equal(e.burn,0);
+});
+
+test("forging crossing recasts after a miss at every frame rate, once and without another cost",()=>{
+  for(const fps of [30,60,120]){
+    const {g,target,events}=make(skills,"forging");
+    const x=g.player.x, center=x+g.player.w/2;
+    g.performAction("dao2");
+    advance(g,.4,fps);
+    assert.ok(Math.abs(g.player.x-x-160)<1e-6,g.player.x-x);
+    assert.equal(g.player.qi,78);
+    assert.equal(visuals.recast(g,1),true);
+    const e=target(center+100+100);
+    g.performAction("dao2");
+    advance(g,.4,fps);
+    assert.ok(Math.abs(g.player.x-x-40)<1e-6,g.player.x-x);
+    assert.equal(g.player.qi,78);
+    const fire=events.filter(e=>e.type==="skill_released" && e.phase==="thunder_fire");
+    assert.equal(fire.length,1);
+    assert.ok(Math.abs(fire[0].position[0]-center-100)<1e-6,fire[0].position[0]);
+    assert.equal(events.filter(ev=>ev.type==="enemy_hit" && ev.target_id===e.id).length,1);
+    assert.equal(visuals.recast(g,1),false);
+  }
+});
+
+test("forging hold stays raised, spends qi for successive hits and releases immediately",()=>{
+  const {g,events}=make(skills,"forging");
+  const k={code:"KeyK",preventDefault(){}};
+  g.keyDown(k);advance(g,.60);
+  assert.equal(g.player.guardAction?.kind,"ready");
+  for(let i=0;i<2;i++)g.damagePlayer(8,g.player.x+50,"source","test",
+    {guardable:true,incoming:{from:1,instance:{}}});
+  assert.deepEqual(events.filter(e=>e.type==="player_blocked").map(e=>e.guard_cost),[12,12]);
+  assert.equal(g.player.qi,76);
+  g.keyUp(k);
+  assert.equal(g.player.guardAction,null);
+});
+
+test("forging perfect counter is independent; heavy guard staggers two strides before the buffered dash",()=>{
+  const {g,target,events}=make(skills,"forging");
+  const p=g.player, k={code:"KeyK",preventDefault(){}};
+  const strike=(enemy,heavy)=>g.damagePlayer(8,p.x+50,enemy.id,"fixture",
+    {guardable:true,incoming:{from:1,heavy,instance:{}}});
+  const e=target(p.x+65);
+  g.keyDown(k);advance(g,.025);strike(e,false);
+  assert.equal(p.guardAction.kind,"riposte");
+  g.keyUp(k);
+  advance(g,.37);
+  const ripostes=events.filter(e=>e.type==="enemy_hit" && e.action_id==="sword_riposte");
+  assert.equal(ripostes.length,1);
+  assert.equal(ripostes[0].amount,g.slashBaseDamage()*1.55);
+  const x=p.x;
+  g.keyDown(k);advance(g,.12);strike(e,true);
+  assert.equal(p.guardAction.kind,"stagger");
+  assert.equal(p.qi,80);
+  g.performAction("dash");
+  advance(g,.20);
+  assert.equal(p.dash,0);
+  assert.ok(Math.abs(p.x-(x-28))<1e-7);
+  advance(g,.06);
+  assert.ok(p.dash>0);
+});
+
+test("forging ordinary Luoyue first hits at 240ms, with no mixed damage without Q",()=>{
+  const {g,target,events}=make(skills,"forging");
+  g.performAction("slash");advance(g,.21);
+  g.performAction("slash");advance(g,.24);
+  g.performAction("slash");advance(g,.31);
+  g.performAction("slash");advance(g,.05);
+  const e=target(g.player.x+60);
+  assert.equal(g.player.qingfengStrike?.form?.id,"luoyue");
+  assert.equal(g.player.qingfengStrike.form.windup,.240);
+  advance(g,.17);
+  assert.equal(e.hp,10000);
+  advance(g,.13);
+  const hits=events.filter(ev=>ev.type==="enemy_hit" && ev.target_id===e.id);
+  assert.equal(hits.length,1);
+  assert.equal(hits[0].element_mix,undefined);
 });

@@ -46,6 +46,16 @@
 .cultivation-compass button span{font-size:1.35rem}.cultivation-compass-center{color:#f2d591;border:1px solid #507874}
 .cultivation-choose-slots{display:grid;gap:10px;margin:12px 0}.cultivation-choose-slots label{display:flex;gap:9px;align-items:center}
 .cultivation-practice{width:min(920px,96vw);max-width:96vw}.cultivation-practice canvas{width:100%;display:block;image-rendering:pixelated}
+@media (resolution: 2dppx) and (pointer: fine) {
+  .cultivation-practice-viewport {position:relative;aspect-ratio:16/9}
+  .cultivation-practice-viewport canvas {
+    position:absolute;left:var(--practice-left,0px);top:var(--practice-top,0px);
+    width:var(--practice-width,100%);height:var(--practice-height,100%);border:0;
+  }
+  .cultivation-practice-viewport::after {
+    content:"";position:absolute;inset:0;border:1px solid #75917c;pointer-events:none;
+  }
+}
 #cultivation-error:empty,#cultivation-migration-error:empty,#cultivation-loading[hidden]{display:none}
 #cultivation-error,#cultivation-migration-error{color:#ffc6a8}
 @media(max-width:760px){

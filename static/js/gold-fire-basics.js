@@ -6,7 +6,17 @@
   const foot = p => p.y + p.h;
   const center = p => p.x + p.w / 2;
   const mode = g => g.lab?.gold_fire_basic_profile === profile;
-  const ember = g => mode(g) && g.lab.gold_fire_basic_revision === "ember_motion_v1";
+  const forging = g => mode(g) && ["forge_crossing_v1", "forge_crossing_slam_v1"].includes(g.lab.gold_fire_basic_revision);
+  const clearSkillFx = g => mode(g) && g.lab.gold_fire_basic_revision === "forge_crossing_slam_v1";
+  const jianTip = 52; // Base jian: grip y=53, first opaque tip pixel y=1.
+  const trails = g => forging(g) || mode(g) && g.lab.gold_fire_basic_revision === "blade_trails_v1";
+  const ember = g => trails(g) || mode(g) && g.lab.gold_fire_basic_revision === "ember_motion_v1";
+  const canUseAir = (g, skill) => trails(g) && ["leap_slam","thunder_cross"].includes(skill?.mechanic);
+
+  function finishSwallow(g, action) {
+    if (!trails(g) || action?.skill.mechanic !== "swallow_return") return;
+    g.player.skillCooldowns[action.slot] = action.skill.cooldown;
+  }
   const timeReached = (g, deadline) => g.elapsed + EPS >= deadline;
 
   function detail(g, action, outcome, extra = {}) {
@@ -16,32 +26,45 @@
     });
   }
 
+  const tokenFor = (g, slot) => g.thunderRecasts?.get(slot) ??
+    (g.basicRecast?.slot === slot ? g.basicRecast : null);
+
   function recast(g, slot) {
-    const token = g.basicRecast;
+    const token = tokenFor(g, slot);
     return Boolean(mode(g) && token && token.slot === slot && !timeReached(g, token.expiresAt));
   }
 
   function begin(g, slot) {
     const p = g.player, skill = g.lab.skills[slot], second = recast(g, slot);
-    if (!mode(g) || !skill.mechanic || !p.onGround || p.basicAction) return false;
-    if (!second && (p.qi < skill.cost || p.skillCooldowns[slot] > 0)) return false;
-    const token = second ? g.basicRecast : null;
-    if (second) g.basicRecast = null;
+    if (!mode(g) || !skill?.mechanic || (!p.onGround && !canUseAir(g,skill)) || p.basicAction) return false;
+    if (!second && (p.qi < skill.cost || p.skillCooldowns[slot] > 0 ||
+        (trails(g) && tokenFor(g, slot)))) return false;
+    const token = second ? tokenFor(g, slot) : null;
+    if (second) {
+      if (token.skill.mechanic === "thunder_cross") g.thunderRecasts.delete(slot);
+      else g.basicRecast = null;
+    }
     else {
       p.qi -= skill.cost;
-      p.skillCooldowns[slot] = skill.cooldown;
+      if (!trails(g) || skill.mechanic !== "swallow_return") p.skillCooldowns[slot] = skill.cooldown;
       g.basicSequence = (g.basicSequence || 0) + 1;
     }
     const face = token?.face ?? p.face;
     p.basicAction = {
       skill, slot, face, id: token?.id ?? g.basicSequence,
       phase: second ? "retreat" : "windup", start: g.elapsed, travel: 0, foot: foot(p),
+      airCast: !p.onGround && canUseAir(g,skill),
     };
+    if (skill.mechanic === "thunder_cross") {
+      const a=p.basicAction;
+      a.earnedMomentum=token?.earnedMomentum;
+      a.hits=new Set();
+    }
     p.face = face;
     p.jumpBuffer = 0;
     g.swordCharge = null;
     p.swordCharging = false;
-    detail(g, p.basicAction, second ? "swallow_retreat" : "basic_windup");
+    detail(g, p.basicAction, second ? (skill.mechanic==="thunder_cross"?"thunder_retreat":"swallow_retreat") : "basic_windup");
     return true;
   }
 
@@ -55,6 +78,20 @@
     const p = g.player;
     return g.platforms.some(s => s.collision !== "decor" && (!p.dropPlatform || s.id !== p.dropPlatform) &&
       Math.abs(s.y - foot(p)) < 1 && x + p.w / 2 >= s.x && x + p.w / 2 <= s.x + s.w);
+  }
+
+  function supportedAdvance(g, dx, p=g.player) {
+    const origin=center(p), direction=Math.sign(dx);
+    const covers=g.platforms.filter(s=>s.collision!=="decor" && p.dropPlatform!==s.id &&
+      Math.abs(s.y-foot(p))<1).map(s=>[s.x,s.x+s.w]).sort((a,b)=>a[0]-b[0]);
+    const merged=[];
+    for(const span of covers){
+      const last=merged.at(-1);
+      if(last && span[0]<=last[1]+EPS)last[1]=Math.max(last[1],span[1]);
+      else merged.push(span);
+    }
+    const ground=merged.find(s=>s[0]<=origin+EPS && origin<=s[1]+EPS);
+    return ground ? direction*Math.min(Math.abs(dx),Math.max(0,direction*(ground[direction>0?1:0]-origin))) : 0;
   }
 
   function contacts(g, bands, cap) {
@@ -91,6 +128,66 @@
     detail(g, action, "swallow_hit", {target_id: contact.enemy.id, position: contact.position});
   }
 
+  function thunderVelocity(g,p,face,dx,dt) {
+    const signed=face*dx;
+    p.vx=(p.onGround?supportedAdvance(g,signed,p):signed)/dt;
+  }
+
+  function retreatLength(g,a) {
+    // The projection shares exactly the static terrain step, without mutating battle state.
+    const copy={...g.player};
+    const duration=a.skill.retreat_time, speed=a.skill.retreat_distance/duration;
+    for(let t=0;t<duration-EPS;){
+      const dt=Math.min(1/120,duration-t);
+      thunderVelocity(g,copy,-a.face,speed*dt,dt);
+      copy.vy+=controller().config.gravity*dt;
+      controller().physics(copy,g.platforms,dt,g.worldWidth);
+      t+=dt;
+    }
+    return Math.abs(copy.x-g.player.x);
+  }
+
+  function thunderMotion(g,a,dt) {
+    const advance=a.phase==="advance";
+    const duration=advance?a.skill.advance_time:a.skill.retreat_time;
+    const distance=advance?a.skill.advance_distance:a.skill.retreat_distance;
+    if (!advance && a.retreatLength===undefined) a.retreatLength=retreatLength(g,a);
+    const remaining=Math.max(0,duration-(a.motionElapsed||0));
+    const step=Math.min(remaining,dt);
+    thunderVelocity(g,g.player,advance?a.face:-a.face,distance/duration*step,dt);
+    a.motionElapsed=(a.motionElapsed||0)+step;
+  }
+
+  function thunderAfterPhysics(g,a,previousX) {
+    const p=g.player,s=a.skill,now=center(p),prior=previousX+p.w/2,y=foot(p);
+    const moved=Math.abs(now-prior), advance=a.phase==="advance";
+    const priorTravel=a.travel;
+    a.travel+=moved;
+    if (advance) {
+      const origin=prior+a.face*p.w/2;
+      const bands=controller().bladeBands(origin,a.face,y-s.high,y-s.low,s.range+moved,g.platforms);
+      const targets=contacts(g,[bands],g.enemies.length).filter(c=>!a.hits.has(c.enemy.id));
+      for (const contact of targets.slice(0,s.max_targets-a.hits.size)) {
+        a.hits.add(contact.enemy.id);
+        resolveHit(g,a,contact,s.damage,"metal","thunder_advance");
+      }
+      if(moved>EPS) {
+        (g.crossingStreaks??=[]).push({from:prior,to:now,y:y-37,at:g.elapsed});
+        if(g.crossingStreaks.length>24)g.crossingStreaks.shift();
+      }
+    } else if (!a.released && a.travel+EPS>=a.retreatLength/2) {
+      a.released=true;
+      const distance=a.retreatLength*s.fire_range_scale;
+      const x=moved>EPS?prior+(now-prior)*Math.max(0,Math.min(1,(a.retreatLength/2-priorTravel)/moved)):now;
+      const bands=controller().bladeBands(x,a.face,y-68,y-12,distance,g.platforms);
+      (g.forgingEffects??=[]).push({bands,at:g.elapsed,kind:"cross"});
+      g.emitBattleEvent("skill_released",{action_id:s.id,cast_id:a.id,skill_variant:s.mechanic,
+        phase:"thunder_fire",element:"fire",position:[x,y-40]});
+      if(distance>EPS)for(const contact of contacts(g,[bands],s.max_targets))
+        resolveHit(g,a,contact,s.fire_damage,"fire","thunder_fire");
+    }
+  }
+
   // The game calls this before its one movement/terrain step.
   function beforePhysics(g, move, dt) {
     const p = g.player, a = p.basicAction;
@@ -104,17 +201,25 @@
         phase(g, a, "recovery");
         detail(g, a, "forge_applied", {amount: s.charges});
       } else if (s.mechanic === "leap_slam") {
-        p.vy = -s.jump_speed;
-        p.onGround = false;
-        p.coyote = 0;
         a.launched = g.elapsed;
-        phase(g, a, "rise");
+        if (a.airCast) {
+          phase(g,a,"dive");
+          if (p.onGround && a.windupSupport && Math.abs(a.windupSupport[1]-foot(p)) < EPS)
+            a.landed = [center(p),foot(p)];
+          else p.vy = Math.max(p.vy,s.dive_speed);
+        } else {
+          p.vy = -s.jump_speed;
+          p.onGround = false;
+          p.coyote = 0;
+          phase(g, a, "rise");
+        }
       } else {
         phase(g, a, "advance");
-        thrust(g, a);
+        if(s.mechanic !== "thunder_cross") thrust(g, a);
       }
       g.emitBattleEvent("skill_released", {action_id: s.id, cast_id: a.id,
-        skill_variant: s.mechanic, phase: a.phase, position: [center(p), foot(p)]});
+        skill_variant: s.mechanic, phase: a.phase,
+        ...(s.mechanic==="thunder_cross" && {element:"metal"}), position: [center(p), foot(p)]});
     }
     if (a.phase === "rise") {
       if (p.vy >= 0) {
@@ -123,13 +228,21 @@
       } else p.vx = move * s.air_speed;
     }
     if (a.phase === "advance" || a.phase === "retreat") {
+      if(s.mechanic==="thunder_cross"){thunderMotion(g,a,dt);return true;}
       const advance = a.phase === "advance", duration = advance ? s.advance_time : s.retreat_time;
       const distance = advance ? s.advance_distance : s.retreat_distance;
       const remaining = Math.max(0, a.start + duration - g.elapsed + dt);
       const dx = a.face * (advance ? 1 : -1) *
         Math.max(0, Math.min(distance - a.travel, distance / duration * Math.min(dt, remaining)));
       if (!a.hit || !advance) {
-        if (!a.blocked && support(g, p.x + dx)) p.vx = dx / dt;
+        if (!a.blocked && advance && trails(g)) {
+          const legal=supportedAdvance(g,dx), x=p.x+(a.face>0?p.w:0), y=foot(p);
+          const sweep=controller().bladeBands(x,a.face,y-s.high,y-s.low,
+            s.range+Math.abs(legal),g.platforms);
+          const ahead=contacts(g,[sweep],1)[0];
+          const reach=ahead ? Math.min(Math.abs(legal),Math.max(0,ahead.distance-s.range)) : Math.abs(legal);
+          p.vx=a.face*reach/dt;
+        } else if (!a.blocked && support(g, p.x + dx)) p.vx = dx / dt;
         else a.blocked = true;
       }
     }
@@ -139,6 +252,17 @@
   function afterPhysics(g, wasGrounded, previousX) {
     const p = g.player, a = p.basicAction;
     if (!a) return;
+    if(a.skill.mechanic==="thunder_cross" && ["advance","retreat"].includes(a.phase)) {
+      thunderAfterPhysics(g,a,previousX);return;
+    }
+    if (a.airCast && a.phase === "windup" && !wasGrounded && p.onGround)
+      a.windupSupport = [center(p),foot(p)];
+    if(forging(g) && a.skill.mechanic==="swallow_return" &&
+       ["advance","retreat"].includes(a.phase) && Math.abs(previousX-p.x)>EPS){
+      (g.swallowTrails??=[]).push({id:a.id,phase:a.phase, from:previousX+p.w/2,
+        to:center(p),y:foot(p),at:g.elapsed});
+      if(g.swallowTrails.length>24)g.swallowTrails.shift();
+    }
     if (a.phase === "rise" || a.phase === "dive") {
       a.height = Math.max(a.height || 0, a.foot - foot(p));
       if (a.phase === "dive" && !wasGrounded && p.onGround) a.landed = [center(p), foot(p)];
@@ -146,7 +270,8 @@
       a.travel += Math.abs(previousX - p.x);
       if (p.vx === 0 && Math.abs(previousX - p.x) < EPS && !a.hit) a.blocked = true;
       if (a.phase === "advance") thrust(g, a);
-      if ((a.phase === "retreat" || ember(g)) && Math.abs(previousX - p.x) > EPS &&
+      if (!(forging(g) && a.skill.mechanic==="swallow_return") &&
+          (a.phase === "retreat" || ember(g)) && Math.abs(previousX - p.x) > EPS &&
           (!a.ghostAt || g.elapsed >= a.ghostAt + .028)) {
         a.ghostAt = g.elapsed;
         const pose = root.DaoBladeActions?.createActionState(p,view(g));
@@ -199,15 +324,25 @@
 
   function cancel(g, reason) {
     const p = g.player, a = p.basicAction;
+    if (reason !== "end") {
+      finishSwallow(g,a);
+      finishSwallow(g,g.basicRecast);
+    }
     if (a) detail(g, a, "basic_interrupted", {phase: a.phase});
     if (a) g.emitBattleEvent("action_cancelled", {
       action_id: a.skill.id, cast_id: a.id, skill_variant: a.skill.mechanic, phase: a.phase, outcome: reason,
     });
     p.basicAction = null;
     g.basicRecast = g.basicFollow = null;
+    g.thunderRecasts?.clear();
     if (reason === "end") {
+      root.DaoBladeTrails?.cancel(g,"end");
       g.forgedEdge = g.slamWave = null;
       g.basicGhosts = [];
+      g.crossingStreaks = [];
+      g.swallowTrails = [];
+      g.swallowSkid = null;
+      g.forgingEffects = [];
       for (const enemy of g.enemies ?? []) {
         delete enemy.slamLift;
         delete enemy.slamStaggerUntil;
@@ -220,7 +355,14 @@
     const p = g.player, a = p.basicAction, wave = g.slamWave;
     if (g.finished || p.hp <= 0) return;
     if (g.forgedEdge && timeReached(g, g.forgedEdge.expiresAt)) g.forgedEdge = null;
-    if (g.basicRecast && timeReached(g, g.basicRecast.expiresAt)) g.basicRecast = null;
+    if (g.basicRecast && timeReached(g, g.basicRecast.expiresAt)) {
+      finishSwallow(g,g.basicRecast);
+      g.basicRecast = null;
+    }
+    for(const [slot,token] of g.thunderRecasts??[]) if(timeReached(g,token.expiresAt))g.thunderRecasts.delete(slot);
+    if(g.swallowTrails)g.swallowTrails=g.swallowTrails.filter(v=>g.elapsed-v.at<.16);
+    if(g.crossingStreaks)g.crossingStreaks=g.crossingStreaks.filter(v=>g.elapsed-v.at<.11);
+    if(g.forgingEffects)g.forgingEffects=g.forgingEffects.filter(v=>g.elapsed-v.at<.34);
     if (g.basicFollow && timeReached(g, g.basicFollow.expiresAt)) g.basicFollow = null;
     if (g.basicGhosts) g.basicGhosts = g.basicGhosts.filter(ghost => g.elapsed - ghost.at < .14);
     if (wave && !wave.fired && timeReached(g, wave.due)) {
@@ -233,8 +375,18 @@
     if (wave?.fired && timeReached(g, wave.fired + .28)) g.slamWave = null;
     if (!a) return;
     const s = a.skill, age = g.elapsed - a.start;
+    if(s.mechanic==="thunder_cross"){
+      if(a.phase==="advance" && a.motionElapsed+EPS>=s.advance_time)phase(g,a,"recovery");
+      else if(a.phase==="retreat" && a.motionElapsed+EPS>=s.retreat_time)phase(g,a,"cross_brake");
+      else if(a.phase==="recovery" && age+EPS>=s.recovery){
+        p.basicAction=null;
+        (g.thunderRecasts??=new Map()).set(a.slot,{...a,expiresAt:g.elapsed+s.recast_window});
+        detail(g,a,"thunder_recast_ready");
+      }else if(a.phase==="cross_brake" && age+EPS>=s.brake)p.basicAction=null;
+      return;
+    }
     if (a.phase === "dive" && a.landed) {
-      if (a.height + EPS < s.min_height) cancel(g, "low_ceiling");
+      if (!a.airCast && a.height + EPS < s.min_height) cancel(g, "low_ceiling");
       else slam(g, a);
     } else if ((a.phase === "rise" || a.phase === "dive") &&
                (timeReached(g, a.launched + s.air_limit) || p.y > g.height + 80)) {
@@ -242,8 +394,11 @@
     } else if (a.phase === "advance" && age + EPS >= s.advance_time) {
       phase(g, a, "recovery");
     } else if (a.phase === "retreat" && age + EPS >= s.retreat_time) {
+      if(forging(g) && s.mechanic==="swallow_return" && p.onGround)
+        g.swallowSkid={x:center(p),y:foot(p),face:-a.face,at:g.elapsed};
       phase(g, a, "brake");
     } else if (a.phase === "brake" && age + EPS >= s.brake) {
+      finishSwallow(g,a);
       p.basicAction = null;
       if (p.onGround) {
         g.basicFollow = {...a, expiresAt: g.elapsed + s.follow_window};
@@ -254,7 +409,7 @@
       if (s.mechanic === "swallow_return" && a.hit) {
         g.basicRecast = {...a, expiresAt: g.elapsed + s.recast_window};
         detail(g, a, "swallow_recast_ready");
-      }
+      } else finishSwallow(g,a);
     }
   }
 
@@ -277,12 +432,24 @@
     strike.basicLatched = true;
     if (!p.onGround || !state?.remaining || timeReached(g, state.expiresAt)) return;
     const form = controller().formFor(p), enhancement = state.skill;
+    const base=(strike.flow ? controller().qingfengFlow : controller().qingfeng).forms[strike.stage - 1];
     strike.form = {...form,
-      range: Math.max(form.range, controller().qingfeng.forms[strike.stage - 1].range + enhancement.reach_bonus),
+      range: Math.max(form.range, base.range + enhancement.reach_bonus),
       multiplier: Math.max(form.multiplier, controller().qingfeng.forms[strike.stage - 1].multiplier *
         enhancement.damage_scale),
     };
     strike.forgeId = state.id;
+    if (forging(g)) {
+      strike.forgeOrder=enhancement.charges-state.remaining+1;
+      if(state.remaining===1) {
+        strike.forgeFireShare=enhancement.final_fire_share;
+        strike.form.range+=enhancement.final_reach;
+        strike.form.bands=form.bands.map(([low,high])=>[Math.min(12,low),Math.max(64,high)]);
+        strike.form.targets=enhancement.final_targets;
+        const bands=controller().swordRegions(p,g.platforms);
+        (g.forgingEffects??=[]).push({bands,at:g.elapsed,kind:strike.stage===4?"luoyue_forged":"forge"});
+      }
+    }
     state.remaining--;
     g.emitBattleEvent("skill_detail", {action_id: enhancement.id, cast_id: state.id, attack_id: p.attackId,
       phase: "active", skill_variant: "forge_edge", outcome: "forge_spent", amount: state.remaining});
@@ -297,10 +464,18 @@
     if (s.mechanic === "forge_edge" && a.phase === "recovery")
       [stage, progress] = ["recovery", age / s.recovery];
     if (s.mechanic === "leap_slam") {
-      if (a.phase === "windup") clip = "slamWindup";
+      if (a.phase === "windup") clip = g.player.onGround ? "slamWindup" : "slamAirWindup";
       if (a.phase === "rise") [clip,stage,progress] = ["slamRise","windup",1 + g.player.vy / s.jump_speed];
-      if (a.phase === "dive") [clip,stage,progress] = ["slamDive","release",age / .12];
+      if (a.phase === "dive") [clip,stage,progress] = ["slamDive","release",age / .10];
       if (a.phase === "landing_recovery") [clip,stage,progress] = ["slamLand","recovery",age / s.recovery];
+    }
+    if(s.mechanic==="thunder_cross"){
+      const back=a.phase==="retreat"||a.phase==="cross_brake";
+      clip=back?"thunderCrossRetreat":"thunderCrossAdvance";
+      if(a.phase==="advance"||a.phase==="retreat")
+        [stage,progress]=["release",(a.motionElapsed||0)/(back?s.retreat_time:s.advance_time)];
+      if(a.phase==="recovery"||a.phase==="cross_brake")
+        [stage,progress]=["recovery",age/(back?s.brake:s.recovery)];
     }
     if (s.mechanic === "swallow_return") {
       clip = a.phase === "retreat" || a.phase === "brake" ? "swallowRetreat" : "swallowThrust";
@@ -313,11 +488,17 @@
     return {poseClip:clip, castPhase:stage, castProgress:progress, castFacing:a.face};
   }
 
+  function recastView(g,slot) {
+    const token=tokenFor(g,slot);
+    if(!trails(g) || !recast(g,slot))return null;
+    return {left:Math.max(0,token.expiresAt-g.elapsed),duration:token.skill.recast_window};
+  }
+
   function cue(g, labels) {
     if (!mode(g)) return null;
     const edges=g.forgedEdge?.remaining;
     const forge=edges ? "炉火 "+edges+"/"+g.forgedEdge.skill.charges : "";
-    const token=g.basicRecast;
+    const token=g.basicRecast ?? g.thunderRecasts?.values().next().value;
     const returning=token && recast(g, token.slot);
     const text=returning ? (labels.slot?.(token.slot) || String(token.slot+1))+" 可后撤" :
       g.basicFollow ? (labels.slash || "普攻")+" 可拔锋" : forge;
@@ -332,20 +513,77 @@
     const strike = p.slash > 0 ? p.qingfengStrike : null;
     const stocked = forge?.remaining > 0 && g.elapsed < forge.expiresAt;
     const age = p.slashDuration - p.slash;
-    const finisher = strike?.stage === 4 && age >= .11 && age < .33;
+    const form = strike && trails(g) && controller()?.formFor(p);
+    const igniteAt = trails(g) && form ? form.windup - .04 : .11;
+    const fadeAt = trails(g) && form ? form.windup + form.active + .08 : .33;
+    const finisher = strike?.stage === 4 && age >= igniteAt && age < fadeAt;
     const ignition = stocked && g.elapsed - (forge.expiresAt - forge.skill.duration) < .20;
+    if (forging(g)) {
+      const order=strike?.forgeOrder ?? (stocked ? forge.skill.charges-forge.remaining+1 : 0);
+      if(order || finisher)return {kind:"flowing_edge",strength:1,step:order,wheel:finisher,fire:Boolean(strike?.forgeFireShare)||finisher,
+        heat:finisher?Math.min(1,(age-igniteAt)/.06):1,
+        ignition:stocked?Math.min(1,(g.elapsed-(forge.expiresAt-forge.skill.duration))/.15):1,time:g.elapsed};
+      return null;
+    }
     if (finisher) {
-      const strength = Math.max(0, Math.min(1, (age - .11) / .035, (.33 - age) / .08));
+      const strength = Math.max(0, Math.min(1, (age - igniteAt) / .035, (fadeAt - age) / .08));
       return {kind:"luoyue", strength, time:g.elapsed};
     }
-    if (stocked || strike?.forgeId)
-      return {kind:ignition ? "ignite" : "forge", strength:ignition ? .88 : .54, time:g.elapsed};
+    if (stocked || strike?.forgeId) {
+      const growth=ignition && trails(g)
+        ? Math.min(1,.27 + (g.elapsed - (forge.expiresAt - forge.skill.duration)) / .14)
+        : 1;
+      return {kind:ignition ? "ignite" : "forge", strength:ignition ? .88 : .54, time:g.elapsed,growth};
+    }
     return null;
   }
 
   // 在握剑点的局部坐标作画。贴刃轮廓属于核心提示，余烬才受粒子开关控制。
   function paintBlade(ctx, effect, length = 43) {
     if (!effect?.strength) return;
+    if(effect.kind==="flowing_edge"){
+      const extension=Math.round(length*.30);
+      const wave=Math.floor(effect.time*32);
+      ctx.save();
+      if(effect.wheel){
+        // 给剑身本体留出三像素刃心，尖端延伸部分仍可完整着火。
+        ctx.beginPath();
+        ctx.rect(-64,-128,63,128);
+        ctx.rect(2,-128,62,128);
+        ctx.rect(-1,-128,3,128-length);
+        ctx.clip();
+        ctx.fillStyle="#ab7a42";
+        ctx.fillRect(-2,-length-extension,4,7);
+        ctx.fillRect(-4,-length-extension+7,8,length-13);
+        ctx.fillStyle="#ffe8a2";
+        ctx.fillRect(-1,-length-extension+4,2,length-8);
+        for(let y=12;y<length+extension;y+=4){
+          const flare=Math.round((3+(wave+y)%7)*effect.heat);
+          if(flare<1)continue;
+          ctx.fillStyle="#9f2d24";ctx.fillRect(-flare,-y,flare*2,3);
+          ctx.fillStyle="#f7672b";ctx.fillRect(-Math.floor(flare/2),-y,flare,2);
+          ctx.fillStyle="#fff0b8";ctx.fillRect(-1,-y,2,2);
+        }
+      }
+      if(effect.step){
+        ctx.fillStyle=["","#b8d1db","#f7d584","#ffc45d","#ffb854"][effect.step];
+        for(let y=0;y<(length+extension)*effect.ignition;y+=3){
+          const sway=((wave+y)%5)-2;
+          if(effect.fire && y>length*.40){
+            const curl=(wave+Math.floor(y/3)*7)%12;
+            ctx.fillStyle="#bd341e";
+            ctx.fillRect(-4+Math.floor(curl/4),-y,8+curl%3,2);
+            ctx.fillStyle="#ff983d";
+            ctx.fillRect(-2+Math.floor(curl/4),-y,5,2);
+            ctx.fillStyle="#ffe9ae";
+          }
+          ctx.fillRect(sway,-y,1+(y<length?1:0),2);
+        }
+      }
+      ctx.restore();
+      return;
+    }
+    length=Math.round(length*(effect.growth ?? 1));
     const width = Math.round(3 + 8 * effect.strength);
     const frame = Math.floor(effect.time * 28);
     ctx.save();
@@ -409,28 +647,156 @@
     ctx.restore();
   }
 
+  function drawTrailSlam(g,ctx,wave,decoration) {
+    const age=g.elapsed-wave.at, fired=wave.fired!==undefined;
+    const bands=fired ? wave.fire : wave.metal;
+    const time=fired ? g.elapsed-wave.fired : age;
+    ctx.save();
+    root.DaoBladeTrails.clipBands(ctx,bands);
+    if(decoration && time<(fired?.28:.18)) {
+      const key = fired ? "furnace-eruption" : clearSkillFx(g) ? "furnace-ground-warm" : "furnace-ground";
+      g.fx?.sprite(ctx,key,Math.min(.99,time/(fired?.28:.18)),wave.x,wave.y,1,fired?.95:.79);
+    }
+    const reach=Math.round(Math.min(98,28+age*410));
+    ctx.globalAlpha=fired?Math.max(0,1-time/.28):.91;
+    for(const side of [-1,1]){
+      ctx.beginPath();ctx.moveTo(wave.x,wave.y-1);
+      for(let i=1;i<=8;i++)ctx.lineTo(Math.round(wave.x+side*reach*i/8),wave.y-2-(i*17)%11);
+      ctx.strokeStyle=fired?"#fc7141":"#ffce6b";ctx.lineWidth=3;ctx.stroke();
+      if(fired)for(let i=0;i<5;i++){
+        const x=wave.x+side*(i+1)*17;
+        const h=Math.round((14+(i*11)%29)*Math.max(0,1-time/.28));
+        ctx.fillStyle="#f45234";ctx.fillRect(x-6,wave.y-h,13,h);
+        ctx.fillStyle="#ffa446";ctx.fillRect(x-3,wave.y-h*.85,7,h*.85);
+        ctx.fillStyle="#fff1af";ctx.fillRect(x,wave.y-h*.46,2,h*.46);
+      }
+    }
+    ctx.restore();
+    if(!fired){
+      ctx.globalAlpha=.75;
+      drawBand(ctx,wave.fire,wave.y,"#f59155",2,1);
+    }
+  }
+
   function draw(g, ctx, decoration) {
     if (!mode(g)) return;
     const p = g.player, a = p.basicAction, wave = g.slamWave, state = view(g);
-    const grip = g.characterArt?.gripForState?.(root.DaoBladeActions?.createActionState(p,state));
+    if(forging(g)){
+      ctx.save();
+      for(const mark of g.crossingStreaks??[]){
+        const age=g.elapsed-mark.at;
+        const x=Math.min(mark.from,mark.to),width=Math.abs(mark.from-mark.to);
+        ctx.fillStyle=age<.045?"#ffe498":"#976239";
+        ctx.fillRect(Math.round(x),Math.round(mark.y),Math.ceil(width),age<.045?3:1);
+        if(age<.075){
+          ctx.fillStyle="#c98738";ctx.fillRect(Math.round(x),Math.round(mark.y+6),Math.ceil(width),1);
+          ctx.fillStyle="#fff3c3";ctx.fillRect(Math.round(x),Math.round(mark.y-5),Math.ceil(width*.7),1);
+        }
+      }
+      for(const mark of g.swallowTrails??[]){
+        const span=Math.abs(mark.to-mark.from), x=Math.round(Math.min(mark.to,mark.from));
+        const retreat=mark.phase==="retreat";
+        ctx.fillStyle=retreat?"#9eb2b5":"#fff3c7";
+        ctx.fillRect(x,Math.round(mark.y-(retreat?11:37)),Math.ceil(span),retreat?1:3);
+      }
+      const skid=g.swallowSkid;
+      if(decoration && skid && g.elapsed-skid.at<.18)
+        g.fx?.sprite(ctx,"qingfeng-skid",(g.elapsed-skid.at)/.18,skid.x,skid.y,skid.face,.75);
+      for(const burst of g.forgingEffects??[]){
+        const age=g.elapsed-burst.at;
+        for(const band of burst.bands){
+          if(band.reach<=EPS)continue;
+          const x=band.origin+(band.face<0?-band.reach:0);
+          ctx.save();
+          ctx.beginPath();ctx.rect(x,band.top,band.reach,band.bottom-band.top);ctx.clip();
+          const width=Math.min(band.reach,12+Math.floor(age*1200));
+          const center=(band.top+band.bottom)/2;
+          const heavy=burst.kind?.startsWith("luoyue");
+          if(decoration && age<.24){
+            const key=heavy?"qingfeng-ember":burst.kind==="forge"?"qingfeng-gold-fire":"qingfeng-ember";
+            g.fx?.sprite(ctx,key,age/.24,band.origin+band.face*Math.min(33,band.reach*.32),
+              center-2,band.face,heavy?1.25:1);
+          }
+          if(age<.22){
+            // 硬边火舌按斩击方向展开，尾部比刃尖更早熄灭。
+            for(let offset=0;offset<width;offset+=3){
+              const u=offset/Math.max(1,band.reach);
+              const fade=Math.max(0,1-age/.22);
+              const flicker=(Math.floor(age*48)+Math.floor(offset/3)*5)%7;
+              const py=Math.round(center+(heavy?22*(u*u-.46):-14*u*u)+Math.floor(flicker/3));
+              const envelope=heavy?3+17*Math.sin(Math.PI*u):3+10*u;
+              const space=Math.min(py-band.top,band.bottom-py);
+              const flame=Math.round(Math.min(space-1,envelope+flicker)*fade);
+              if(flame<1)continue;
+              const px=Math.round(band.origin+band.face*offset)-(band.face<0?3:0);
+              ctx.fillStyle="#9e281f";ctx.fillRect(px,py-flame,3,flame*2);
+              ctx.fillStyle="#f2602d";ctx.fillRect(px,py-Math.floor(flame*.7),3,Math.ceil(flame*1.2));
+              if(age<.15){
+                ctx.fillStyle="#ffdda0";ctx.fillRect(px,py-1,3,Math.min(3,flame));
+              }
+            }
+          }
+          for(let i=0;i<9;i++){
+            const along=band.reach*(i+1)/10;
+            if(along>width)continue;
+            const px=Math.round(band.origin+band.face*along);
+            const py=Math.round(center-((i*17)%19)-age*25);
+            if(age<.22){
+              ctx.fillStyle=i%3?"#ec5428":"#ffaf4e";
+              ctx.fillRect(px,py,Math.max(1,5-Math.floor(age*18)),2+i%3);
+            }else if(decoration){
+              ctx.fillStyle="#24202a";
+              ctx.fillRect(px+band.face*Math.floor(age*14),py-Math.floor(age*22),age<.29?2:1,1);
+            }
+          }
+          ctx.restore();
+        }
+      }
+      ctx.restore();
+    }
+    const actionState = root.DaoBladeActions?.createActionState(p,state);
+    const grip = g.characterArt?.gripForState?.(actionState);
     const handX = center(p) + p.face * (grip?.offset[0] ?? 9);
     const handY = foot(p) + (grip?.offset[1] ?? -38);
     ctx.save();
     if (a?.skill.mechanic === "leap_slam" && ["rise","dive"].includes(a.phase)) {
       const growth = a.phase === "dive" ? 1 : Math.max(0, 1 + p.vy / a.skill.jump_speed);
-      const length = Math.round(36 * (1 + .8 * growth));
-      ctx.save();
-      ctx.translate(Math.round(handX), Math.round(handY));
-      ctx.scale(p.face,1);
-      ctx.rotate(grip ? grip.angle - Math.PI/2 : (a.phase === "dive" ? .9 : -.8));
-      ctx.globalAlpha *= .70;
-      ctx.fillStyle = "#b4ccd9";
-      ctx.fillRect(4,-4,length-4,8);
-      ctx.fillStyle = "#fcffff";
-      ctx.fillRect(6,-1,length-9,2);
-      ctx.restore();
+      if (clearSkillFx(g)) {
+        if (grip && actionState && growth > 0) {
+          const [x, y] = actionState.anchor.foot;
+          const facing = actionState.facing;
+          const progress = Math.max(0, Math.min(1, state.castProgress));
+          ctx.save();
+          ctx.translate(Math.round(x) + facing * grip.offset[0], Math.round(y) + grip.offset[1]);
+          ctx.scale(facing, 1);
+          ctx.rotate(grip.angle - Math.PI/2);
+          ctx.globalAlpha *= a.phase === "dive" ? .40 - .25 * progress : .15 + .25 * progress;
+          ctx.fillStyle = "#f5c66e";
+          ctx.beginPath();
+          ctx.moveTo(jianTip - 3, -2);
+          ctx.lineTo(jianTip + Math.round(18 * (a.phase === "dive" ? 1 : progress)), 0);
+          ctx.lineTo(jianTip - 3, 2);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        }
+      } else {
+        const length = Math.round(36 * (1 + .8 * growth));
+        ctx.save();
+        ctx.translate(Math.round(handX), Math.round(handY));
+        ctx.scale(p.face,1);
+        ctx.rotate(grip ? grip.angle - Math.PI/2 : (a.phase === "dive" ? .9 : -.8));
+        ctx.globalAlpha *= .70;
+        ctx.fillStyle = "#b4ccd9";
+        ctx.fillRect(4,-4,length-4,8);
+        ctx.fillStyle = "#fcffff";
+        ctx.fillRect(6,-1,length-9,2);
+        ctx.restore();
+      }
     }
-    if (wave && ember(g)) {
+    if (wave && trails(g)) {
+      drawTrailSlam(g,ctx,wave,decoration);
+    } else if (wave && ember(g)) {
       drawEmberSlam(ctx, wave, g.elapsed);
     } else if (wave) {
       const age = g.elapsed - wave.at, fired = wave.fired;
@@ -490,6 +856,41 @@
       for (let i=0;i<g.forgedEdge.remaining;i++)
         ctx.fillRect(Math.round(handX - 6 + i*4),Math.round(handY+6),2,2);
     }
+    if(forging(g) && decoration && a?.phase==="advance"){
+      const progress = Math.min(.99,(g.elapsed-a.start)/a.skill.advance_time);
+      if (clearSkillFx(g) && a.skill.mechanic === "thunder_cross") {
+        if (grip && actionState) {
+          const [x, y] = actionState.anchor.foot;
+          const facing = actionState.facing;
+          const hx = Math.round(x) + facing * grip.offset[0];
+          const hy = Math.round(y) + grip.offset[1];
+          const forward = Math.sin(grip.angle) * jianTip;
+          const rise = -Math.cos(grip.angle) * jianTip;
+          const start = hx + facing * forward * 2/3;
+          const end = hx + facing * (forward + 12);
+          const top = Math.min(hy + rise * 2/3, hy + rise) - 8;
+          const bottom = Math.max(hy + rise * 2/3, hy + rise) + 8;
+          // Trace walls from the actor so a tip already beyond a wall cannot leak light.
+          const row = controller().bladeBands(x,facing,top,bottom,Math.max(0,(end-x)*facing),g.platforms);
+          ctx.save();
+          root.DaoBladeTrails.clipBands(ctx,[row]);
+          ctx.beginPath();
+          ctx.rect(Math.min(start,end),top,Math.abs(end-start),bottom-top);
+          ctx.clip();
+          g.fx?.sprite(ctx,"qingfeng-point",progress,start,hy+rise*2/3,facing,.85);
+          ctx.restore();
+        }
+      } else {
+        const row=a.skill.mechanic==="swallow_return"?a.blade:controller().bladeBands(center(p),a.face,handY-12,handY+12,46,g.platforms);
+        if(row?.length){
+          ctx.save();
+          root.DaoBladeTrails.clipBands(ctx,[row]);
+          g.fx?.sprite(ctx,"qingfeng-point",progress,
+            a.skill.mechanic==="swallow_return"?p.x+(a.face>0?p.w:0):center(p),handY,a.face,.85);
+          ctx.restore();
+        }
+      }
+    }
     if (a?.phase === "advance" && a.blade) {
       ctx.globalAlpha=.74;
       drawBand(ctx,[a.blade],handY+3,"#f5edd0",3,.94);
@@ -504,7 +905,7 @@
         ctx.fillRect(Math.round(base + a.face * (9 + index * (4 + age * 35))),
           Math.round(foot(p) - 2 - index - age * index * 27), 3, 2);
     }
-    if (decoration) for (const ghost of g.basicGhosts ?? []) {
+    if (decoration && !(forging(g) && a?.skill.mechanic==="swallow_return")) for (const ghost of g.basicGhosts ?? []) {
       ctx.globalAlpha=(1-(g.elapsed-ghost.at)/.14)*.25;
       if(ghost.pose && g.characterArt?.drawState(ctx,ghost.pose,"#9baec8",g.lab?.cosmetic||"plain",{ghost:true}))continue;
       ctx.fillStyle="#9baec8";
@@ -514,7 +915,7 @@
     ctx.restore();
   }
 
-  const api = {mode, ember, recast, begin, beforePhysics, afterPhysics, tick, updateEnemy, cancel, follow, latch, view, cue, draw, bladeVfx, paintBlade};
+  const api = {mode, ember, trails, forging, clearSkillFx, canUseAir, recast, begin, beforePhysics, afterPhysics, tick, updateEnemy, cancel, follow, latch, view, cue, recastView, draw, bladeVfx, paintBlade};
   root.DaoBladeGoldBasics = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(globalThis);

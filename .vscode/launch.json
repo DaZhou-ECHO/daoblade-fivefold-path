@@ -5,7 +5,7 @@
       "name": "DaoBlade 最新本地版 · 5000",
       "type": "debugpy",
       "request": "launch",
-      "python": "${workspaceFolder}/../../.venv/Scripts/python.exe",
+      "python": "${workspaceFolder}/.venv/Scripts/python.exe",
       "module": "flask",
       "args": [
         "--app",

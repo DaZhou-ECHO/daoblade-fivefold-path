@@ -1,0 +1,125 @@
+{
+  "id": "afang-palace-v1",
+  "version": 2,
+  "title": "阿房宫·焦土幻境",
+  "world": {
+    "width": 3200,
+    "floor_y": 474
+  },
+  "anchors": {
+    "spawn": {
+      "x": 96,
+      "y": 474
+    },
+    "hall": {
+      "x": 2600,
+      "y": 474
+    },
+    "curtainLeft": {
+      "x": 2440,
+      "y": 188
+    },
+    "curtainRight": {
+      "x": 2760,
+      "y": 188
+    },
+    "exit": {
+      "x": 3040,
+      "y": 474
+    }
+  },
+  "sections": [
+    {
+      "id": "palace",
+      "label": "宫城道",
+      "x": 0,
+      "end": 600,
+      "spawnX": 96,
+      "gateX": 550,
+      "gate": "宫门"
+    },
+    {
+      "id": "bridge",
+      "label": "廊腰缦回",
+      "x": 600,
+      "end": 1500,
+      "spawnX": 640,
+      "gateX": 1450,
+      "gate": "桥头门"
+    },
+    {
+      "id": "stage",
+      "label": "歌台舞殿",
+      "x": 1500,
+      "end": 2100,
+      "spawnX": 1540,
+      "gateX": 2050,
+      "gate": "屏风门"
+    },
+    {
+      "id": "hall",
+      "label": "幕影厅",
+      "x": 2100,
+      "end": 3100,
+      "spawnX": 2140,
+      "gateX": 3040,
+      "gate": "离境门"
+    },
+    {
+      "id": "return",
+      "label": "归途",
+      "x": 3100,
+      "end": 3200
+    }
+  ],
+  "platforms": [
+    {
+      "id": "floor",
+      "x": 0,
+      "y": 474,
+      "w": 3200,
+      "h": 80,
+      "collision": "floor"
+    },
+    {
+      "id": "step-west",
+      "x": 735,
+      "y": 410,
+      "w": 195,
+      "h": 20,
+      "collision": "oneway"
+    },
+    {
+      "id": "upper-walk",
+      "x": 900,
+      "y": 344,
+      "w": 490,
+      "h": 24,
+      "collision": "oneway"
+    },
+    {
+      "id": "step-east",
+      "x": 1350,
+      "y": 410,
+      "w": 140,
+      "h": 20,
+      "collision": "oneway"
+    },
+    {
+      "id": "stage-step",
+      "x": 1776,
+      "y": 426,
+      "w": 160,
+      "h": 20,
+      "collision": "oneway"
+    }
+  ],
+  "bridge": {
+    "x": 600,
+    "end": 1500
+  },
+  "exit": {
+    "x": 3040,
+    "y": 474
+  }
+}

@@ -1,0 +1,1527 @@
+{
+  "images": {
+    "mountain-scroll": {
+      "file": "mountain-scroll.png",
+      "width": 1856,
+      "height": 390
+    },
+    "distant-palaces": {
+      "file": "distant-palaces.png",
+      "width": 2340,
+      "height": 212
+    },
+    "ridge-pavilion": {
+      "file": "ridge-pavilion.png",
+      "width": 218,
+      "height": 233
+    },
+    "bridge-gate": {
+      "file": "bridge-gate.png",
+      "width": 138,
+      "height": 174
+    },
+    "roof-run": {
+      "file": "roof-run.png",
+      "width": 200,
+      "height": 48
+    },
+    "bridge-rail": {
+      "file": "bridge-rail.png",
+      "width": 96,
+      "height": 24
+    },
+    "bridge-pier": {
+      "file": "bridge-pier.png",
+      "width": 44,
+      "height": 72
+    },
+    "walk-support": {
+      "file": "walk-support.png",
+      "width": 62,
+      "height": 119
+    },
+    "balcony-flag": {
+      "file": "balcony-flag.png",
+      "width": 30,
+      "height": 53
+    },
+    "bridge-head": {
+      "file": "bridge-head.png",
+      "width": 96,
+      "height": 32
+    },
+    "bridge-middle": {
+      "file": "bridge-middle.png",
+      "width": 96,
+      "height": 32
+    },
+    "bridge-tail": {
+      "file": "bridge-tail.png",
+      "width": 96,
+      "height": 32
+    },
+    "floor-stone": {
+      "file": "floor-stone.png",
+      "width": 96,
+      "height": 80
+    },
+    "floor-step": {
+      "file": "floor-step.png",
+      "width": 96,
+      "height": 24
+    },
+    "floor-hall": {
+      "file": "floor-hall.png",
+      "width": 96,
+      "height": 80
+    },
+    "floor-burnt": {
+      "file": "floor-burnt.png",
+      "width": 96,
+      "height": 80
+    },
+    "hall-wall-wood": {
+      "file": "hall-wall-wood.png",
+      "width": 200,
+      "height": 474
+    },
+    "hall-roof-wood": {
+      "file": "hall-roof-wood.png",
+      "width": 250,
+      "height": 86
+    },
+    "hall-pillar-wood": {
+      "file": "hall-pillar-wood.png",
+      "width": 52,
+      "height": 325
+    },
+    "hall-backlight-wood": {
+      "file": "hall-backlight-wood.png",
+      "width": 358,
+      "height": 236
+    },
+    "hall-curtain-wood": {
+      "file": "hall-curtain-wood.png",
+      "width": 320,
+      "height": 199
+    },
+    "hall-overhead-wood": {
+      "file": "hall-overhead-wood.png",
+      "width": 250,
+      "height": 114
+    },
+    "hall-drape-wood": {
+      "file": "hall-drape-wood.png",
+      "width": 120,
+      "height": 151
+    },
+    "hall-drape-right-wood": {
+      "file": "hall-drape-right-wood.png",
+      "width": 120,
+      "height": 151
+    },
+    "hall-dais-wood": {
+      "file": "hall-dais-wood.png",
+      "width": 354,
+      "height": 62
+    },
+    "hall-wall-burnt": {
+      "file": "hall-wall-burnt.png",
+      "width": 200,
+      "height": 474
+    },
+    "hall-roof-burnt": {
+      "file": "hall-roof-burnt.png",
+      "width": 250,
+      "height": 86
+    },
+    "hall-pillar-burnt": {
+      "file": "hall-pillar-burnt.png",
+      "width": 52,
+      "height": 325
+    },
+    "hall-backlight-burnt": {
+      "file": "hall-backlight-burnt.png",
+      "width": 358,
+      "height": 236
+    },
+    "hall-curtain-burnt": {
+      "file": "hall-curtain-burnt.png",
+      "width": 320,
+      "height": 199
+    },
+    "hall-overhead-burnt": {
+      "file": "hall-overhead-burnt.png",
+      "width": 250,
+      "height": 114
+    },
+    "hall-drape-burnt": {
+      "file": "hall-drape-burnt.png",
+      "width": 120,
+      "height": 151
+    },
+    "hall-drape-right-burnt": {
+      "file": "hall-drape-right-burnt.png",
+      "width": 120,
+      "height": 151
+    },
+    "hall-dais-burnt": {
+      "file": "hall-dais-burnt.png",
+      "width": 354,
+      "height": 62
+    },
+    "lantern-flame": {
+      "file": "lantern-flame.png",
+      "width": 192,
+      "height": 80
+    },
+    "airborne-ash": {
+      "file": "airborne-ash.png",
+      "width": 512,
+      "height": 512
+    },
+    "hall-wall-wood-1": {
+      "file": "hall-wall-wood-1.png",
+      "width": 200,
+      "height": 474
+    },
+    "hall-wall-wood-2": {
+      "file": "hall-wall-wood-2.png",
+      "width": 200,
+      "height": 474
+    },
+    "hall-wall-wood-3": {
+      "file": "hall-wall-wood-3.png",
+      "width": 200,
+      "height": 474
+    },
+    "hall-wall-wood-4": {
+      "file": "hall-wall-wood-4.png",
+      "width": 200,
+      "height": 474
+    },
+    "hall-roof-wood-1": {
+      "file": "hall-roof-wood-1.png",
+      "width": 250,
+      "height": 86
+    },
+    "hall-roof-wood-2": {
+      "file": "hall-roof-wood-2.png",
+      "width": 250,
+      "height": 86
+    },
+    "hall-roof-wood-3": {
+      "file": "hall-roof-wood-3.png",
+      "width": 250,
+      "height": 86
+    },
+    "hall-overhead-wood-1": {
+      "file": "hall-overhead-wood-1.png",
+      "width": 250,
+      "height": 114
+    },
+    "hall-overhead-wood-2": {
+      "file": "hall-overhead-wood-2.png",
+      "width": 250,
+      "height": 114
+    },
+    "hall-overhead-wood-3": {
+      "file": "hall-overhead-wood-3.png",
+      "width": 250,
+      "height": 114
+    },
+    "hall-trim-wood": {
+      "file": "hall-trim-wood.png",
+      "width": 320,
+      "height": 199
+    },
+    "hall-pillar-wood-1": {
+      "file": "hall-pillar-wood-1.png",
+      "width": 52,
+      "height": 325
+    },
+    "hall-pillar-wood-2": {
+      "file": "hall-pillar-wood-2.png",
+      "width": 52,
+      "height": 325
+    },
+    "hall-pillar-wood-3": {
+      "file": "hall-pillar-wood-3.png",
+      "width": 52,
+      "height": 325
+    },
+    "hall-pillar-wood-4": {
+      "file": "hall-pillar-wood-4.png",
+      "width": 52,
+      "height": 325
+    },
+    "hall-pillar-wood-5": {
+      "file": "hall-pillar-wood-5.png",
+      "width": 52,
+      "height": 325
+    },
+    "hall-accents-wood": {
+      "file": "hall-accents-wood.png",
+      "width": 1000,
+      "height": 474
+    },
+    "hall-smoke-wood": {
+      "file": "hall-smoke-wood.png",
+      "width": 480,
+      "height": 120
+    },
+    "hall-apron-wood": {
+      "file": "hall-apron-wood.png",
+      "width": 1000,
+      "height": 66
+    },
+    "hall-wall-burnt-1": {
+      "file": "hall-wall-burnt-1.png",
+      "width": 200,
+      "height": 474
+    },
+    "hall-wall-burnt-2": {
+      "file": "hall-wall-burnt-2.png",
+      "width": 200,
+      "height": 474
+    },
+    "hall-wall-burnt-3": {
+      "file": "hall-wall-burnt-3.png",
+      "width": 200,
+      "height": 474
+    },
+    "hall-wall-burnt-4": {
+      "file": "hall-wall-burnt-4.png",
+      "width": 200,
+      "height": 474
+    },
+    "hall-roof-burnt-1": {
+      "file": "hall-roof-burnt-1.png",
+      "width": 250,
+      "height": 86
+    },
+    "hall-roof-burnt-2": {
+      "file": "hall-roof-burnt-2.png",
+      "width": 250,
+      "height": 86
+    },
+    "hall-roof-burnt-3": {
+      "file": "hall-roof-burnt-3.png",
+      "width": 250,
+      "height": 86
+    },
+    "hall-overhead-burnt-1": {
+      "file": "hall-overhead-burnt-1.png",
+      "width": 250,
+      "height": 114
+    },
+    "hall-overhead-burnt-2": {
+      "file": "hall-overhead-burnt-2.png",
+      "width": 250,
+      "height": 114
+    },
+    "hall-overhead-burnt-3": {
+      "file": "hall-overhead-burnt-3.png",
+      "width": 250,
+      "height": 114
+    },
+    "hall-trim-burnt": {
+      "file": "hall-trim-burnt.png",
+      "width": 320,
+      "height": 199
+    },
+    "hall-pillar-burnt-1": {
+      "file": "hall-pillar-burnt-1.png",
+      "width": 52,
+      "height": 325
+    },
+    "hall-pillar-burnt-2": {
+      "file": "hall-pillar-burnt-2.png",
+      "width": 52,
+      "height": 325
+    },
+    "hall-pillar-burnt-3": {
+      "file": "hall-pillar-burnt-3.png",
+      "width": 52,
+      "height": 325
+    },
+    "hall-pillar-burnt-4": {
+      "file": "hall-pillar-burnt-4.png",
+      "width": 52,
+      "height": 325
+    },
+    "hall-pillar-burnt-5": {
+      "file": "hall-pillar-burnt-5.png",
+      "width": 52,
+      "height": 325
+    },
+    "hall-accents-burnt": {
+      "file": "hall-accents-burnt.png",
+      "width": 1000,
+      "height": 474
+    },
+    "hall-smoke-burnt": {
+      "file": "hall-smoke-burnt.png",
+      "width": 480,
+      "height": 120
+    },
+    "hall-apron-burnt": {
+      "file": "hall-apron-burnt.png",
+      "width": 1000,
+      "height": 66
+    },
+    "east-pavilion": {
+      "file": "east-pavilion.png",
+      "width": 214,
+      "height": 207
+    },
+    "lake": {
+      "file": "lake.png",
+      "width": 900,
+      "height": 234
+    },
+    "pine-bank": {
+      "file": "pine-bank.png",
+      "width": 900,
+      "height": 270
+    },
+    "upper-eaves": {
+      "file": "upper-eaves.png",
+      "width": 506,
+      "height": 78
+    },
+    "upper-post": {
+      "file": "upper-post.png",
+      "width": 30,
+      "height": 74
+    },
+    "abutments": {
+      "file": "abutments.png",
+      "width": 900,
+      "height": 75
+    },
+    "east-passage-back": {
+      "file": "east-passage-back.png",
+      "width": 300,
+      "height": 474
+    },
+    "east-passage-front": {
+      "file": "east-passage-front.png",
+      "width": 300,
+      "height": 474
+    },
+    "west-passage-back": {
+      "file": "west-passage-back.png",
+      "width": 306,
+      "height": 474
+    },
+    "west-passage-front": {
+      "file": "west-passage-front.png",
+      "width": 306,
+      "height": 474
+    },
+    "screen-passage-back": {
+      "file": "screen-passage-back.png",
+      "width": 300,
+      "height": 474
+    },
+    "screen-passage-front": {
+      "file": "screen-passage-front.png",
+      "width": 300,
+      "height": 474
+    }
+  },
+  "backgrounds": [
+    {
+      "id": "mountain-scroll-0-0",
+      "image": "mountain-scroll",
+      "x": 0,
+      "y": 0,
+      "parallax": 0.26
+    },
+    {
+      "id": "distant-palaces-0-187",
+      "image": "distant-palaces",
+      "x": 0,
+      "y": 122,
+      "parallax": 0.57
+    }
+  ],
+  "scenery": [
+    {
+      "id": "lake-600-306",
+      "image": "lake",
+      "x": 600,
+      "y": 306
+    },
+    {
+      "id": "pine-bank-600-180",
+      "image": "pine-bank",
+      "x": 600,
+      "y": 180
+    },
+    {
+      "id": "ridge-pavilion-569-177",
+      "image": "ridge-pavilion",
+      "x": 569,
+      "y": 177
+    },
+    {
+      "id": "bridge-gate-751-236",
+      "image": "bridge-gate",
+      "x": 751,
+      "y": 236
+    },
+    {
+      "id": "east-pavilion-1329-203",
+      "image": "east-pavilion",
+      "x": 1329,
+      "y": 203
+    },
+    {
+      "id": "upper-eaves-892-209",
+      "image": "upper-eaves",
+      "x": 892,
+      "y": 209
+    },
+    {
+      "id": "walk-support-922-355",
+      "image": "walk-support",
+      "x": 922,
+      "y": 355
+    },
+    {
+      "id": "upper-post-938-270",
+      "image": "upper-post",
+      "x": 938,
+      "y": 270
+    },
+    {
+      "id": "balcony-flag-951-278",
+      "image": "balcony-flag",
+      "x": 951,
+      "y": 278
+    },
+    {
+      "id": "walk-support-980-355",
+      "image": "walk-support",
+      "x": 980,
+      "y": 355
+    },
+    {
+      "id": "upper-post-996-270",
+      "image": "upper-post",
+      "x": 996,
+      "y": 270
+    },
+    {
+      "id": "walk-support-1240-355",
+      "image": "walk-support",
+      "x": 1240,
+      "y": 355
+    },
+    {
+      "id": "upper-post-1256-270",
+      "image": "upper-post",
+      "x": 1256,
+      "y": 270
+    },
+    {
+      "id": "walk-support-1307-355",
+      "image": "walk-support",
+      "x": 1307,
+      "y": 355
+    },
+    {
+      "id": "upper-post-1323-270",
+      "image": "upper-post",
+      "x": 1323,
+      "y": 270
+    },
+    {
+      "id": "balcony-flag-1336-278",
+      "image": "balcony-flag",
+      "x": 1336,
+      "y": 278
+    },
+    {
+      "id": "bridge-rail-600-450",
+      "image": "bridge-rail",
+      "x": 600,
+      "y": 450
+    },
+    {
+      "id": "bridge-rail-792-450",
+      "image": "bridge-rail",
+      "x": 792,
+      "y": 450
+    },
+    {
+      "id": "bridge-rail-888-450",
+      "image": "bridge-rail",
+      "x": 888,
+      "y": 450
+    },
+    {
+      "id": "bridge-rail-984-450",
+      "image": "bridge-rail",
+      "x": 984,
+      "y": 450
+    },
+    {
+      "id": "bridge-rail-1080-450",
+      "image": "bridge-rail",
+      "x": 1080,
+      "y": 450
+    },
+    {
+      "id": "bridge-rail-1176-450",
+      "image": "bridge-rail",
+      "x": 1176,
+      "y": 450
+    },
+    {
+      "id": "bridge-rail-900-320",
+      "image": "bridge-rail",
+      "x": 900,
+      "y": 320
+    },
+    {
+      "id": "bridge-rail-996-320",
+      "image": "bridge-rail",
+      "x": 996,
+      "y": 320
+    },
+    {
+      "id": "bridge-rail-1092-320",
+      "image": "bridge-rail",
+      "x": 1092,
+      "y": 320
+    },
+    {
+      "id": "bridge-rail-1188-320",
+      "image": "bridge-rail",
+      "x": 1188,
+      "y": 320
+    },
+    {
+      "id": "bridge-rail-1284-320",
+      "image": "bridge-rail",
+      "x": 1284,
+      "y": 320
+    },
+    {
+      "id": "abutments-600-410",
+      "image": "abutments",
+      "x": 600,
+      "y": 410
+    },
+    {
+      "id": "bridge-pier-640-473",
+      "image": "bridge-pier",
+      "x": 640,
+      "y": 473
+    },
+    {
+      "id": "bridge-pier-804-473",
+      "image": "bridge-pier",
+      "x": 804,
+      "y": 473
+    },
+    {
+      "id": "bridge-pier-980-473",
+      "image": "bridge-pier",
+      "x": 980,
+      "y": 473
+    },
+    {
+      "id": "bridge-pier-1216-473",
+      "image": "bridge-pier",
+      "x": 1216,
+      "y": 473
+    },
+    {
+      "id": "bridge-pier-1385-473",
+      "image": "bridge-pier",
+      "x": 1385,
+      "y": 473
+    }
+  ],
+  "wood": [
+    {
+      "id": "wall-0",
+      "image": "hall-wall-wood",
+      "x": 2100,
+      "y": 0
+    },
+    {
+      "id": "wall-1",
+      "image": "hall-wall-wood-1",
+      "x": 2300,
+      "y": 0
+    },
+    {
+      "id": "wall-2",
+      "image": "hall-wall-wood-2",
+      "x": 2500,
+      "y": 0
+    },
+    {
+      "id": "wall-3",
+      "image": "hall-wall-wood-3",
+      "x": 2700,
+      "y": 0
+    },
+    {
+      "id": "wall-4",
+      "image": "hall-wall-wood-4",
+      "x": 2900,
+      "y": 0
+    },
+    {
+      "id": "overhead-0",
+      "image": "hall-overhead-wood",
+      "x": 2100,
+      "y": 23
+    },
+    {
+      "id": "overhead-1",
+      "image": "hall-overhead-wood-1",
+      "x": 2350,
+      "y": 23
+    },
+    {
+      "id": "overhead-2",
+      "image": "hall-overhead-wood-2",
+      "x": 2600,
+      "y": 23
+    },
+    {
+      "id": "overhead-3",
+      "image": "hall-overhead-wood-3",
+      "x": 2850,
+      "y": 23
+    },
+    {
+      "id": "roof-0",
+      "image": "hall-roof-wood",
+      "x": 2100,
+      "y": 93
+    },
+    {
+      "id": "roof-1",
+      "image": "hall-roof-wood-1",
+      "x": 2350,
+      "y": 93
+    },
+    {
+      "id": "roof-2",
+      "image": "hall-roof-wood-2",
+      "x": 2600,
+      "y": 93
+    },
+    {
+      "id": "roof-3",
+      "image": "hall-roof-wood-3",
+      "x": 2850,
+      "y": 93
+    },
+    {
+      "id": "backlight",
+      "image": "hall-backlight-wood",
+      "x": 2421,
+      "y": 167
+    },
+    {
+      "id": "dais",
+      "image": "hall-dais-wood",
+      "x": 2423,
+      "y": 381
+    },
+    {
+      "id": "curtain",
+      "image": "hall-curtain-wood",
+      "x": 2440,
+      "y": 188
+    },
+    {
+      "id": "trim",
+      "image": "hall-trim-wood",
+      "x": 2440,
+      "y": 188
+    },
+    {
+      "id": "drape-left",
+      "image": "hall-drape-wood",
+      "x": 2379,
+      "y": 161
+    },
+    {
+      "id": "drape-right",
+      "image": "hall-drape-right-wood",
+      "x": 2700,
+      "y": 161
+    },
+    {
+      "id": "pillar-0",
+      "image": "hall-pillar-wood",
+      "x": 2124,
+      "y": 149
+    },
+    {
+      "id": "pillar-1",
+      "image": "hall-pillar-wood-1",
+      "x": 2277,
+      "y": 149
+    },
+    {
+      "id": "pillar-2",
+      "image": "hall-pillar-wood-2",
+      "x": 2380,
+      "y": 149
+    },
+    {
+      "id": "pillar-3",
+      "image": "hall-pillar-wood-3",
+      "x": 2770,
+      "y": 149
+    },
+    {
+      "id": "pillar-4",
+      "image": "hall-pillar-wood-4",
+      "x": 2872,
+      "y": 149
+    },
+    {
+      "id": "pillar-5",
+      "image": "hall-pillar-wood-5",
+      "x": 3026,
+      "y": 149
+    },
+    {
+      "id": "accents",
+      "image": "hall-accents-wood",
+      "x": 2100,
+      "y": 0
+    },
+    {
+      "id": "smoke",
+      "image": "hall-smoke-wood",
+      "x": 2270,
+      "y": 0
+    },
+    {
+      "id": "floor-shade",
+      "image": "hall-apron-wood",
+      "x": 2100,
+      "y": 474
+    }
+  ],
+  "burnt": [
+    {
+      "id": "wall-0",
+      "image": "hall-wall-burnt",
+      "x": 2100,
+      "y": 0
+    },
+    {
+      "id": "wall-1",
+      "image": "hall-wall-burnt-1",
+      "x": 2300,
+      "y": 0
+    },
+    {
+      "id": "wall-2",
+      "image": "hall-wall-burnt-2",
+      "x": 2500,
+      "y": 0
+    },
+    {
+      "id": "wall-3",
+      "image": "hall-wall-burnt-3",
+      "x": 2700,
+      "y": 0
+    },
+    {
+      "id": "wall-4",
+      "image": "hall-wall-burnt-4",
+      "x": 2900,
+      "y": 0
+    },
+    {
+      "id": "overhead-0",
+      "image": "hall-overhead-burnt",
+      "x": 2100,
+      "y": 23
+    },
+    {
+      "id": "overhead-1",
+      "image": "hall-overhead-burnt-1",
+      "x": 2350,
+      "y": 23
+    },
+    {
+      "id": "overhead-2",
+      "image": "hall-overhead-burnt-2",
+      "x": 2600,
+      "y": 23
+    },
+    {
+      "id": "overhead-3",
+      "image": "hall-overhead-burnt-3",
+      "x": 2850,
+      "y": 23
+    },
+    {
+      "id": "roof-0",
+      "image": "hall-roof-burnt",
+      "x": 2100,
+      "y": 93
+    },
+    {
+      "id": "roof-1",
+      "image": "hall-roof-burnt-1",
+      "x": 2350,
+      "y": 93
+    },
+    {
+      "id": "roof-2",
+      "image": "hall-roof-burnt-2",
+      "x": 2600,
+      "y": 93
+    },
+    {
+      "id": "roof-3",
+      "image": "hall-roof-burnt-3",
+      "x": 2850,
+      "y": 93
+    },
+    {
+      "id": "backlight",
+      "image": "hall-backlight-burnt",
+      "x": 2421,
+      "y": 167
+    },
+    {
+      "id": "dais",
+      "image": "hall-dais-burnt",
+      "x": 2423,
+      "y": 381
+    },
+    {
+      "id": "curtain",
+      "image": "hall-curtain-burnt",
+      "x": 2440,
+      "y": 188
+    },
+    {
+      "id": "trim",
+      "image": "hall-trim-burnt",
+      "x": 2440,
+      "y": 188
+    },
+    {
+      "id": "drape-left",
+      "image": "hall-drape-burnt",
+      "x": 2379,
+      "y": 161
+    },
+    {
+      "id": "drape-right",
+      "image": "hall-drape-right-burnt",
+      "x": 2700,
+      "y": 161
+    },
+    {
+      "id": "pillar-0",
+      "image": "hall-pillar-burnt",
+      "x": 2124,
+      "y": 149
+    },
+    {
+      "id": "pillar-1",
+      "image": "hall-pillar-burnt-1",
+      "x": 2277,
+      "y": 149
+    },
+    {
+      "id": "pillar-2",
+      "image": "hall-pillar-burnt-2",
+      "x": 2380,
+      "y": 149
+    },
+    {
+      "id": "pillar-3",
+      "image": "hall-pillar-burnt-3",
+      "x": 2770,
+      "y": 149
+    },
+    {
+      "id": "pillar-4",
+      "image": "hall-pillar-burnt-4",
+      "x": 2872,
+      "y": 149
+    },
+    {
+      "id": "pillar-5",
+      "image": "hall-pillar-burnt-5",
+      "x": 3026,
+      "y": 149
+    },
+    {
+      "id": "accents",
+      "image": "hall-accents-burnt",
+      "x": 2100,
+      "y": 0
+    },
+    {
+      "id": "smoke",
+      "image": "hall-smoke-burnt",
+      "x": 2270,
+      "y": 0
+    },
+    {
+      "id": "floor-shade",
+      "image": "hall-apron-burnt",
+      "x": 2100,
+      "y": 474
+    }
+  ],
+  "ground": {
+    "stone": "floor-stone",
+    "bridge": "bridge-middle",
+    "bridge-head": "bridge-head",
+    "bridge-tail": "bridge-tail",
+    "step": "floor-step",
+    "hall": "floor-hall",
+    "burnt": "floor-burnt"
+  },
+  "effects": {
+    "lantern-flame": {
+      "image": "lantern-flame",
+      "pivot": [
+        12,
+        32
+      ],
+      "step": 0.075,
+      "frames": [
+        [
+          0,
+          0,
+          24,
+          40
+        ],
+        [
+          24,
+          0,
+          24,
+          40
+        ],
+        [
+          48,
+          0,
+          24,
+          40
+        ],
+        [
+          72,
+          0,
+          24,
+          40
+        ],
+        [
+          96,
+          0,
+          24,
+          40
+        ],
+        [
+          120,
+          0,
+          24,
+          40
+        ],
+        [
+          144,
+          0,
+          24,
+          40
+        ],
+        [
+          168,
+          0,
+          24,
+          40
+        ],
+        [
+          0,
+          40,
+          24,
+          40
+        ],
+        [
+          24,
+          40,
+          24,
+          40
+        ],
+        [
+          48,
+          40,
+          24,
+          40
+        ],
+        [
+          72,
+          40,
+          24,
+          40
+        ]
+      ]
+    },
+    "airborne-ash": {
+      "image": "airborne-ash",
+      "pivot": [
+        32,
+        32
+      ],
+      "step": 0.07,
+      "frames": [
+        [
+          0,
+          0,
+          64,
+          64
+        ],
+        [
+          64,
+          0,
+          64,
+          64
+        ],
+        [
+          128,
+          0,
+          64,
+          64
+        ],
+        [
+          192,
+          0,
+          64,
+          64
+        ],
+        [
+          256,
+          0,
+          64,
+          64
+        ],
+        [
+          320,
+          0,
+          64,
+          64
+        ],
+        [
+          384,
+          0,
+          64,
+          64
+        ],
+        [
+          448,
+          0,
+          64,
+          64
+        ],
+        [
+          0,
+          64,
+          64,
+          64
+        ],
+        [
+          64,
+          64,
+          64,
+          64
+        ],
+        [
+          128,
+          64,
+          64,
+          64
+        ],
+        [
+          192,
+          64,
+          64,
+          64
+        ],
+        [
+          256,
+          64,
+          64,
+          64
+        ],
+        [
+          320,
+          64,
+          64,
+          64
+        ],
+        [
+          384,
+          64,
+          64,
+          64
+        ],
+        [
+          448,
+          64,
+          64,
+          64
+        ],
+        [
+          0,
+          128,
+          64,
+          64
+        ],
+        [
+          64,
+          128,
+          64,
+          64
+        ],
+        [
+          128,
+          128,
+          64,
+          64
+        ],
+        [
+          192,
+          128,
+          64,
+          64
+        ],
+        [
+          256,
+          128,
+          64,
+          64
+        ],
+        [
+          320,
+          128,
+          64,
+          64
+        ],
+        [
+          384,
+          128,
+          64,
+          64
+        ],
+        [
+          448,
+          128,
+          64,
+          64
+        ],
+        [
+          0,
+          192,
+          64,
+          64
+        ],
+        [
+          64,
+          192,
+          64,
+          64
+        ],
+        [
+          128,
+          192,
+          64,
+          64
+        ],
+        [
+          192,
+          192,
+          64,
+          64
+        ],
+        [
+          256,
+          192,
+          64,
+          64
+        ],
+        [
+          320,
+          192,
+          64,
+          64
+        ],
+        [
+          384,
+          192,
+          64,
+          64
+        ],
+        [
+          448,
+          192,
+          64,
+          64
+        ],
+        [
+          0,
+          256,
+          64,
+          64
+        ],
+        [
+          64,
+          256,
+          64,
+          64
+        ],
+        [
+          128,
+          256,
+          64,
+          64
+        ],
+        [
+          192,
+          256,
+          64,
+          64
+        ],
+        [
+          256,
+          256,
+          64,
+          64
+        ],
+        [
+          320,
+          256,
+          64,
+          64
+        ],
+        [
+          384,
+          256,
+          64,
+          64
+        ],
+        [
+          448,
+          256,
+          64,
+          64
+        ],
+        [
+          0,
+          320,
+          64,
+          64
+        ],
+        [
+          64,
+          320,
+          64,
+          64
+        ],
+        [
+          128,
+          320,
+          64,
+          64
+        ],
+        [
+          192,
+          320,
+          64,
+          64
+        ],
+        [
+          256,
+          320,
+          64,
+          64
+        ],
+        [
+          320,
+          320,
+          64,
+          64
+        ],
+        [
+          384,
+          320,
+          64,
+          64
+        ],
+        [
+          448,
+          320,
+          64,
+          64
+        ],
+        [
+          0,
+          384,
+          64,
+          64
+        ],
+        [
+          64,
+          384,
+          64,
+          64
+        ],
+        [
+          128,
+          384,
+          64,
+          64
+        ],
+        [
+          192,
+          384,
+          64,
+          64
+        ],
+        [
+          256,
+          384,
+          64,
+          64
+        ],
+        [
+          320,
+          384,
+          64,
+          64
+        ],
+        [
+          384,
+          384,
+          64,
+          64
+        ],
+        [
+          448,
+          384,
+          64,
+          64
+        ],
+        [
+          0,
+          448,
+          64,
+          64
+        ],
+        [
+          64,
+          448,
+          64,
+          64
+        ],
+        [
+          128,
+          448,
+          64,
+          64
+        ],
+        [
+          192,
+          448,
+          64,
+          64
+        ],
+        [
+          256,
+          448,
+          64,
+          64
+        ],
+        [
+          320,
+          448,
+          64,
+          64
+        ],
+        [
+          384,
+          448,
+          64,
+          64
+        ],
+        [
+          448,
+          448,
+          64,
+          64
+        ]
+      ]
+    }
+  },
+  "transitions": [
+    {
+      "id": "east-passage-back",
+      "image": "east-passage-back",
+      "x": 1350,
+      "y": 0,
+      "boundary": 1500,
+      "plane": "back"
+    },
+    {
+      "id": "east-passage-front",
+      "image": "east-passage-front",
+      "x": 1350,
+      "y": 0,
+      "boundary": 1500,
+      "plane": "front"
+    },
+    {
+      "id": "west-passage-back",
+      "image": "west-passage-back",
+      "x": 450,
+      "y": 0,
+      "boundary": 600,
+      "plane": "back"
+    },
+    {
+      "id": "west-passage-front",
+      "image": "west-passage-front",
+      "x": 450,
+      "y": 0,
+      "boundary": 600,
+      "plane": "front"
+    },
+    {
+      "id": "screen-passage-back",
+      "image": "screen-passage-back",
+      "x": 1950,
+      "y": 0,
+      "boundary": 2100,
+      "plane": "back"
+    },
+    {
+      "id": "screen-passage-front",
+      "image": "screen-passage-front",
+      "x": 1950,
+      "y": 0,
+      "boundary": 2100,
+      "plane": "front"
+    }
+  ]
+}

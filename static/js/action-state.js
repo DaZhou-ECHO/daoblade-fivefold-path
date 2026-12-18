@@ -26,7 +26,7 @@
       const age=player.animTime-guard.started;
       progress=clamp01(age/guard.duration);
       if (action==="guardRiposte") {
-        const {windup,active}=root.DaoBladeController.swordGuard.riposte;
+        const {windup,active}=(player.heldSwordGuard?root.DaoBladeController.heldGuard:root.DaoBladeController.swordGuard).riposte;
         phase=age<windup-1e-8 ? "windup" : age<windup+active-1e-8 ? "active" : "recovery";
       } else phase=guard.kind==="ready" ? "hold" : "recovery";
     } else if (action === "slash") {
@@ -54,10 +54,13 @@
     const facing = poseClip && skillView.poseFacing ? skillView.poseFacing : guard ? guard.facing : form ? strike.facing : castPhase ? skillView.castFacing ?? player.face
       : liPhase ? skillView.liFacing ?? player.face : player.face;
     return Object.freeze({
-      version: 1, action_id: action, phase, progress,
+      version: 1, held_guard:Boolean(player.heldSwordGuard), action_id: action, phase, progress,
       ...(guard && {guard_pose:guard.kind}),
       ...(form && {normal_sword:Object.freeze({
         stage:strike.stage, id:form.id, finisher:Boolean(form.finisher),
+        ...(strike.flow && {flow:true}),
+        ...(strike.forging && {forging:true}),
+        ...(strike.forgeOrder && {forge_order:strike.forgeOrder}),
         from_ready:Boolean(strike.resumedFromReady), returning:strike.linkPose===false,
         boundaries:Object.freeze([0,form.windup/player.slashDuration,
           (form.windup+form.active)/player.slashDuration,1]),

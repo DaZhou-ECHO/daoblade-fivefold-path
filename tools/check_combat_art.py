@@ -16,4 +16,4 @@ for key, spec in m['effects'].items():
         assert 0 <= f['x'] < f['x']+f['w'] <= im.width
         assert 0 <= f['y'] < f['y']+f['h'] <= im.height
         assert 0 <= spec['pivot'][0] <= f['w'] and 0 <= spec['pivot'][1] <= f['h']
-print(f"PASS: {len(m['effects'])} local pixelfx PNG atlases; upstream {m['upstream']}")
+print(f"PASS: {len(m['effects'])} local effect PNG atlases; PixelFX upstream {m['upstream']}")

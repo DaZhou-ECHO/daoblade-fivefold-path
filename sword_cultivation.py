@@ -42,7 +42,7 @@ SKILLS = {
                            damage=14, cost=14, cooldown=4, range=144, max_targets=2,
                            vertical_reach=46, retreat_distance=72, retreat_first=True),
     "sword_ultimate": dict(name="万剑归宗", element="metal", type="ultimate", required_wins=3,
-                           description="剑势满时向前唤出群剑，最多伤及四个目标。", damage=24, cost=0,
+                           description="剑势满时向前唤出群剑，最多伤及四个目标。", damage=120, cost=0,
                            cooldown=0, range=340, max_targets=4),
 }
 THRUST_ENHANCEMENTS = {
@@ -65,7 +65,7 @@ SKILL_RULES = {
         description="从实际退步停点回斩，无闪避免伤。退满 24 且命中，收招后段可接格挡或闪避。",
     ),
     "sword_ultimate": dict(
-        startup=.24, active=.07, recovery=.14, range=330, vertical_reach=65, damage=34,
+        startup=.24, active=.07, recovery=.14, range=330, vertical_reach=65, damage=170,
         recall_buffer=.34, recall_open=.42, recall_auto=.62,
         description="满剑势布剑，布好后可移动。再次点按提前收剑，或等待自动收剑。最多一敌兑现两跳离火。",
     ),
@@ -74,6 +74,11 @@ SKILL_RULES = {
 
 BASIC_PROFILE = "gold_fire_basics_v2"
 BASIC_REVISION = "ember_motion_v1"
+TRAILS_REVISION = "blade_trails_v1"
+FORGING_REVISION = "forge_crossing_v1"
+ROTATING_SLAM_REVISION = "forge_crossing_slam_v1"
+QINGFENG_FORGING_PROFILE = "qingfeng_v3"
+QINGFENG_FLOW_PROFILE = "qingfeng_v2"
 BASIC_RULES = {
     "metal_thrust": dict(
         name="炉火缠锋", mechanic="forge_edge", damage=0, cost=12, cooldown=10,
@@ -100,20 +105,38 @@ BASIC_RULES = {
 }
 
 
-def basic_skill(skill_id, enhancement=None, victories=0, *, ember=False):
+def basic_skill(skill_id, enhancement=None, victories=0, *, ember=False, trails=False, forging=False, rotating_slam=False):
     if skill_id == "sword_ultimate":
         return v1_skill({"id": skill_id, **SKILLS[skill_id]})
     base = SKILLS[skill_id]
     skill = {"id": skill_id, "type": base["type"], "element": base["element"],
              "required_wins": base["required_wins"], **BASIC_RULES[skill_id]}
+    if rotating_slam and skill_id == "retreat_slash":
+        return {
+            **skill, **BASIC_RULES["fire_brand"],
+            "fire_damage": BASIC_RULES["fire_brand"]["fire_damage"] + (3 if victories >= 2 else 0),
+            "description": "跃起转身下砸，落地先出金锋并击飞近敌，短延迟后原地喷火。也可从空中起手。",
+        }
     if ember and skill_id == "retreat_slash":
         skill.update(advance_time=.125, advance_distance=96)
+    if trails and skill_id == "retreat_slash":
+        skill.update(advance_time=.125, advance_distance=192)
+    if trails and skill_id == "fire_brand":
+        skill["description"] = "可在地面或空中起手。触地击飞并裂地，短延迟后喷火。"
     if victories >= 2:
         if skill_id == "metal_thrust":
             skill["reach_bonus"] += 10 if enhancement == "long" else 0
             skill["cost"] -= 2 if enhancement == "light" else 0
         if skill_id == "fire_brand":
             skill["fire_damage"] += 3
+    if forging and skill_id == "fire_brand":
+        skill.update(name="惊雷回焰", mechanic="thunder_cross", startup=.075, advance_time=.100,
+                     advance_distance=160, recovery=.100, retreat_time=.120, retreat_distance=120,
+                     brake=.140, recast_window=1.2, range=18, low=20, high=56, fire_range_scale=1.2,
+                     description="前冲金锋。挥空也可再次按同槽，后撤途中向前斩出火焰。")
+    if forging and skill_id == "metal_thrust":
+        skill.update(final_reach=32, final_targets=3, final_fire_share=.25,
+                     description="前三次附金锋，第四次出剑转为金火广斩。挥空也消耗次数。")
     return skill
 
 
@@ -240,9 +263,18 @@ def bead_traits(key, bead):
             "set_id": SETS_BY_BEAD.get(key), "affixes": affixes}
 
 
-def compile_build(state, capacity, *, skill_v1=True, basics_v2=True, ember=True):
+def basic_revision(*, trails, forging, rotating_slam):
+    if forging:
+        return ROTATING_SLAM_REVISION if rotating_slam else FORGING_REVISION
+    return TRAILS_REVISION if trails else BASIC_REVISION
+
+
+def compile_build(state, capacity, *, skill_v1=True, basics_v2=True, ember=True,
+                  trails=False, sword_flow=False, forging=False, rotating_slam=False):
     validate(state, capacity)
     build = state[KEY]
+    forging = forging and sword_flow and ember and trails and basics_v2
+    rotating_slam = rotating_slam and forging
     pair = [build["primary"], build["secondary"]]
     catalog = {key: bead_traits(key, bead) for key, bead in beads_for(state).items()}
     sockets = set(build["sockets"])
@@ -279,8 +311,8 @@ def compile_build(state, capacity, *, skill_v1=True, basics_v2=True, ember=True)
         "combat_version": 3, "campaign": True, "ruleset_id": state["ruleset_id"],
         **({
             "action_profile": "gold_fire_v1",
-            "normal_sword_profile": "qingfeng_v1",
-            "sword_guard_profile": "sword_guard_v1",
+            "normal_sword_profile": QINGFENG_FORGING_PROFILE if forging else QINGFENG_FLOW_PROFILE if sword_flow and ember and trails and basics_v2 else "qingfeng_v1",
+            "sword_guard_profile": "sword_guard_v2" if forging else "sword_guard_v1",
         } if pair == METAL_FIRE and build["confirmed"] else {}),
         "used": len(sockets), "capacity": capacity, "rank": state["rank"], "combo": None,
         "connected": [], "inactive": {}, "minds": [], "mind_levels": {},
@@ -293,9 +325,12 @@ def compile_build(state, capacity, *, skill_v1=True, basics_v2=True, ember=True)
     if basics_v2 and compiled.get("action_profile") == "gold_fire_v1":
         compiled["gold_fire_basic_profile"] = BASIC_PROFILE
         if ember:
-            compiled["gold_fire_basic_revision"] = BASIC_REVISION
+            compiled["gold_fire_basic_revision"] = basic_revision(
+                trails=trails, forging=forging, rotating_slam=rotating_slam)
         compiled["skills"] = [
-            basic_skill(skill["id"], build["enhancement"], build["victories"], ember=ember) if skill else None
+            basic_skill(skill["id"], build["enhancement"], build["victories"],
+                        ember=ember, trails=trails, forging=forging,
+                        rotating_slam=rotating_slam) if skill else None
             for skill in compiled["skills"]
         ]
     return compiled

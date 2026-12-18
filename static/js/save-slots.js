@@ -54,7 +54,7 @@
       cards.querySelector('button')?.focus();
     }catch(e){if(current===generation){box.textContent=e.message;box.append(button('重试读取',()=>open(user,token)),button('返回登录',()=>root.DaoBladeEntry.logout()));}}
   }
-  root.DaoBladeSaves={open,fetch:scoped,reset(){generation++;selected=null;$('save-selection').hidden=true;},async reselect(){
+  root.DaoBladeSaves={afangIdentity:()=>[owner,selected],open,fetch:scoped,reset(){generation++;selected=null;$('save-selection').hidden=true;},async reselect(){
     const summary=root.DaoBladeJourneyUI.entrySummary();if(summary?.busy)throw Error('正在保存，请稍候');
     if(summary?.dirty){const choice=await draftChoice();if(choice==='cancel')return;if(choice==='save')await root.DaoBladeJourneyUI.saveDraft();}
     document.querySelector('#settings-dialog[open]')?.close();
